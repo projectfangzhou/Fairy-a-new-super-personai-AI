@@ -129,10 +129,24 @@ internal static class Program
             Assert(buttons.Count(b => b.IsEnabled) == 4, "four buttons are enabled");
             Assert(buttons.Count(b => !b.IsEnabled) == 2, "two buttons are disabled");
 
-            var disabledWithTooltip = buttons.Where(b => !b.IsEnabled)
-                .All(b => b.ToolTip is string tip && tip.Contains("暂不提供", StringComparison.Ordinal) ||
-                          b.ToolTip is string other && other.Contains("控制中心", StringComparison.Ordinal));
-            Assert(disabledWithTooltip, "disabled buttons explain themselves in a tooltip");
+            // Each disabled button must carry its own reason. An "any of these strings" check would
+            // pass even if both buttons showed the same text, or if the wrong reason were attached
+            // to the wrong button — which is exactly what a tooltip is supposed to prevent.
+            var disabled = buttons.Where(b => !b.IsEnabled).ToArray();
+            Assert(disabled.All(b => b.ToolTip is string tip && tip.Trim().Length > 0),
+                "every disabled button explains itself in a tooltip");
+            Assert(disabled.Select(b => b.ToolTip as string).Distinct().Count() == disabled.Length,
+                "each disabled button carries its own reason, not a shared one");
+
+            // Scoped to the disabled buttons: enabled ones also carry their title as a tooltip, so a
+            // project-wide search would match the Fairy Code entry itself.
+            var terminalTip = disabled.Select(b => b.ToolTip as string)
+                .SingleOrDefault(tip => tip is not null && tip.Contains("Fairy Code", StringComparison.Ordinal));
+            Assert(terminalTip is not null, "the terminal button says Fairy Code already is a terminal");
+
+            var settingsTip = disabled.Select(b => b.ToolTip as string)
+                .SingleOrDefault(tip => tip is not null && tip.Contains("控制中心", StringComparison.Ordinal));
+            Assert(settingsTip is not null, "the settings button points at the control centre");
 
             // The reason must be the real one. "Plan in progress" would promise a terminal this
             // build deliberately does not offer: Fairy Code already is one, and a second one would
