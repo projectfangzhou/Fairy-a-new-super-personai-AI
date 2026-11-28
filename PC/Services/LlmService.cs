@@ -156,34 +156,44 @@ public class LlmService : ILlmService
     {
         var config = ConfigManager.Load();
 
+        // Chunks go out as they arrive. Before this, the whole answer was collected first, so a
+        // caller that promised streaming (the WebChat protocol, the island UI) got one lump at the
+        // end. Falling back becomes a decision that can only be made while nothing has been shown:
+        // switching models after the first chunk would restart an answer the user is already
+        // reading, so a mid-stream failure now ends the answer where it broke instead.
         var primaryOutcome = new LlmStreamOutcome();
-        var primaryResults = new List<string>();
-        string? primaryException = null;
-        try
+        string? primaryFailure = null;
+        var produced = false;
+
+        await using (var primary = StreamChatAsync(
+                         history, userPrompt, config.LLM.BaseUrl, config.LLM.Model,
+                         primaryOutcome, config.LLM.ApiKey, ct).GetAsyncEnumerator(ct))
         {
-            await foreach (var chunk in StreamChatAsync(
-                               history, userPrompt, config.LLM.BaseUrl, config.LLM.Model,
-                               primaryOutcome, config.LLM.ApiKey, ct))
+            while (true)
             {
-                primaryResults.Add(chunk);
+                string chunk;
+                try
+                {
+                    if (!await primary.MoveNextAsync()) break;
+                    chunk = primary.Current;
+                }
+                catch (Exception ex)
+                {
+                    Log($"Primary LLM failed: {ex.Message}");
+                    primaryFailure = ex.Message;
+                    break;
+                }
+
+                produced = true;
+                yield return chunk;
             }
         }
-        catch (Exception ex)
-        {
-            Log($"Primary LLM failed: {ex.Message}");
-            primaryException = ex.Message;
-        }
 
-        if (primaryResults.Count > 0)
-        {
-            foreach (var chunk in primaryResults)
-                yield return chunk;
-            yield break;
-        }
+        if (produced) yield break;
 
         // Nothing came back. That is not the same as "the model said nothing": an HTTP error ends
         // the stream without throwing, which is how a 401 used to reach the user as an empty answer.
-        var primaryReason = primaryException ?? primaryOutcome.Failure;
+        var primaryReason = primaryFailure ?? primaryOutcome.Failure;
 
         var fallback = ConfigManager.GetFallbackLLMConfig();
         if (fallback is null)
@@ -194,31 +204,35 @@ public class LlmService : ILlmService
 
         Log($"Trying fallback LLM: {fallback.Provider} at {fallback.BaseUrl}");
         var fallbackOutcome = new LlmStreamOutcome();
-        var fallbackResults = new List<string>();
-        string? fallbackException = null;
-        try
+        string? fallbackFailure = null;
+
+        await using (var alternate = StreamChatAsync(
+                         history, userPrompt, fallback.BaseUrl, fallback.Model,
+                         fallbackOutcome, fallback.ApiKey, ct).GetAsyncEnumerator(ct))
         {
-            await foreach (var chunk in StreamChatAsync(
-                               history, userPrompt, fallback.BaseUrl, fallback.Model,
-                               fallbackOutcome, fallback.ApiKey, ct))
+            while (true)
             {
-                fallbackResults.Add(chunk);
+                string chunk;
+                try
+                {
+                    if (!await alternate.MoveNextAsync()) break;
+                    chunk = alternate.Current;
+                }
+                catch (Exception ex)
+                {
+                    Log($"Fallback LLM also failed: {ex.Message}");
+                    fallbackFailure = ex.Message;
+                    break;
+                }
+
+                produced = true;
+                yield return chunk;
             }
         }
-        catch (Exception ex)
-        {
-            Log($"Fallback LLM also failed: {ex.Message}");
-            fallbackException = ex.Message;
-        }
 
-        if (fallbackResults.Count > 0)
-        {
-            foreach (var chunk in fallbackResults)
-                yield return chunk;
-            yield break;
-        }
+        if (produced) yield break;
 
-        yield return DescribeSilence(primaryReason, fallbackException ?? fallbackOutcome.Failure);
+        yield return DescribeSilence(primaryReason, fallbackFailure ?? fallbackOutcome.Failure);
     }
 
     /// <summary>

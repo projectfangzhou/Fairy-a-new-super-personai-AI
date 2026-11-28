@@ -1,5 +1,6 @@
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using MyAiAssistant.Models;
 using MyAiAssistant.Services;
@@ -55,6 +56,14 @@ void PointAt(string primaryPath, string? fallbackPath = null, string? fallbackKe
         config.FallbackLLM.ApiKey = fallbackKey ?? "backup-key";
     }
 
+    ConfigManager.Save(config);
+}
+
+void PointAtAbsolute(string url)
+{
+    var config = new AppConfig();
+    config.LLM.BaseUrl = url;
+    config.LLM.Model = "test-model";
     ConfigManager.Save(config);
 }
 
@@ -128,6 +137,34 @@ try
         Assert(messages[0].Contains("备用模型", StringComparison.Ordinal), "it points at the way out");
     }
 
+    // --- 逐字到达：不是把整段收完再一次性吐出来 ---
+    {
+        var slow = new SlowProvider(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"第一段\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"第二段\"}}]}\n\ndata: [DONE]\n\n",
+            TimeSpan.FromMilliseconds(900));
+        slow.Start();
+        try
+        {
+            PointAtAbsolute($"http://127.0.0.1:{slow.Port}/slow");
+            var startedAt = Environment.TickCount64;
+            long? firstChunkAt = null;
+            var text = new StringBuilder();
+            await foreach (var chunk in llm.StreamChatWithFallbackAsync([], "你好"))
+            {
+                firstChunkAt ??= Environment.TickCount64 - startedAt;
+                text.Append(chunk);
+            }
+            var totalMs = Environment.TickCount64 - startedAt;
+
+            Assert(text.ToString() == "第一段第二段", "both slow deltas arrive: " + text);
+            Assert(totalMs >= 800, "the provider really did take its time: " + totalMs + "ms");
+            Assert(firstChunkAt is not null && firstChunkAt < 500,
+                $"the first chunk arrives while the provider is still writing ({firstChunkAt}ms of {totalMs}ms)");
+        }
+        finally { slow.Dispose(); }
+    }
+
     // --- 主模型失败、备用模型可用：真正的回答，而不是道歉 ---
     {
         PointAt("/401", "/ok");
@@ -159,3 +196,66 @@ finally
 }
 
 Console.WriteLine($"All {checks} LLM streaming checks passed.");
+
+/// <summary>
+///     A provider that writes one event, waits, then writes the next and closes. No Content-Length
+///     and Connection: close, so the body ends at close and the client can see each event as it
+///     arrives. That is what tells "streamed" from "collected and replayed": with buffering the
+///     first chunk cannot arrive before the last one was sent.
+/// </summary>
+internal sealed class SlowProvider : IDisposable
+{
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly string _first;
+    private readonly string _second;
+    private readonly TimeSpan _gap;
+
+    public SlowProvider(string first, string second, TimeSpan gap)
+    {
+        _first = first;
+        _second = second;
+        _gap = gap;
+    }
+
+    public int Port { get; private set; }
+
+    public void Start()
+    {
+        _listener.Start();
+        Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var client = await _listener.AcceptTcpClientAsync();
+                await using var stream = client.GetStream();
+
+                // Drain the request headers; the body is not interesting here.
+                var buffer = new byte[4096];
+                var seen = new StringBuilder();
+                while (!seen.ToString().Contains("\r\n\r\n", StringComparison.Ordinal))
+                {
+                    var read = await stream.ReadAsync(buffer);
+                    if (read == 0) return;
+                    seen.Append(Encoding.ASCII.GetString(buffer, 0, read));
+                }
+
+                var head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(head + _first));
+                await stream.FlushAsync();
+                await Task.Delay(_gap);
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(_second));
+                await stream.FlushAsync();
+            }
+            catch (Exception)
+            {
+                // The test failing is the signal; a broken pipe here would only be noise.
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        try { _listener.Stop(); } catch (IOException) { }
+    }
+}
