@@ -30,6 +30,7 @@ internal static class Program
         try
         {
             PromptChecks().GetAwaiter().GetResult();
+            ErrorMessageChecks().GetAwaiter().GetResult();
             ReminderChecks().GetAwaiter().GetResult();
             MojibakeScanChecks();
             Console.WriteLine($"All {_checks} localized-text checks passed.");
@@ -78,6 +79,70 @@ internal static class Program
                 $"{label} carries no private-use characters");
             Assert(!HasMojibakeMarkers(prompt), $"{label} carries no double-encoded remnants");
         }
+    }
+
+    /// <summary>
+    /// What the caller sees when a translation fails. The provider's own explanation used to be
+    /// thrown away, leaving "Response status code does not indicate success: 500" — which reaches
+    /// the model through the tool pipeline and tells the user nothing.
+    /// </summary>
+    private static async Task ErrorMessageChecks()
+    {
+        const string secret = "sk-live-should-never-appear";
+
+        var providerError = new StatusHandler(500,
+            """{"error":{"message":"invalid api key"}}""");
+        var translator = new TranslateService(new HttpClient(providerError));
+
+        var failure = await Capture(() => translator.TranslateAsync("hi", "en", "http://stub/", "m", secret));
+        Assert(failure is HttpRequestException, "a provider error surfaces as an HTTP failure");
+        Assert(failure!.Message.Contains("500", StringComparison.Ordinal), "the message names the status code");
+        Assert(failure.Message.Contains("invalid api key", StringComparison.Ordinal),
+            "the message carries the provider's own explanation");
+        Assert(!failure.Message.Contains(secret, StringComparison.Ordinal), "the key is never echoed back");
+
+        // An HTML error page (a proxy, a captive portal) must not be pasted into the message.
+        var html = new TranslateService(new HttpClient(new StatusHandler(502, "<html><body>Bad Gateway</body></html>")));
+        var htmlFailure = await Capture(() => html.TranslateAsync("hi", "en", "http://stub/", "m", secret));
+        Assert(htmlFailure!.Message.Contains("502", StringComparison.Ordinal), "an html failure still names the code");
+        Assert(!htmlFailure.Message.Contains("<html", StringComparison.Ordinal), "raw html is not echoed");
+        Assert(!htmlFailure.Message.Contains(secret, StringComparison.Ordinal), "the key is never echoed back");
+
+        // A 200 with an unexpected shape is a broken response, not a translation.
+        var wrongShape = new TranslateService(new HttpClient(new StatusHandler(200, """{"ok":true}""")));
+        var shapeFailure = await Capture(() => wrongShape.TranslateAsync("hi", "en", "http://stub/", "m", secret));
+        Assert(shapeFailure is InvalidOperationException, "an unexpected response shape is reported as such");
+        Assert(shapeFailure!.Message.Contains("无法解析", StringComparison.Ordinal), "the shape failure is readable");
+
+        // Sanity: the happy path still returns the reply.
+        var ok = new TranslateService(new HttpClient(new StatusHandler(200,
+            """{"choices":[{"message":{"content":"你好"}}]}""")));
+        Assert(await ok.TranslateAsync("hello", "zh", "http://stub/", "m", secret) == "你好",
+            "a normal response still returns the translation");
+    }
+
+    private static async Task<Exception?> Capture(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex;
+        }
+    }
+
+    /// <summary>Answers every request with a fixed status and body.</summary>
+    private sealed class StatusHandler(int status, string body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage((System.Net.HttpStatusCode)status)
+            {
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+            });
     }
 
     private static async Task ReminderChecks()
