@@ -18,3 +18,14 @@
 - 每篇记录的是**实测结论**，与实测不符的地方以实测为准，并把文档改掉。
 - "没做/没验证"要写在文档里，不要只留在提交信息里——提交信息会被埋掉。
 - 新增文档后要加进本表：`PC/Tests/Docs` 会检查孤儿文档和失效链接，漏加会红。
+
+## 怎么跑全套件
+
+`PC/Tests/run-all.ps1` 是"全量套件"的定义：`PC/Tests` 下每个带 `*.Tests.csproj` 的目录都算一个套件，脚本逐个编译、运行、判定，任何一个没通过就以非 0 退出。DeskBench 不在里面——它是长期驻留的 bench，起一个看板端口等人或模拟器来驱动，本身没有通过/失败的概念。
+
+```
+powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1
+powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1 -Only LocalSend,Clipboard
+```
+
+不要再用"这次记得跑的那几个"来充当全量。2026-11 的一次盘点就发现 LocalSend 套件是红的，理由很朴素：它不在任何人例行执行的清单里，而里面有三条断言从写下那天起就不可能通过。
