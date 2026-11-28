@@ -31,6 +31,7 @@ internal static class Program
         {
             PromptChecks().GetAwaiter().GetResult();
             ReminderChecks().GetAwaiter().GetResult();
+            MojibakeScanChecks();
             Console.WriteLine($"All {_checks} localized-text checks passed.");
             return 0;
         }
@@ -112,6 +113,66 @@ internal static class Program
 
         await PersistenceChecks(store);
     }
+
+    /// <summary>
+    /// Scans every PC source file for the double-encoding signature (UTF-8 read as GBK, saved as
+    /// UTF-8). This project started because four service files carried exactly that corruption, and
+    /// the repair was done by hand — this keeps it from coming back, and catches it in files nobody
+    /// happened to look at.
+    ///
+    /// The marker set is rare characters only: an earlier attempt used common characters (存 appears
+    /// inside the mojibake of 说明) and reported 120 innocent lines.
+    /// </summary>
+    private static void MojibakeScanChecks()
+    {
+        var pcRoot = Path.GetFullPath(Path.Combine(
+            Path.GetDirectoryName(ThisFile())!, "..", ".."));
+
+        var markers = new HashSet<char>("鈥鍜鐨锛銆鏄鎴绋姟骞宸涓鏂鍏鍦璇槸勪嗕緥犲鍥缂鍚鍒闂寮娴鐐鍔熻兘鏃佺粡");
+
+        var offenders = new List<string>();
+        var scanned = 0;
+
+        foreach (var path in Directory.EnumerateFiles(pcRoot, "*.*", SearchOption.AllDirectories))
+        {
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension is not (".cs" or ".xaml")) continue;
+            if (path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
+            if (path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")) continue;
+
+            // This file holds the markers on purpose; it is the one place they are correct.
+            if (string.Equals(Path.GetFileName(path), "Program.cs", StringComparison.OrdinalIgnoreCase) &&
+                path.Contains("LocalizedText", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            scanned++;
+            string text;
+            try
+            {
+                text = File.ReadAllText(path, new System.Text.UTF8Encoding(false, true));
+            }
+            catch (System.Text.DecoderFallbackException)
+            {
+                offenders.Add($"{Path.GetFileName(path)}: 不是合法 UTF-8");
+                continue;
+            }
+
+            var line = 0;
+            foreach (var content in text.Split('\n'))
+            {
+                line++;
+                if (content.Any(markers.Contains) || content.Any(ch => ch is >= '\ue000' and <= '\uf8ff'))
+                    offenders.Add($"{Path.GetFileName(path)}:{line}");
+            }
+        }
+
+        Assert(scanned > 200, $"the scan actually looked at the sources ({scanned} files)");
+        Assert(offenders.Count == 0, "no PC source carries double-encoding: " + string.Join(", ", offenders.Take(5)));
+    }
+
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     /// <summary>
     /// Reminders are the one thing in this app that must survive a restart: a reminder that quietly
