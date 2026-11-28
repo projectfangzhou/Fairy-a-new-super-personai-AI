@@ -96,11 +96,26 @@ public static class ApiKeyProtector
     {
         if (string.IsNullOrEmpty(ciphertext)) return "";
         if (IsLocked()) return "";
+        byte[] combined;
         try
         {
-            var combined = Convert.FromBase64String(ciphertext);
-            if (combined.Length <= 32) return ciphertext;
+            combined = Convert.FromBase64String(ciphertext);
+        }
+        catch (FormatException)
+        {
+            // Not base64 at all, so this value never came out of Protect: a hand-edited or a
+            // pre-encryption config.json. Counting it as a wrong guess is how one stored plaintext
+            // key locks the whole vault — Load() decrypts the stored field on every read, so five
+            // reads reach MaxUnlockAttempts and the keys that *are* encrypted become unreadable for
+            // half an hour, with "locked" indistinguishable from "not configured".
+            Log("Unprotect: value is not base64; not counted as a failed attempt");
+            return "";
+        }
 
+        if (combined.Length <= 32) return ciphertext;
+
+        try
+        {
             var encrypted = combined[..^32];
             var storedHmac = combined[^32..];
             var computedHmac = ComputeHmac(encrypted);

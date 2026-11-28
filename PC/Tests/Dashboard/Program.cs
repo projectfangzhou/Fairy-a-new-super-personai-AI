@@ -1042,6 +1042,72 @@ try
         }
     }
 
+    // --- 一个没加密的字段不该把整个凭据库锁死 -----------------------------
+    {
+        var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
+        var lockPath = Path.Combine(AppContext.BaseDirectory, "keylock.dat");
+        var backup = File.Exists(configPath) ? File.ReadAllBytes(configPath) : null;
+
+        try
+        {
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+            Assert(!ApiKeyProtector.IsLocked(), "the vault starts unlocked");
+
+            // A hand-edited config.json: this key never went through Protect, so it is not base64.
+            File.WriteAllText(configPath,
+                JsonSerializer.Serialize(new { LLM = new { Provider = "Kimi", ApiKey = "sk-never-encrypted" } }));
+
+            var first = ConfigManager.Load();
+            Assert(first.LLM.ApiKey == "", "a value that is not ciphertext is not handed back as a key");
+
+            // The app reads the config on many paths; every read decrypts the same field again.
+            // Counting each of them as a wrong guess is how one stored plaintext key locks the
+            // vault — and the lock makes the *other* keys unreadable for half an hour.
+            for (var i = 0; i < 10; i++) ConfigManager.Load();
+            Assert(!ApiKeyProtector.IsLocked(), "re-reading a config with an unencrypted value does not lock the vault");
+
+            var good = new AppConfig();
+            good.LLM.ApiKey = "sk-good-key";
+            ConfigManager.Save(good);
+            Assert(ConfigManager.Load().LLM.ApiKey == "sk-good-key",
+                "a properly encrypted key still reads back afterwards");
+
+            // The throttle itself still has to bite, or the line above would only be proving that
+            // it was disabled. Five well-formed-but-wrong ciphertexts are a real guess: they count,
+            // and the fifth one locks the vault.
+            var wrong = Convert.ToBase64String(new byte[80]);
+            for (var i = 0; i < 4; i++)
+            {
+                Assert(ApiKeyProtector.Unprotect(wrong) == "", "a wrong ciphertext yields no key");
+                Assert(!ApiKeyProtector.IsLocked(), "four wrong guesses are not yet a lockout");
+            }
+
+            ApiKeyProtector.Unprotect(wrong);
+            Assert(ApiKeyProtector.IsLocked(), "the fifth wrong ciphertext locks the vault");
+            Assert(ConfigManager.Load().LLM.ApiKey == "", "while locked, even a good key reads back empty");
+
+            // "Locked" and "not configured" both come back as an empty key, but they need different
+            // words: one of them is fixed by waiting, the other by entering a key.
+            ConfigManager.Load(out var lockedReason);
+            Assert(lockedReason is not null && lockedReason.Contains("锁定", StringComparison.Ordinal),
+                "a locked vault says so instead of looking unconfigured: " + lockedReason);
+
+            File.Delete(lockPath);
+            Assert(!ApiKeyProtector.IsLocked(), "clearing the lock file unlocks the vault again");
+            ConfigManager.Load(out var unlockedReason);
+            Assert(unlockedReason is null, "an unlocked, readable config reports no reason at all");
+        }
+        finally
+        {
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+            if (backup is null)
+            {
+                if (File.Exists(configPath)) File.Delete(configPath);
+            }
+            else File.WriteAllBytes(configPath, backup);
+        }
+    }
+
     Console.WriteLine($"All {checks} dashboard checks passed.");
 }
 finally

@@ -453,6 +453,11 @@ public static class ConfigManager
             {
                 var json = File.ReadAllText(ConfigPath);
                 var config = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+
+                // Read before decrypting: once Unprotect has run, a locked vault and an empty field
+                // both look like "".
+                var hadStoredKey = !string.IsNullOrWhiteSpace(config.LLM.ApiKey);
+
                 config.LLM.ApiKey = ApiKeyProtector.Unprotect(config.LLM.ApiKey);
                 config.FallbackLLM.ApiKey = ApiKeyProtector.Unprotect(config.FallbackLLM.ApiKey);
                 config.ASR.ApiKey = ApiKeyProtector.Unprotect(config.ASR.ApiKey);
@@ -463,6 +468,12 @@ public static class ConfigManager
                 config.CustomPlatform.SpeechApiKey = ApiKeyProtector.Unprotect(config.CustomPlatform.SpeechApiKey);
                 config.CustomPlatform.VisionApiKey = ApiKeyProtector.Unprotect(config.CustomPlatform.VisionApiKey);
                 config.CustomPlatform.MultimodalApiKey = ApiKeyProtector.Unprotect(config.CustomPlatform.MultimodalApiKey);
+                // A stored key that decrypted to nothing because the vault is throttled is not the
+                // same as no key: retyping it will not help until the lock expires, and without this
+                // the user is shown a first-run wizard for a problem that is not a first run.
+                if (ApiKeyProtector.IsLocked() && hadStoredKey && string.IsNullOrEmpty(config.LLM.ApiKey))
+                    failure = "凭据库因多次解密失败被暂时锁定，已保存的 API key 读不出来（约 30 分钟后自动解锁）。";
+
                 return config;
             }
             catch (Exception ex)
