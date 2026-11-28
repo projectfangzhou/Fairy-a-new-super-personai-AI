@@ -435,8 +435,18 @@ public static class ConfigManager
         ["bakllava"] = ("models/bakllava-Q4_K_M.gguf", "bakllava"),
     };
 
-    public static AppConfig Load()
+    public static AppConfig Load() => Load(out _);
+
+    /// <summary>
+    ///     Reads config.json. A file that exists but cannot be parsed is moved aside rather than left
+    ///     in place to be overwritten by the next <see cref="Save"/>, and the reason comes back through
+    ///     <paramref name="failure"/> so the caller can tell the user their settings are not in effect.
+    ///     Silently running on defaults is invisible otherwise: the user only finds out when the model
+    ///     answers with the wrong provider, days later.
+    /// </summary>
+    public static AppConfig Load(out string? failure)
     {
+        failure = null;
         if (File.Exists(ConfigPath))
         {
             try
@@ -455,9 +465,37 @@ public static class ConfigManager
                 config.CustomPlatform.MultimodalApiKey = ApiKeyProtector.Unprotect(config.CustomPlatform.MultimodalApiKey);
                 return config;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                var keptAs = QuarantineUnreadableConfig();
+                failure = keptAs is null
+                    ? $"config.json 无法读取：{ex.Message}。本次按默认设置运行，原文件未能另存。"
+                    : $"config.json 无法读取：{ex.Message}。本次按默认设置运行，原文件已另存为 {Path.GetFileName(keptAs)}。";
+            }
         }
         return new AppConfig();
+    }
+
+    /// <summary>
+    ///     Moves the unreadable config aside so the next Save cannot destroy the only copy of the
+    ///     user's settings. Null when it could not be moved (locked or access denied) — the caller
+    ///     says so instead of claiming the file was kept.
+    /// </summary>
+    private static string? QuarantineUnreadableConfig()
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var target = ConfigPath + ".bad-" + stamp + (attempt == 0 ? "" : "-" + attempt);
+            try
+            {
+                File.Move(ConfigPath, target);
+                return target;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+        return null;
     }
 
     public static void Save(AppConfig config)

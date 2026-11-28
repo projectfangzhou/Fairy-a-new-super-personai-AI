@@ -63,6 +63,10 @@ public partial class App : Application
 
         try
         {
+            // 先读一次配置：坏掉的 config.json 会被这第一次 Load 挪走，之后再问就看不到问题了，
+            // 所以失败原因必须在这里抓住，等托盘出来了再告诉用户。
+            ConfigManager.Load(out var configFailure);
+
             // 主题必须在任何窗口创建之前应用：窗口一创建就会解析 DynamicResource，
             // 晚一步的话窗口会先用默认色画一帧。
             ThemeManager.ApplyFromConfig();
@@ -453,6 +457,12 @@ public partial class App : Application
                 ShowFairyCode);
             _tray.ExitRequested += () => Dispatcher.Invoke(Shutdown);
             _tray.Show();
+
+            if (!string.IsNullOrEmpty(configFailure))
+            {
+                Log("CONFIG: " + configFailure);
+                _tray.Notify("设置文件无法读取", configFailure, System.Windows.Forms.ToolTipIcon.Warning);
+            }
             Log("Tray icon shown");
 
             _dock = new DesktopDockWindow(OnDockAction);

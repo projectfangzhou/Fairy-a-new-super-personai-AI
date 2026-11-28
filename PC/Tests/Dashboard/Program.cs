@@ -992,6 +992,56 @@ try
         Assert(ConfigManager.Load().LLM.ApiKey == "sk-plain-roundtrip", "saving twice does not double-encrypt");
     }
 
+    // --- 坏掉的 config.json：不能无声变成默认值，也不能被下一次保存覆盖 -------------
+    {
+        var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
+        var backup = File.Exists(configPath) ? File.ReadAllBytes(configPath) : null;
+
+        // Truncated JSON, which is what a crash or a full disk leaves behind.
+        var garbage = "{ \"LLM\": { \"Provider\": \"Kimi\" ";
+        var garbageBytes = System.Text.Encoding.UTF8.GetBytes(garbage);
+
+        try
+        {
+            File.WriteAllBytes(configPath, garbageBytes);
+
+            var recovered = ConfigManager.Load(out var failure);
+            Assert(failure is not null, "an unparseable config.json is reported, not silently swallowed");
+            Assert(failure!.Contains("config.json", StringComparison.Ordinal), "the report names the file");
+            Assert(recovered.LLM.Provider == new AppConfig().LLM.Provider && recovered.LLM.ApiKey == "",
+                "the app still starts, on defaults, instead of throwing");
+
+            var kept = Directory.GetFiles(AppContext.BaseDirectory, "config.json.bad-*");
+            Assert(kept.Length == 1, "the unreadable file is moved aside before anything can overwrite it");
+            Assert(File.ReadAllBytes(kept[0]).SequenceEqual(garbageBytes),
+                "the kept-aside copy is byte-for-byte the original");
+            Assert(!File.Exists(configPath), "the unreadable file is no longer sitting where Save writes");
+            Assert(failure!.Contains(Path.GetFileName(kept[0]), StringComparison.Ordinal),
+                "the report tells the user where the old file went");
+
+            ConfigManager.Load(out var secondFailure);
+            Assert(secondFailure is null, "the failure is reported once, not on every later load");
+
+            var fresh = new AppConfig();
+            fresh.LLM.ApiKey = "sk-after-quarantine";
+            ConfigManager.Save(fresh);
+            Assert(File.ReadAllBytes(kept[0]).SequenceEqual(garbageBytes),
+                "a later save leaves the kept-aside copy untouched");
+            Assert(ConfigManager.Load().LLM.ApiKey == "sk-after-quarantine",
+                "saving after a failed load produces a config that loads again");
+        }
+        finally
+        {
+            foreach (var stale in Directory.GetFiles(AppContext.BaseDirectory, "config.json.bad-*"))
+                File.Delete(stale);
+            if (backup is null)
+            {
+                if (File.Exists(configPath)) File.Delete(configPath);
+            }
+            else File.WriteAllBytes(configPath, backup);
+        }
+    }
+
     Console.WriteLine($"All {checks} dashboard checks passed.");
 }
 finally
