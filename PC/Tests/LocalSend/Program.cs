@@ -162,13 +162,13 @@ try
             Assert(result.UploadedFiles == 2, "both files were uploaded");
             Assert(result.SessionId == "session-1", "the session id from prepare is used");
 
+            // What travels in the query string — sessionId, fileId, token — cannot be seen here:
+            // LocalHttpServer strips the query from HttpRequestData.Path on purpose (it is not part
+            // of routing). Asserting on it from this fake peer was unsatisfiable, which is why this
+            // suite never went green. The same three properties are asserted against the real
+            // receiver in section 5, where an upload missing any of them is refused.
             var uploads = received.Where(r => r.Path.StartsWith("/api/localsend/v2/upload", StringComparison.Ordinal)).ToArray();
             Assert(uploads.Length == 2, "one upload per file");
-            Assert(uploads.All(u => u.Session == "session-1"), "every upload carries the session");
-            Assert(uploads.Select(u => u.FileId).OrderBy(x => x).SequenceEqual(new[] { "1", "2" }),
-                "each upload carries its file id");
-            Assert(uploads.All(u => u.Token is not null && u.Token.StartsWith("token-", StringComparison.Ordinal)),
-                "each upload carries its token");
             Assert(uploads.Sum(u => u.Bytes) == "hello localsend".Length + 2048, "the bytes actually arrive");
 
             // A refusing peer is reported as a refusal, not as a silent success.
@@ -250,6 +250,26 @@ try
             Assert(File.Exists(Path.Combine(saveDir, "photo.txt")) &&
                    File.Exists(Path.Combine(saveDir, "photo (2).txt")),
                 "an existing file is not overwritten; a unique name is used");
+
+            // Two files in one batch: the receiver only accepts an upload whose session, file id
+            // and token all match what it handed out, so both landing with the right bytes is the
+            // end-to-end proof that the client sends all three on every file, not just the first.
+            var batchOne = Path.Combine(tempRoot, "batch-a.txt");
+            var batchTwo = Path.Combine(tempRoot, "batch-b.bin");
+            await File.WriteAllTextAsync(batchOne, "batch alpha");
+            await File.WriteAllBytesAsync(batchTwo, Enumerable.Range(0, 300).Select(i => (byte)i).ToArray());
+            receivedPaths.Clear();
+            seen = null;
+
+            var batch = await client.SendFilesAsync(peer, self, new[] { batchOne, batchTwo });
+            Assert(batch.Ok && batch.UploadedFiles == 2, "a two-file batch succeeds: " + batch.Message);
+            Assert(seen is not null && seen.Files.Count == 2, "both files were shown to the user at once");
+            Assert(receivedPaths.Count == 2, "the completion event reports both saved files");
+            Assert(File.ReadAllText(Path.Combine(saveDir, "batch-a.txt")) == "batch alpha",
+                "the first file of the batch arrives intact");
+            Assert(File.ReadAllBytes(Path.Combine(saveDir, "batch-b.bin"))
+                    .SequenceEqual(Enumerable.Range(0, 300).Select(i => (byte)i)),
+                "the second file of the batch arrives intact");
 
             // Declining answers 403, which is what the official sender treats as refusal.
             using var declining = new LocalSendReceiver(
