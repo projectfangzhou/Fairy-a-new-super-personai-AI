@@ -591,7 +591,8 @@ public partial class App : Application
             // app class; this method only resolves dependencies and logs the outcome.
             var (started, message) = WebChatLaunch.StartIfEnabled(
                 _services.GetRequiredService<MessagingAccountStore>(),
-                _services.GetRequiredService<IWebChatControl>());
+                _services.GetRequiredService<IWebChatControl>(),
+                ConfigManager.Load().WebChat.Port);
 
             Log(started ? $"WebChat：{message}" : $"WebChat 未启动：{message}");
         }

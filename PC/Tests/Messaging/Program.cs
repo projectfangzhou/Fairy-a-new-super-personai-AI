@@ -233,6 +233,48 @@ void Assert(bool condition, string name)
         "a refused start is reported as not started");
 }
 
+// --- 4k. 端口偏好：记住、校验、占用时回落 ------------------------------
+{
+    var config = new AppConfig();
+    var store = new MessagingAccountStore(() => config, saved => config = saved);
+    var account = store.Add(PlatformKind.WebChat, "本机网页", null);
+    store.SetEnabled(account.Id!, true);
+
+    // A remembered port is used at launch.
+    var control = new RecordingWebChatControl();
+    var started = WebChatLaunch.StartIfEnabled(store, control, preferredPort: 9955);
+    Assert(started.Started && control.LastRequestedPort == 9955, "the remembered port is used at launch");
+
+    // A bogus remembered value must not stop the surface from starting.
+    var bogus = new RecordingWebChatControl();
+    var bogusStart = WebChatLaunch.StartIfEnabled(store, bogus, preferredPort: 70000);
+    Assert(bogusStart.Started && bogus.LastRequestedPort == WebChatEndpoint.DefaultPort,
+        "an out-of-range remembered port falls back to the default");
+
+    // A remembered port that is taken falls back once, and says so.
+    var busy = new RecordingWebChatControl { RefusePorts = { 9955 } };
+    var busyStart = WebChatLaunch.StartIfEnabled(store, busy, preferredPort: 9955);
+    Assert(busyStart.Started, "a taken remembered port still gets the surface started");
+    Assert(busy.LastRequestedPort == WebChatEndpoint.DefaultPort, "the fallback uses the default port");
+    Assert(busyStart.Message.Contains("默认端口", StringComparison.Ordinal), "the fallback is explained in the log line");
+
+    // Both ports taken: report failure, do not pretend.
+    var allBusy = new RecordingWebChatControl { RefusePorts = { 9955, WebChatEndpoint.DefaultPort } };
+    var none = WebChatLaunch.StartIfEnabled(store, allBusy, preferredPort: 9955);
+    Assert(!none.Started && none.Message.Contains("也不可用", StringComparison.Ordinal),
+        "when nothing binds, the failure is reported with both attempts");
+
+    // The port the user actually got is remembered through the real control, and survives a reload.
+    var real = new WebChatEndpoint(new FakeResponder());
+    using var realControl = new WebChatControl(real);
+    var chosenPort = FreePort();
+    Assert(realControl.Start(chosenPort).Ok, "the real control starts on a chosen port");
+    Assert(ConfigManager.Load().WebChat.Port == chosenPort, "the chosen port is written to the config");
+    var reread = ConfigManager.Load();
+    Assert(reread.WebChat.Port == chosenPort, "a fresh load sees the remembered port");
+    realControl.Stop();
+}
+
 // --- 4b. WebChat protocol (pure) ----------------------------------------
 {
     Assert(WebChatProtocol.Parse("{\"type\":\"ping\"}").Kind == WebChatMessageKind.Ping, "ping parses");
@@ -896,6 +938,9 @@ sealed class RecordingWebChatControl : MyAiAssistant.Services.Dashboard.IWebChat
     public bool RefuseStart { get; set; }
     public int? LastRequestedPort { get; private set; }
 
+    /// <summary>Ports this fake pretends are already taken.</summary>
+    public HashSet<int> RefusePorts { get; } = new();
+
     public MyAiAssistant.Services.Dashboard.WebChatStatus Status() =>
         new(false, 9881, "ws://127.0.0.1:9881/", 0);
 
@@ -903,9 +948,11 @@ sealed class RecordingWebChatControl : MyAiAssistant.Services.Dashboard.IWebChat
     {
         StartCalls++;
         LastRequestedPort = port;
-        return RefuseStart
-            ? (false, "无法绑定端口 9881（AddressAlreadyInUse），换一个端口再试。")
-            : (true, "WebChat 服务已启动：ws://127.0.0.1:9881/");
+
+        if (RefuseStart || (port is { } requested && RefusePorts.Contains(requested)))
+            return (false, $"无法绑定端口 {port ?? 9881}（AddressAlreadyInUse），换一个端口再试。");
+
+        return (true, $"WebChat 服务已启动：ws://127.0.0.1:{port ?? 9881}/");
     }
 
     public (bool Ok, string Message) Stop()

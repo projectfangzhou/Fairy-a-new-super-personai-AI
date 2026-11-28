@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net.Sockets;
 using MyAiAssistant.Services.Dashboard;
 
@@ -38,11 +39,32 @@ public sealed class WebChatControl : IWebChatControl, IDisposable
         try
         {
             _endpoint.Start(chosen);
+            RememberPort(chosen);
             return (true, $"WebChat 服务已启动：{_endpoint.Url}");
         }
         catch (SocketException ex)
         {
             return (false, $"无法绑定端口 {chosen}（{ex.SocketErrorCode}），换一个端口再试。");
+        }
+    }
+
+    /// <summary>
+    /// Remembers the port for the next launch. A failure to write the config must not fail the
+    /// start: the server is already listening, and losing the preference is the lesser problem.
+    /// </summary>
+    private static void RememberPort(int port)
+    {
+        try
+        {
+            var config = ConfigManager.Load();
+            if (config.WebChat.Port == port) return;
+
+            config.WebChat.Port = port;
+            ConfigManager.Save(config);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            // Nothing to do but keep serving.
         }
     }
 

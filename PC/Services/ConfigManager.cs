@@ -35,6 +35,22 @@ public class AppConfig
 
     /// <summary>Configured chat-platform accounts. Secrets are stored encrypted per account.</summary>
     public List<Messaging.MessagingAccount> MessagingAccounts { get; set; } = new();
+
+    /// <summary>Runtime preferences of the built-in web chat server.</summary>
+    public WebChatConfig WebChat { get; set; } = new();
+}
+
+/// <summary>
+/// The web chat server's remembered settings. Only the port lives here: whether the server runs at
+/// all is decided by the enabled WebChat account, not by a switch in this file.
+/// </summary>
+public class WebChatConfig
+{
+    /// <summary>
+    /// The port the user last started the server on. Kept so a restart does not silently move the
+    /// surface back to the default; an unusable value falls back rather than leaving it off.
+    /// </summary>
+    public int Port { get; set; } = 9881;
 }
 
 /// <summary>外观设置。</summary>
