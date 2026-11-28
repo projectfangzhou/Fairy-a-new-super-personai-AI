@@ -8,6 +8,7 @@
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -23,7 +24,10 @@
                     Click="OnClearClick"/>
         </Grid>
 
-        <ListBox Grid.Row="1" x:Name="HistoryList" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        <TextBlock Grid.Row="1" x:Name="ProblemText" Visibility="Collapsed" TextWrapping="Wrap"
+                   FontSize="11" Margin="2,0,2,8" Foreground="{DynamicResource WarningBrush}"/>
+
+        <ListBox Grid.Row="2" x:Name="HistoryList" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
                  BorderThickness="0" SelectionMode="Single"
                  MouseDoubleClick="OnHistoryDoubleClick">
             <ListBox.ItemTemplate>

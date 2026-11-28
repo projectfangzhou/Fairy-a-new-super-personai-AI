@@ -12,12 +12,22 @@ public partial class ClipboardHistoryWindow : Window
     {
         InitializeComponent();
         _service = service;
+        // Without this the list freezes at whatever it was when the window opened, and a failed
+        // save never reaches the one place the user would look for it.
+        _service.NewEntry += OnNewEntry;
+        Closed += (_, _) => _service.NewEntry -= OnNewEntry;
         RefreshList();
     }
+
+    private void OnNewEntry(ClipboardEntry entry) => RefreshList();
 
     private void RefreshList()
     {
         HistoryList.ItemsSource = _service.Entries.ToList();
+
+        var problem = _service.LoadFailure ?? _service.SaveFailure;
+        ProblemText.Text = problem ?? "";
+        ProblemText.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnHistoryDoubleClick(object sender, MouseButtonEventArgs e)

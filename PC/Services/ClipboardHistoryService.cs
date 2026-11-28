@@ -32,11 +32,24 @@ public class ClipboardHistoryService : IDisposable
     public bool IsEnabled => _isEnabled;
     public IReadOnlyList<ClipboardEntry> Entries => _entries;
 
-    public ClipboardHistoryService()
+    /// <summary>
+    ///     Why the saved history could not be read, or null. The window shows it: an unreadable file
+    ///     rendered as "no history yet" is a lie the user cannot see through, and the very next copy
+    ///     would overwrite the only copy of what was in there.
+    /// </summary>
+    public string? LoadFailure { get; private set; }
+
+    /// <summary>Why the last save failed, or null. A swallowed save makes the list look persisted when it is not.</summary>
+    public string? SaveFailure { get; private set; }
+
+    public ClipboardHistoryService() : this(AppDomain.CurrentDomain.BaseDirectory) { }
+
+    /// <param name="directory">Where the history and the log live. Injectable so the load and save
+    /// failure paths can be exercised without writing into the real application directory.</param>
+    public ClipboardHistoryService(string directory)
     {
-        var dir = AppDomain.CurrentDomain.BaseDirectory;
-        _historyPath = Path.Combine(dir, "clipboard_history.json");
-        _logPath = Path.Combine(dir, "fairy.log");
+        _historyPath = Path.Combine(directory, "clipboard_history.json");
+        _logPath = Path.Combine(directory, "fairy.log");
         LoadHistory();
     }
 
@@ -107,16 +120,46 @@ public class ClipboardHistoryService : IDisposable
 
     private void LoadHistory()
     {
+        LoadFailure = null;
+        if (!File.Exists(_historyPath)) return;
+
         try
         {
-            if (File.Exists(_historyPath))
-            {
-                var json = File.ReadAllText(_historyPath);
-                var saved = JsonSerializer.Deserialize<List<ClipboardEntry>>(json);
-                if (saved != null) _entries.AddRange(saved);
-            }
+            var saved = JsonSerializer.Deserialize<List<ClipboardEntry>>(File.ReadAllText(_historyPath));
+            // A file holding literal "null" is not an empty history; treating it as one is how the
+            // contents get overwritten without anyone noticing.
+            if (saved is null) throw new JsonException("文件内容不是一份历史记录");
+            _entries.AddRange(saved);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            var keptAs = QuarantineHistory(ex);
+            LoadFailure = keptAs is null
+                ? $"历史文件无法读取：{ex.Message}。原文件未能另存。"
+                : $"历史文件无法读取：{ex.Message}。原文件已另存为 {Path.GetFileName(keptAs)}。";
+        }
+    }
+
+    /// <summary>
+    ///     Moves the unreadable history aside so the next save cannot destroy it. Null when it could
+    ///     not be moved, so the caller reports that instead of claiming the file was kept.
+    /// </summary>
+    private string? QuarantineHistory(Exception cause)
+    {
+        Log($"History load failed: {cause.Message}");
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var target = _historyPath + ".bad-" + stamp + (attempt == 0 ? "" : "-" + attempt);
+            try
+            {
+                File.Move(_historyPath, target);
+                return target;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+        return null;
     }
 
     private void SaveHistory()
@@ -125,8 +168,13 @@ public class ClipboardHistoryService : IDisposable
         {
             var json = JsonSerializer.Serialize(_entries, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(_historyPath, json);
+            SaveFailure = null;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            SaveFailure = $"历史保存失败：{ex.Message}";
+            Log($"History save failed: {ex.Message}");
+        }
     }
 
     private void Log(string msg)
