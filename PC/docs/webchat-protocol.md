@@ -60,6 +60,14 @@ socket.onopen = () => socket.send(JSON.stringify({ type: 'message', text: '你�
 
 控制中心自带一个可用的页面（启动服务后在控制中心点「打开对话页」，或直接访问 `http://127.0.0.1:8080/chat`），它的源码就是按上面这套规则写的，可以当作参考实现。
 
+要在自己机器上真正跑一遍（而不只是读文档）：
+
+```
+dotnet run --project PC/Tools/WebChatHarness -- 9882 8901 gemma2:2b
+```
+
+它会按给出的端口起 WebChat 服务与仪表盘，打印 `/chat?port=…` 地址和控制令牌，然后等你 Ctrl+C。第三个参数可选，给了就把这份 harness 自己的配置指向本机 Ollama 模型（写的是 harness 自己 exe 旁的 config.json，不碰应用的配置）。不带参数执行 `--check` 则只打印本机实况：守护进程是否在跑、能读到哪些模型、当前配置用的是哪个。
+
 ## 边界与已知取舍
 
 - **不支持**：二进制帧、分片（continuation）帧、压缩扩展、64 位长度帧。超过 64 KB 的帧直接拒绝，而不是截断后当成正常消息。

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>WebChatHarness</AssemblyName>
+    <RootNamespace>WebChatHarness</RootNamespace>
+    <StartupObject>WebChatHarness.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The dashboard service and the chat server live in the app assembly; the harness only starts
+         them so a real browser can drive the real page. -->
+    <ProjectReference Include="..\..\MyAiAssistant.csproj" />
+  </ItemGroup>
+</Project>
