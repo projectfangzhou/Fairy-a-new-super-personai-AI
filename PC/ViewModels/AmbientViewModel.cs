@@ -370,7 +370,8 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
         var fullResponse = new System.Text.StringBuilder();
         int updateCounter = 0;
 
-        await foreach (var chunk in _llm.StreamChatAsync(Messages, effectiveText, Endpoint, Model, ApiKey))
+        var outcome = new LlmStreamOutcome();
+        await foreach (var chunk in _llm.StreamChatAsync(Messages, effectiveText, Endpoint, Model, outcome, ApiKey))
         {
             fullResponse.Append(chunk);
             updateCounter++;
@@ -393,6 +394,14 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
             }
         }
 
+        // Nothing came back: an empty bubble says nothing, and an empty message would be saved
+        // as if the model had answered. Say why, and keep the notice out of the transcript.
+        var answered = fullResponse.Length > 0;
+        if (!answered)
+            fullResponse.Append(outcome.Failure is null
+                ? "抱歉，没有收到模型的任何内容。"
+                : "请求模型失败：" + outcome.Failure);
+
         var finalText = fullResponse.ToString();
         var finalId = aiMsg.Id;
         var finalTs = aiMsg.Timestamp;
@@ -407,7 +416,8 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
                 }
             }
         });
-        await _history.SaveAsync(_sessionId, new ChatMessage { Id = aiMsg.Id, Role = "assistant", Content = finalText, Timestamp = finalTs });
+        if (answered)
+            await _history.SaveAsync(_sessionId, new ChatMessage { Id = aiMsg.Id, Role = "assistant", Content = finalText, Timestamp = finalTs });
     }
 
     private async Task HandleChat(string text, string? aiReply)
@@ -422,7 +432,8 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
         var fullResponse = new System.Text.StringBuilder();
         int updateCounter = 0;
 
-        await foreach (var chunk in _llm.StreamChatAsync(Messages, text, Endpoint, Model, ApiKey))
+        var outcome = new LlmStreamOutcome();
+        await foreach (var chunk in _llm.StreamChatAsync(Messages, text, Endpoint, Model, outcome, ApiKey))
         {
             fullResponse.Append(chunk);
             updateCounter++;
@@ -445,6 +456,14 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
             }
         }
 
+        // Nothing came back: an empty bubble says nothing, and an empty message would be saved
+        // as if the model had answered. Say why, and keep the notice out of the transcript.
+        var answered = fullResponse.Length > 0;
+        if (!answered)
+            fullResponse.Append(outcome.Failure is null
+                ? "抱歉，没有收到模型的任何内容。"
+                : "请求模型失败：" + outcome.Failure);
+
         var finalText = fullResponse.ToString();
         var finalId = aiMsg.Id;
         var finalTs = aiMsg.Timestamp;
@@ -459,10 +478,11 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
                 }
             }
         });
-        await _history.SaveAsync(_sessionId, new ChatMessage { Id = aiMsg.Id, Role = "assistant", Content = finalText, Timestamp = finalTs });
+        if (answered)
+            await _history.SaveAsync(_sessionId, new ChatMessage { Id = aiMsg.Id, Role = "assistant", Content = finalText, Timestamp = finalTs });
 
         // TTS: speak the response
-        await SpeakResponseAsync(finalText);
+        if (answered) await SpeakResponseAsync(finalText);
     }
 
     private async Task SpeakResponseAsync(string text)

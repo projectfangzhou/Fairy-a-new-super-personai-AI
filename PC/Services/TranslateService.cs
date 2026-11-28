@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MyAiAssistant.Services.Http;
 
 namespace MyAiAssistant.Services;
 
@@ -60,7 +61,7 @@ public class TranslateService
             // explain themselves (bad key, quota, unknown model). Only a recognised error field is
             // echoed — the raw body is not, because some providers quote part of the key back.
             throw new HttpRequestException(
-                $"翻译请求失败（HTTP {(int)resp.StatusCode}）：{DescribeFailure(body)}");
+                $"翻译请求失败（HTTP {(int)resp.StatusCode}）：{ProviderFailure.Describe(body)}");
         }
 
         string? content;
@@ -78,47 +79,6 @@ public class TranslateService
         }
 
         return content ?? "";
-    }
-
-    /// <summary>Extracts the provider's own short explanation, or nothing if it is not recognised.</summary>
-    private static string DescribeFailure(string? body)
-    {
-        if (string.IsNullOrWhiteSpace(body)) return "服务未返回原因。";
-
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("error", out var error))
-            {
-                if (error.ValueKind == JsonValueKind.Object &&
-                    error.TryGetProperty("message", out var nested) &&
-                    nested.ValueKind == JsonValueKind.String)
-                {
-                    return Clip(nested.GetString());
-                }
-
-                if (error.ValueKind == JsonValueKind.String) return Clip(error.GetString());
-            }
-
-            if (root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
-                return Clip(message.GetString());
-        }
-        catch (JsonException)
-        {
-            // Not JSON (an HTML error page, a proxy notice). Reporting the text would risk echoing
-            // request material, so only the status code travels on.
-        }
-
-        return "服务未返回可识别的原因。";
-    }
-
-    private static string Clip(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return "服务未返回原因。";
-        var single = text.Replace('\n', ' ').Replace('\r', ' ').Trim();
-        return single.Length <= 200 ? single : single[..200] + "…";
     }
 }
 

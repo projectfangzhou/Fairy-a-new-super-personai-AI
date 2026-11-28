@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using MyAiAssistant.Models;
+using MyAiAssistant.Services.Http;
 
 namespace MyAiAssistant.Services;
 
@@ -18,6 +19,24 @@ public class LlmService : ILlmService
         string userPrompt,
         string endpoint,
         string model,
+        string? apiKey = null,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        await foreach (var chunk in StreamChatAsync(history, userPrompt, endpoint, model, new LlmStreamOutcome(), apiKey, ct))
+            yield return chunk;
+    }
+
+    /// <summary>
+    ///     The one streaming loop. A provider error response ends the stream without throwing, so
+    ///     "no exception and no chunks" is a failure that used to be indistinguishable from "the
+    ///     model had nothing to say" — and both were shown to the user as nothing at all.
+    /// </summary>
+    public async IAsyncEnumerable<string> StreamChatAsync(
+        IEnumerable<ChatMessage> history,
+        string userPrompt,
+        string endpoint,
+        string model,
+        LlmStreamOutcome outcome,
         string? apiKey = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
@@ -64,6 +83,10 @@ public class LlmService : ILlmService
         {
             var errorBody = await resp.Content.ReadAsStringAsync(ct);
             Log($"LLM ERROR {resp.StatusCode}: {errorBody}");
+            var status = string.IsNullOrWhiteSpace(resp.ReasonPhrase)
+                ? $"HTTP {(int)resp.StatusCode}"
+                : $"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}";
+            outcome.Failure = $"{status}：{ProviderFailure.Describe(errorBody)}";
             yield break;
         }
 
@@ -73,6 +96,8 @@ public class LlmService : ILlmService
         using var reader = new StreamReader(stream);
 
         int chunkCount = 0;
+        int unreadableChunks = 0;
+        bool anyText = false;
         while (!reader.EndOfStream && !ct.IsCancellationRequested)
         {
             var line = await reader.ReadLineAsync(ct);
@@ -95,15 +120,31 @@ public class LlmService : ILlmService
                         reasoning = r.GetString();
                 }
             }
-            catch { }
+            catch
+            {
+                // A chunk we cannot read is not a chunk we can ignore: if the whole stream turns
+                // out to be unreadable the user gets nothing, and the reason has to travel.
+                unreadableChunks++;
+            }
 
             chunkCount++;
             if (chunkCount <= 5 || !string.IsNullOrEmpty(text))
                 Log($"Chunk #{chunkCount}: content='{text}' reasoning='{reasoning?.Substring(0, Math.Min(30, reasoning?.Length ?? 0))}'");
 
             if (!string.IsNullOrEmpty(text))
+            {
+                anyText = true;
                 yield return text;
+            }
         }
+
+        if (!anyText)
+        {
+            outcome.Failure ??= unreadableChunks > 0
+                ? $"模型返回了 {unreadableChunks} 块无法识别的内容。"
+                : "模型没有返回任何内容。";
+        }
+
         Log($"LLM streaming done, {chunkCount} chunks total");
     }
 
@@ -115,12 +156,14 @@ public class LlmService : ILlmService
     {
         var config = ConfigManager.Load();
 
-        // Try primary model first - collect results
+        var primaryOutcome = new LlmStreamOutcome();
         var primaryResults = new List<string>();
-        bool primaryFailed = false;
+        string? primaryException = null;
         try
         {
-            await foreach (var chunk in StreamChatAsync(history, userPrompt, config.LLM.BaseUrl, config.LLM.Model, config.LLM.ApiKey, ct))
+            await foreach (var chunk in StreamChatAsync(
+                               history, userPrompt, config.LLM.BaseUrl, config.LLM.Model,
+                               primaryOutcome, config.LLM.ApiKey, ct))
             {
                 primaryResults.Add(chunk);
             }
@@ -128,54 +171,68 @@ public class LlmService : ILlmService
         catch (Exception ex)
         {
             Log($"Primary LLM failed: {ex.Message}");
-            primaryFailed = true;
+            primaryException = ex.Message;
         }
 
-        // If primary succeeded, yield results
-        if (!primaryFailed && primaryResults.Count > 0)
+        if (primaryResults.Count > 0)
         {
             foreach (var chunk in primaryResults)
                 yield return chunk;
             yield break;
         }
 
-        // If primary failed and fallback is configured, try fallback
-        if (primaryFailed)
-        {
-            var fallback = ConfigManager.GetFallbackLLMConfig();
-            if (fallback != null)
-            {
-                Log($"Trying fallback LLM: {fallback.Provider} at {fallback.BaseUrl}");
-                var fallbackResults = new List<string>();
-                bool fallbackFailed = false;
-                try
-                {
-                    await foreach (var chunk in StreamChatAsync(history, userPrompt, fallback.BaseUrl, fallback.Model, fallback.ApiKey, ct))
-                    {
-                        fallbackResults.Add(chunk);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log($"Fallback LLM also failed: {ex.Message}");
-                    fallbackFailed = true;
-                }
+        // Nothing came back. That is not the same as "the model said nothing": an HTTP error ends
+        // the stream without throwing, which is how a 401 used to reach the user as an empty answer.
+        var primaryReason = primaryException ?? primaryOutcome.Failure;
 
-                if (!fallbackFailed && fallbackResults.Count > 0)
-                {
-                    foreach (var chunk in fallbackResults)
-                        yield return chunk;
-                }
-                else
-                {
-                    yield return "抱歉，主模型和备用模型都无法响应。请检查网络连接和 API 配置。";
-                }
-            }
-            else
+        var fallback = ConfigManager.GetFallbackLLMConfig();
+        if (fallback is null)
+        {
+            yield return DescribeSilence(primaryReason, null);
+            yield break;
+        }
+
+        Log($"Trying fallback LLM: {fallback.Provider} at {fallback.BaseUrl}");
+        var fallbackOutcome = new LlmStreamOutcome();
+        var fallbackResults = new List<string>();
+        string? fallbackException = null;
+        try
+        {
+            await foreach (var chunk in StreamChatAsync(
+                               history, userPrompt, fallback.BaseUrl, fallback.Model,
+                               fallbackOutcome, fallback.ApiKey, ct))
             {
-                yield return "抱歉，主模型响应失败。请检查网络连接和 API 配置，或设置备用模型。";
+                fallbackResults.Add(chunk);
             }
         }
+        catch (Exception ex)
+        {
+            Log($"Fallback LLM also failed: {ex.Message}");
+            fallbackException = ex.Message;
+        }
+
+        if (fallbackResults.Count > 0)
+        {
+            foreach (var chunk in fallbackResults)
+                yield return chunk;
+            yield break;
+        }
+
+        yield return DescribeSilence(primaryReason, fallbackException ?? fallbackOutcome.Failure);
+    }
+
+    /// <summary>
+    ///     What to say when nothing came back. Naming the reason is the whole point: "请检查网络连接"
+    ///     is the wrong advice for an expired key, an unknown model name or a rate limit — the three
+    ///     failures that actually produce an empty stream.
+    /// </summary>
+    private static string DescribeSilence(string? primary, string? fallback)
+    {
+        if (fallback is not null)
+            return $"抱歉，主模型和备用模型都无法响应。主模型：{primary ?? "没有返回内容"}；备用模型：{fallback}。";
+        if (primary is not null)
+            return $"抱歉，主模型响应失败：{primary}。请检查 API 配置，或设置备用模型。";
+        return "抱歉，主模型没有返回任何内容。请检查 API 配置，或设置备用模型。";
     }
 
     private static void Log(string msg)

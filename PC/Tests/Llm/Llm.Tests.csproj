@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- LlmService reads the real ConfigManager, which owns AppConfig — and AppConfig reaches the
+         messaging stack. Referencing the app project keeps this suite honest about what ships
+         instead of re-listing half the tree and drifting. -->
+    <ProjectReference Include="..\..\MyAiAssistant.csproj" />
+  </ItemGroup>
+</Project>
