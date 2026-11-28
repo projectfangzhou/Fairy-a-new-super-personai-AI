@@ -165,6 +165,31 @@ void Assert(bool condition, string name)
     var viaServiceStopped = await new MessagingAccountService(store).ProbeAsync(added.Id!);
     Assert(viaServiceStopped.State == PlatformProbeState.NeedsConfiguration,
         "account probe reports the server as not started");
+
+    // Stored credentials that decrypt to nothing are not "missing credentials": telling the user to
+    // fill in a key they already saved sends them to redo work for a vault problem.
+    var telegramConfig = new AppConfig();
+    var telegramStore = new MessagingAccountStore(() => telegramConfig, saved => telegramConfig = saved);
+    var telegram = telegramStore.Add(PlatformKind.Telegram, "报信", new Dictionary<string, string>
+    {
+        ["token"] = "a-real-token"
+    });
+    Assert(telegram.Ok, "a telegram account can be stored");
+
+    var unreadable = await new MessagingAccountService(telegramStore, decrypt: _ => string.Empty)
+        .ProbeAsync(telegram.Id!);
+    Assert(unreadable.State == PlatformProbeState.Failed, "an unreadable credential is a failure");
+    Assert(unreadable.Message.Contains("解密", StringComparison.Ordinal),
+        "the message names decryption, not a missing field: " + unreadable.Message);
+    Assert(!unreadable.Message.Contains("未填写", StringComparison.Ordinal),
+        "an unreadable credential is not reported as an empty one");
+
+    // Control: the same account with a working decryptor goes down the normal path, so the check
+    // above is not simply refusing everything.
+    var readable = await new MessagingAccountService(telegramStore, decrypt: _ => "a-real-token",
+            httpFactory: _ => HttpClientWith(System.Net.HttpStatusCode.OK, "{\"ok\":true,\"result\":{\"username\":\"fairy_bot\"}}"))
+        .ProbeAsync(telegram.Id!);
+    Assert(readable.State == PlatformProbeState.Ready, "a readable credential probes normally");
 }
 
 // --- 4d. WebChat 启动规则（安全决策，必须有测试） ----------------------

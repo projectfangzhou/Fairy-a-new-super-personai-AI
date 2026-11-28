@@ -92,20 +92,39 @@ public sealed class MessagingAccountStore
     }
 
     /// <summary>Decrypts the stored credentials for one account. Never expose this to a UI.</summary>
-    public Dictionary<string, string> ReadCredentials(MessagingAccount account)
+    /// <summary>Decrypts the stored credentials for one account. Never expose this to a UI.</summary>
+    /// <param name="decrypt">
+    /// Decryption is injectable so the "the stored value cannot be read" path can be exercised
+    /// without feeding real garbage to <see cref="ApiKeyProtector"/>, which counts failures in a
+    /// file and locks the vault after a few of them.
+    /// </param>
+    public Dictionary<string, string> ReadCredentials(MessagingAccount account,
+        Func<string, string>? decrypt = null)
     {
+        decrypt ??= ApiKeyProtector.Unprotect;
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
 
         if (account.CredentialCiphers is not null)
             foreach (var (key, cipher) in account.CredentialCiphers)
                 if (!string.IsNullOrEmpty(cipher))
-                    result[key] = ApiKeyProtector.Unprotect(cipher);
+                    result[key] = decrypt(cipher);
 
         // Legacy single-token record.
         if (result.Count == 0 && !string.IsNullOrEmpty(account.TokenCipher))
-            result["token"] = ApiKeyProtector.Unprotect(account.TokenCipher);
+            result["token"] = decrypt(account.TokenCipher);
 
         return result;
+    }
+
+    /// <summary>
+    /// True when the account has stored credentials that decrypted to nothing. That is not the same
+    /// as "no credentials": the user filled them in, and the vault could not read them back.
+    /// </summary>
+    public static bool HasUnreadableCredentials(MessagingAccount account, IReadOnlyDictionary<string, string> decrypted)
+    {
+        var stored = account.CredentialCiphers?.Values.Count(value => !string.IsNullOrEmpty(value)) ?? 0;
+        if (stored == 0 && !string.IsNullOrEmpty(account.TokenCipher)) stored = 1;
+        return stored > 0 && decrypted.Values.All(string.IsNullOrEmpty);
     }
 
     private static MessagingAccountView ToView(MessagingAccount account)
@@ -138,14 +157,17 @@ public sealed class MessagingAccountService
     private readonly Func<string, HttpClient>? _httpFactory;
     private readonly QQOfficialClient? _qqOfficialClient;
     private readonly WebChatEndpoint? _webChatEndpoint;
+    private readonly Func<string, string>? _decrypt;
 
     public MessagingAccountService(MessagingAccountStore? store = null, Func<string, HttpClient>? httpFactory = null,
-        QQOfficialClient? qqOfficialClient = null, WebChatEndpoint? webChatEndpoint = null)
+        QQOfficialClient? qqOfficialClient = null, WebChatEndpoint? webChatEndpoint = null,
+        Func<string, string>? decrypt = null)
     {
         _store = store ?? new MessagingAccountStore();
         _httpFactory = httpFactory;
         _qqOfficialClient = qqOfficialClient;
         _webChatEndpoint = webChatEndpoint;
+        _decrypt = decrypt;
     }
 
     public static bool IsImplemented(PlatformKind platform) =>
@@ -178,7 +200,13 @@ public sealed class MessagingAccountService
         if (!IsImplemented(account.Platform))
             return new(PlatformProbeState.Unavailable, $"{account.Platform} 尚未实现，暂时无法连接。");
 
-        var credentials = _store.ReadCredentials(account);
+        var credentials = _store.ReadCredentials(account, _decrypt);
+
+        // Credentials that cannot be decrypted (missing key file, vault locked) would otherwise look
+        // exactly like "the user never filled this in" — and send them to re-enter a working key.
+        if (MessagingAccountStore.HasUnreadableCredentials(account, credentials))
+            return new(PlatformProbeState.Failed,
+                "已保存的凭据无法解密（密钥文件可能缺失或凭据保险库被锁定），请重新填写。");
 
         return account.Platform switch
         {
