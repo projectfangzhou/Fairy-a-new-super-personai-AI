@@ -13,6 +13,16 @@ void Assert(bool condition, string name)
     checks++;
 }
 
+// The lock file is 12 bytes: a count, then the UTC ticks it is locked until. Writing it here is
+// how a lockout is aged without waiting half an hour for one.
+static byte[] LockFile(int failed, DateTime untilUtc)
+{
+    var buffer = new byte[12];
+    BitConverter.GetBytes(failed).CopyTo(buffer, 0);
+    BitConverter.GetBytes(untilUtc.Ticks).CopyTo(buffer, 4);
+    return buffer;
+}
+
 async Task WaitUntil(Func<bool> condition, string name, int timeoutMs = 2000)
 {
     var deadline = Environment.TickCount64 + timeoutMs;
@@ -1096,6 +1106,21 @@ try
             Assert(!ApiKeyProtector.IsLocked(), "clearing the lock file unlocks the vault again");
             ConfigManager.Load(out var unlockedReason);
             Assert(unlockedReason is null, "an unlocked, readable config reports no reason at all");
+
+            // Expiry. Locking for 30 minutes and waiting is not a test, so the lockout is aged by
+            // writing the file the recorder would have written a minute late — the behaviour under
+            // test is the comparison, not the clock.
+            File.WriteAllBytes(lockPath, LockFile(5, DateTime.UtcNow.AddMinutes(-1)));
+            Assert(!ApiKeyProtector.IsLocked(), "an expired lockout is not a lockout");
+            Assert(ConfigManager.Load().LLM.ApiKey == "sk-good-key", "after expiry the stored key reads back");
+            Assert(!File.Exists(lockPath), "a successful read clears the stored failure count");
+
+            // And that clearing is not decoration: the count really is back to zero, so it takes
+            // five more failures to lock again rather than one.
+            for (var i = 0; i < 4; i++) ApiKeyProtector.Unprotect(wrong);
+            Assert(!ApiKeyProtector.IsLocked(), "the count was reset: four more failures do not lock");
+            ApiKeyProtector.Unprotect(wrong);
+            Assert(ApiKeyProtector.IsLocked(), "the fifth locks again");
         }
         finally
         {
