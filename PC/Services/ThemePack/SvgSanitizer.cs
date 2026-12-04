@@ -99,7 +99,7 @@ public static class SvgSanitizer
         string? reject = null;
         var removed = new List<string>();
 
-        foreach (var element in document.Root.DescendantsAndSelf().ToList())
+        foreach (var element in root.DescendantsAndSelf().ToList())
         {
             if (reject is not null) break;
 
@@ -181,7 +181,7 @@ public static class SvgSanitizer
 
         if (reject is not null) return Reject(reject);
 
-        if (!document.Root.DescendantsAndSelf().Any(e => Paints.Contains(e.Name.LocalName)))
+        if (!root.DescendantsAndSelf().Any(e => Paints.Contains(e.Name.LocalName)))
             return Reject("净化后 SVG 里没有任何可绘制内容。");
 
         var sanitized = document.ToString(SaveOptions.DisableFormatting);
