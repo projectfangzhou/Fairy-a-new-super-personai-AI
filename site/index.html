@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="meta.title">仙灵 FairyAI · 在你自己的电脑上运行的桌面 AI 助手</title>
+<meta name="description" content="仙灵（FairyAI）是一款免费、在 Windows 本机运行的桌面 AI 助手。模型由你配置，密钥留在本机，每次工具调用都要过审批并留下审计。Android 端作为已配对电脑的伴侣端。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14211d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">跳到主内容</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">仙</span>
+      <span class="brand-name" data-i18n="brand.name">仙灵</span>
+      <span class="brand-sub mono" data-i18n="brand.sub">FairyAI</span>
+    </a>
+    <nav class="nav" aria-label="主要导航" data-i18n-aria="nav.label">
+      <a href="#product" data-i18n="nav.product">产品</a>
+      <a href="#capabilities" data-i18n="nav.capabilities">能力台账</a>
+      <a href="#platforms" data-i18n="nav.platforms">平台</a>
+      <a href="#fairy-code" data-i18n="nav.fairycode">Fairy Code</a>
+      <a href="#sandbox-e" data-i18n="nav.sandbox">Sandbox E</a>
+      <a href="#sponsor" data-i18n="nav.sponsor">赞助</a>
+    </nav>
+    <div class="tools">
+      <a class="tools-link" data-release-center href="https://projectark-fairy.de5.net/release/#downloads" data-i18n="nav.release">发布中心</a>
+      <div class="lang" role="group" aria-label="语言切换" data-i18n-aria="lang.label">
+        <button type="button" data-lang="zh" aria-pressed="true" lang="zh-CN">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="band hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow mono" data-i18n="hero.eyebrow">WINDOWS 桌面 AI 助手 · 本地优先</p>
+        <h1>
+          <span data-i18n="hero.h1a">把 AI 放回</span><br>
+          <span class="hero-em" data-i18n="hero.h1b">你自己的电脑。</span>
+        </h1>
+        <p class="lede" data-i18n="hero.lede">仙灵是一款在 Windows 本机运行的桌面助手：模型由你选、密钥留在本机、每次工具调用都要过审批并留下审计记录。免费，没有订阅档位。Android 端是已配对电脑的伴侣端，重活仍然在 PC 上做。</p>
+        <div class="actions">
+          <a class="cta" data-release-center href="https://projectark-fairy.de5.net/release/#downloads"><span data-i18n="hero.cta1">前往发布中心</span><span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="cta ghost" href="#account"><span data-i18n="hero.cta2">账号门户</span><span class="pill" data-i18n="status.planned">规划中</span></a>
+        </div>
+        <p class="fine" data-i18n="hero.fine">账号门户尚未启用；发布中心的正式域名还在绑定中。两处地址都写在本页，状态以页面标注为准。</p>
+      </div>
+      <aside class="seal-wrap" aria-hidden="true">
+        <div class="seal">
+          <span class="seal-zh">仙灵</span>
+          <span class="seal-en mono">FAIRYAI</span>
+        </div>
+        <p class="seal-note mono">LOCAL FIRST<br>NO TIER<br>KEYS ON DEVICE</p>
+      </aside>
+    </div>
+    <div class="wrap">
+      <ul class="specstrip mono">
+        <li data-i18n="spec.one">WINDOWS · .NET 10 WPF</li>
+        <li data-i18n="spec.two">ANDROID 7.0+ 伴侣端</li>
+        <li data-i18n="spec.three">免费 · 无订阅</li>
+        <li data-i18n="spec.four">会话留在本机</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="product">
+    <div class="wrap">
+      <p class="sectag mono">§ 01 <span data-i18n="product.tag">产品</span></p>
+      <div class="sec-grid">
+        <div>
+          <h2 data-i18n="product.h2">一台自己的助手，不是别人服务上的一层壳。</h2>
+          <p data-i18n="product.p1">仙灵把模型、工具和设备接在同一条链路上：你说一件事，它拆成步骤，先检查这台机器能不能做、你有没有批准，再真的执行，最后把结果和失败原因一起交回来。</p>
+          <p data-i18n="product.p2">模型是可替换的：兼容 OpenAI 的接口、OpenRouter、自建端点，或者用 Ollama 跑在本机。凭据用系统凭据保护保存，5 次失败锁定 30 分钟，不写进日志，也不进对话历史。</p>
+          <p data-i18n="product.p3">电脑和手机用一次性配对码连成一对：手机能读任务摘要、回答待审批、收发文件；真正的执行仍然在电脑上。</p>
+        </div>
+        <div class="facts">
+          <div class="fact" data-entry data-status="shipped">
+            <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+            <h3 data-i18n="fact1.h">执行看得见</h3>
+            <p data-i18n="fact1.p">每次工具调用都进审计，记下风险类别、目标和决策结果。输入的文字只记字符数，不记内容。</p>
+          </div>
+          <div class="fact" data-entry data-status="shipped">
+            <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+            <h3 data-i18n="fact2.h">随时能停</h3>
+            <p data-i18n="fact2.p">屏幕操作有暂停、继续、停止三档。停止之后继续无效——如果停止能被救回来，那它就只是另一种暂停。</p>
+          </div>
+          <div class="fact" data-entry data-status="shipped">
+            <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+            <h3 data-i18n="fact3.h">没有审批就不执行</h3>
+            <p data-i18n="fact3.p">审批界面缺失时按失败关闭处理，不默认放行；平台不支持时直接拒绝并说明原因，不会弹一个没有意义的确认框。</p>
+          </div>
+          <div class="fact" data-entry data-status="shipped">
+            <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+            <h3 data-i18n="fact4.h">不注册也能用</h3>
+            <p data-i18n="fact4.p">离线、未登录都是正常状态：本地对话、工具与设备功能照常可用。账号只是可选的后续能力。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="capabilities">
+    <div class="wrap">
+      <p class="sectag mono">§ 02 <span data-i18n="cap.tag">能力台账</span></p>
+      <div class="sec-head">
+        <h2 data-i18n="cap.h2">每一条能力都标了状态，没有中间地带。</h2>
+        <div class="legend">
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </div>
+      </div>
+      <p class="def" data-i18n="cap.def">已发布＝当前版本可用，且有实测或自动化测试覆盖；实验中＝代码已在仓库里但验收未完成，行为可能变化，不建议依赖；规划中＝尚未实装或仍在设计，不代表今天能用。</p>
+
+      <ol class="ledger">
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">01</span>
+          <div class="row-main">
+            <h3 data-i18n="cap01.h">本机对话与模型自配</h3>
+            <p data-i18n="cap01.p">兼容 OpenAI 的接口、OpenRouter、自建端点；Ollama 本地模型可选。上下文过长时自动压缩。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">02</span>
+          <div class="row-main">
+            <h3 data-i18n="cap02.h">工具调用与审批门</h3>
+            <p data-i18n="cap02.p">能力清单先声明给模型，再由模型组合调用；高风险动作进审批门，被拒或取消都不执行。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">03</span>
+          <div class="row-main">
+            <h3 data-i18n="cap03.h">屏幕操作（Windows）</h3>
+            <p data-i18n="cap03.p">平台可用、会话允许、用户批准、执行，四道闸按固定顺序过；Linux 与 Android 上按未验证直接禁用并给出原因。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="experimental">
+          <span class="idx mono">04</span>
+          <div class="row-main">
+            <h3 data-i18n="cap04.h">屏幕操作的真实桌面端到端</h3>
+            <p data-i18n="cap04.p">门控、审批、状态机与审计都有测试覆盖，但“让助手真的点一次鼠标”的整链还没在真实桌面上跑过一次。</p>
+          </div>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">05</span>
+          <div class="row-main">
+            <h3 data-i18n="cap05.h">配对与局域网协作</h3>
+            <p data-i18n="cap05.p">一次性配对码加每设备令牌；手机可读任务摘要、回答待审批、收发文件（LocalSend）。配对材料只保存在本机。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">06</span>
+          <div class="row-main">
+            <h3 data-i18n="cap06.h">签名更新</h3>
+            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；Android 端用 BouncyCastle 验签，有独立测试套件。安装包不从页面自动执行。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">07</span>
+          <div class="row-main">
+            <h3 data-i18n="cap07.h">凭据保护</h3>
+            <p data-i18n="cap07.p">Windows 侧用 DPAPI + HMAC；移动侧用 AES-256-GCM 与 PBKDF2 十万次迭代，连续失败会锁定。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">08</span>
+          <div class="row-main">
+            <h3 data-i18n="cap08.h">笔记、提醒、剪贴板、知识库</h3>
+            <p data-i18n="cap08.p">本地存储，可导出；知识库能读 Office 与 PDF 文档。手机端的同名服务仍在补齐，见下一条。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">09</span>
+          <div class="row-main">
+            <h3 data-i18n="cap09.h">本机控制台</h3>
+            <p data-i18n="cap09.p">只绑 127.0.0.1，全部接口要会话令牌；令牌只在内存里，不落盘。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="shipped">
+          <span class="idx mono">10</span>
+          <div class="row-main">
+            <h3 data-i18n="cap10.h">语音输入输出</h3>
+            <p data-i18n="cap10.p">多厂商 TTS、系统语音识别、自研谱减降噪。语音克隆依赖本机部署的 GPT-SoVITS，属于可选项。</p>
+          </div>
+          <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
+        </li>
+        <li class="row" data-entry data-status="experimental">
+          <span class="idx mono">11</span>
+          <div class="row-main">
+            <h3 data-i18n="cap11.h">声纹识别</h3>
+            <p data-i18n="cap11.p">桌面端用 39 维特征，移动端只有 12 维且未匹配时按放行处理——这一处已列入待修，不要当安全边界用。</p>
+          </div>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
+        </li>
+        <li class="row" data-entry data-status="experimental">
+          <span class="idx mono">12</span>
+          <div class="row-main">
+            <h3 data-i18n="cap12.h">MCP 工具后端</h3>
+            <p data-i18n="cap12.p">现有实现是自定义的 HTTP 端点，不是标准 MCP（JSON-RPC / stdio）。标准客户端还没做，因此不宣称“支持 MCP”。</p>
+          </div>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
+        </li>
+        <li class="row" data-entry data-status="experimental">
+          <span class="idx mono">13</span>
+          <div class="row-main">
+            <h3 data-i18n="cap13.h">语义检索（知识库 RAG）</h3>
+            <p data-i18n="cap13.p">桌面端走本地向量库；移动端曾用哈希截断冒充 embedding，跨端检索质量不一致，尚未核实。</p>
+          </div>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
+        </li>
+        <li class="row" data-entry data-status="experimental">
+          <span class="idx mono">14</span>
+          <div class="row-main">
+            <h3 data-i18n="cap14.h">主题包</h3>
+            <p data-i18n="cap14.p">清单校验、压缩包路径与容量限制、SVG 白名单净化、对比度与点击尺寸检查都已有代码；跨平台与跨版本验收还没做完。</p>
+          </div>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
+        </li>
+        <li class="row" data-entry data-status="planned">
+          <span class="idx mono">15</span>
+          <div class="row-main">
+            <h3 data-i18n="cap15.h">动态壁纸</h3>
+            <p data-i18n="cap15.p">自有播放器、静音不可交互、四档画质与省电暂停都还在设计。仓库里没有这部分代码。</p>
+          </div>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </li>
+        <li class="row" data-entry data-status="planned">
+          <span class="idx mono">16</span>
+          <div class="row-main">
+            <h3 data-i18n="cap16.h">账号与跨设备同步</h3>
+            <p data-i18n="cap16.p">统一邮箱身份、登录、邮箱验证都还没上线。账号可选，未登录不影响本地功能。</p>
+          </div>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </li>
+        <li class="row" data-entry data-status="planned">
+          <span class="idx mono">17</span>
+          <div class="row-main">
+            <h3 data-i18n="cap17.h">端到端加密云同步</h3>
+            <p data-i18n="cap17.p">目标是客户端先加密再写入你指定的存储，仙灵与认证服务都不持有解密密钥。现在没有这项能力。</p>
+          </div>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </li>
+        <li class="row" data-entry data-status="planned">
+          <span class="idx mono">18</span>
+          <div class="row-main">
+            <h3 data-i18n="cap18.h">Fairy Code Sandbox E</h3>
+            <p data-i18n="cap18.p">虚拟机管理界面与隔离边界仍在设计；仓库里只有一个宿主条件探测器，没有任何虚拟机管理实现。详见下方专节。</p>
+          </div>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </li>
+        <li class="row" data-entry data-status="planned">
+          <span class="idx mono">19</span>
+          <div class="row-main">
+            <h3 data-i18n="cap19.h">Android 免电脑的自动操作</h3>
+            <p data-i18n="cap19.p">无障碍与 Shizuku 这条链路目前是空的：开关置为关闭，点击与输入一律返回失败。不宣称手机能自己操作 App。</p>
+          </div>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </li>
+        <li class="row" data-entry data-status="planned">
+          <span class="idx mono">20</span>
+          <div class="row-main">
+            <h3 data-i18n="cap20.h">Linux 桌面端</h3>
+            <p data-i18n="cap20.p">不在本仓库里。屏幕操作在 Linux 上按“未在目标发行版验证”禁用，恢复需要先在真机上跑通。</p>
+          </div>
+          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="platforms">
+    <div class="wrap">
+      <p class="sectag mono">§ 03 <span data-i18n="plat.tag">平台与版本</span></p>
+      <h2 data-i18n="plat.h2">能力跟着平台走，不跟着宣传走。</h2>
+      <p class="intro" data-i18n="plat.intro">下表是当前仓库里各平台的真实状态。没有实现的组合一律标规划中，不做“全平台一致”的暗示。</p>
+
+      <div class="matrix-wrap">
+        <table class="matrix">
+          <caption class="sr" data-i18n="plat.caption">各平台能力状态对照表</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="plat.th.cap">能力</th>
+              <th scope="col" data-i18n="plat.th.win">Windows</th>
+              <th scope="col" data-i18n="plat.th.and">Android</th>
+              <th scope="col" data-i18n="plat.th.lin">Linux</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-i18n="plat.r1">对话与工具调用</th>
+              <td data-label="Windows" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Android" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="plat.r2">语音输入输出</th>
+              <td data-label="Windows" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Android" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="plat.r3">屏幕操作</th>
+              <td data-label="Windows" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Android" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="plat.r4">配对与局域网协作</th>
+              <td data-label="Windows" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Android" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="plat.r5">签名更新</th>
+              <td data-label="Windows" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Android" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="plat.r6">主题包</th>
+              <td data-label="Windows" data-status="experimental"><span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span></td>
+              <td data-label="Android" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="plat.r7">Sandbox E</th>
+              <td data-label="Windows" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+              <td data-label="Android" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="notes">
+        <p><b data-i18n="plat.n1.k">版本</b><span data-i18n="plat.n1.t">Windows 端为 .NET 10 WPF 应用；Android 端最低 Android 7.0（API 24）。具体版本号以发布中心的服务端清单为准，本页不写死版本号。</span></p>
+        <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows 与 Android 两端；Linux 与鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
+        <p><b data-i18n="plat.n3.k">Android 的定位</b><span data-i18n="plat.n3.t">它是已配对电脑的伴侣端：读摘要、回答待审批、收发文件、用手机麦克风和摄像头。不在手机上跑虚拟机，也不在手机上跑重模型。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="fairy-code">
+    <div class="wrap">
+      <p class="sectag mono">§ 04 <span data-i18n="fc.tag">Fairy Code</span></p>
+      <h2 data-i18n="fc.h2">Fairy Code：先有会话和工作区，再谈编排。</h2>
+      <p class="intro" data-i18n="fc.intro">Fairy Code 是仙灵里处理代码任务的那一栏：会话、模型来源、桥接服务和窗口界面都已存在，并各有独立测试套件。下面按三段说明进度。</p>
+
+      <div class="phases">
+        <div class="phase">
+          <p class="phase-head mono"><span data-i18n="fc.p1.k">阶段一</span><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></p>
+          <h3 data-i18n="fc.p1.h">会话与工作区</h3>
+          <ul>
+            <li data-i18n="fc.p1.a">Fairy Code 窗口、会话管理、模型来源可切换。</li>
+            <li data-i18n="fc.p1.b">本机桥接服务，只有连得到的本机客户端能用。</li>
+            <li data-i18n="fc.p1.c">三栏布局与会话条目在 1000px 最小宽度下可用。</li>
+          </ul>
+        </div>
+        <div class="phase">
+          <p class="phase-head mono"><span data-i18n="fc.p2.k">阶段二</span><span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span></p>
+          <h3 data-i18n="fc.p2.h">界面与人眼验收</h3>
+          <ul>
+            <li data-i18n="fc.p2.a">侧边栏从 248px 收窄到 200px 以内，字号与内边距一起调。</li>
+            <li data-i18n="fc.p2.b">内联矢量图标换成正式图标集，与桌面坞风格统一。</li>
+            <li data-i18n="fc.p2.c">高 DPI 与最小宽度下的观感尚未经人眼验收。</li>
+          </ul>
+        </div>
+        <div class="phase">
+          <p class="phase-head mono"><span data-i18n="fc.p3.k">阶段三</span><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></p>
+          <h3 data-i18n="fc.p3.h">Max：多引擎编排</h3>
+          <ul>
+            <li data-i18n="fc.p3.a">多引擎编排与长任务结构，只借鉴公开参考的写法，不复制代码。</li>
+            <li data-i18n="fc.p3.b">传输中断恢复：接收端已能报告缺哪几块，发送端还不重发。</li>
+            <li data-i18n="fc.p3.c">两台真机之间的端到端传输还没跑过。</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="callout" data-i18n="fc.callout">一条边界先说在前面：执行器的权限桥还没做完。在那之前，不会用“关闭全部限制”的档位冒充安全执行器——那样等于把审批门拆掉再宣称有审批。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="sandbox-e">
+    <div class="wrap">
+      <p class="sectag mono">§ 05 <span data-i18n="sb.tag">Sandbox E</span></p>
+      <div class="sec-head">
+        <h2 data-i18n="sb.h2">Sandbox E：状态是规划中。</h2>
+        <span class="stamp big" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+      </div>
+      <p class="callout" data-i18n="sb.status">先说清楚：Sandbox E 的虚拟机部分一行代码都没有。仓库里目前只有一个宿主条件探测器（PC/Services/Sandbox：检查 VBoxManage、硬件虚拟化、处理器/内存/磁盘，并说明该修什么），它不能创建、启动或管理虚拟机。下面写的是已经定下来的平台范围和边界，不是今天就能用的功能。</p>
+
+      <div class="two-col">
+        <div>
+          <h3 data-i18n="sb.scope.h">平台范围</h3>
+          <ul class="bullets">
+            <li data-i18n="sb.scope.a">宿主支持 Windows 与 Linux 桌面；Android 只能连接已配对电脑上的 Sandbox E，不在手机本机运行虚拟机。</li>
+            <li data-i18n="sb.scope.b">用仙灵自己的管理界面，通过 VirtualBox 官方 VBoxManage 接口操作；不逆向、不修改 VirtualBox 二进制。</li>
+            <li data-i18n="sb.scope.c">只依赖 VirtualBox 基础包与 Guest Additions；不使用也不分发 Extension Pack。</li>
+            <li data-i18n="sb.scope.d">检测硬件虚拟化与宿主资源；条件不满足时说明原因和排查方法，不自动改 BIOS/UEFI。</li>
+            <li data-i18n="sb.scope.e">提供启停、快照、恢复、重置、删除；删除虚拟机或快照的影响会先讲清楚。</li>
+          </ul>
+        </div>
+        <div>
+          <h3 data-i18n="sb.safety.h">安全边界</h3>
+          <ul class="bullets">
+            <li data-i18n="sb.safety.a">默认受限网络：阻止访问宿主、局域网私有地址和云元数据地址。</li>
+            <li data-i18n="sb.safety.b">只共享你选择的工作区副本；客体里的管理员/root 权限不扩展到宿主。</li>
+            <li data-i18n="sb.safety.c">依赖下载走明确的受控授权路径；工作区内容向外传输前要你批准。</li>
+            <li data-i18n="sb.safety.d">镜像导入前校验来源与完整性，并展示来源、版本、大小与许可；不静默下载、不重新分发 Windows 镜像。</li>
+            <li data-i18n="sb.safety.e">Windows 的激活与许可由你负责，允许使用未激活的客体系统。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="account">
+    <div class="wrap">
+      <p class="sectag mono">§ 06 <span data-i18n="ac.tag">账号与隐私</span></p>
+      <div class="sec-grid">
+        <div>
+          <h2 data-i18n="ac.h2">账号门户：入口在这里，状态是未启用。</h2>
+          <p data-i18n="ac.p1">将来它只做五件事：注册、登录、邮箱验证、密码重置、账号管理与删除说明。它不浏览、也不解密你的会话。</p>
+          <p data-i18n="ac.p2">现在还没有接入认证服务，所以点了也不会有注册表单。把这个入口放在明处，是为了让“有没有账号系统”这件事一眼可见，而不是藏在脚注里。</p>
+          <p class="actions">
+            <a class="cta ghost dark" data-account-portal href="https://projectark-fairy.de5.net/account/#portal"><span data-i18n="ac.cta">账号门户（未启用）</span><span class="pill" data-i18n="status.planned">规划中</span></a>
+          </p>
+        </div>
+        <div class="privacy">
+          <h3 data-i18n="ac.pr.h">隐私说明</h3>
+          <ul class="bullets">
+            <li data-i18n="ac.pr.a">网站与认证服务会处理必要的账号信息（邮箱、登录状态）。这些信息只用于身份本身。</li>
+            <li data-i18n="ac.pr.b">会话内容由你自己存储。仙灵不托管、不读取明文；会话、附件、同步索引与存储凭据都不会写进认证服务。</li>
+            <li data-i18n="ac.pr.c">计划中的云同步在客户端先加密再写入你指定的位置，仙灵与认证服务都不持有解密密钥。</li>
+            <li data-i18n="ac.pr.d">保险库密码与登录密码是两件事；重置登录密码不能恢复丢失的保险库密钥，云端密文也就不可恢复。</li>
+            <li data-i18n="ac.pr.e">只读写你指定的仙灵专用目录，不扫描、不改动你存储里的其他文件。容量与保留期限由你的存储服务决定。</li>
+            <li data-i18n="ac.pr.f">登录是可选的。不登录、离线，本地功能照常可用。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="sponsor">
+    <div class="wrap">
+      <p class="sectag mono">§ 07 <span data-i18n="sp.tag">赞助</span></p>
+      <h2 data-i18n="sp.h2">仙灵保持免费。</h2>
+      <p class="intro" data-i18n="sp.p1">现有功能全部免费，没有订阅、没有功能解锁、没有按次数计费。如果你愿意支持，只有一个入口：写邮件。本页不放任何交易流程——没有链接、没有二维码、没有收款账号。</p>
+
+      <div class="sponsor-grid">
+        <div class="mail">
+          <p class="mono label" data-i18n="sp.mail.label">赞助咨询邮箱</p>
+          <p class="addr"><a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a></p>
+          <p class="fine" data-i18n="sp.mail.note">邮件里请只写你想问的问题，不要在邮件中发送密钥、令牌或会话内容。</p>
+        </div>
+        <div>
+          <h3 data-i18n="sp.use.h">如果收到赞助，会用在</h3>
+          <ul class="bullets">
+            <li data-i18n="sp.use.a">域名与证书等持续开销。</li>
+            <li data-i18n="sp.use.b">代码签名材料：让安装包的签名可被系统验证。</li>
+            <li data-i18n="sp.use.c">自动化构建与测试机，让每次改动都真的跑过测试。</li>
+          </ul>
+          <h3 data-i18n="sp.no.h">不承诺什么</h3>
+          <ul class="bullets">
+            <li data-i18n="sp.no.a">不承诺回报：没有优先支持、没有额外功能、没有许可变更。</li>
+            <li data-i18n="sp.no.b">不夸大用途，也不给金额承诺；目前没有资金池，也没有可公开的账目。</li>
+            <li data-i18n="sp.no.c">免费这件事不靠赞助维持——即使没有赞助，已发布的功能也不会被收回。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="wrap">
+      <p class="sectag mono">§ 08 <span data-i18n="faq.tag">常见问题</span></p>
+      <h2 data-i18n="faq.h2">常见问题。</h2>
+      <div class="qa">
+        <details>
+          <summary data-i18n="faq.q1">免费会一直免费吗？</summary>
+          <p data-i18n="faq.a1">现在没有付费计划，也没有把已发布功能改成付费的打算。如果将来有变化，会先写进更新说明，不会悄悄把现有功能锁起来。</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q2">我的会话会被上传吗？</summary>
+          <p data-i18n="faq.a2">当前版本没有云同步，会话保存在本机。规划中的同步由你选择存储位置，并在客户端加密后才写入；仙灵不持有解密密钥。</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q3">模型是仙灵提供的吗？</summary>
+          <p data-i18n="faq.a3">不是。模型由你配置：兼容 OpenAI 的接口、OpenRouter、自建端点，或者用 Ollama 在本机跑。调用产生的费用与数据流由你选择的模型服务决定，与本页无关。</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q4">手机端能自己干活吗？</summary>
+          <p data-i18n="faq.a4">手机端是已配对电脑的伴侣端。它能读摘要、回答待审批、收发文件、用本机麦克风和摄像头；跨应用自动操作这条链路目前是空的，不做宣称。</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q5">支持 Linux 或鸿蒙吗？</summary>
+          <p data-i18n="faq.a5">还没有。它们不在这个仓库里。屏幕操作在 Linux 上按“未在目标发行版验证”直接禁用——宁可禁用并说明原因，也不假装能用。</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q6">为什么没有下载按钮？</summary>
+          <p data-i18n="faq.a6">下载、更新与问题反馈都在发布中心，由那套签名清单流程负责。产品站只负责说明产品本身，不复制也不替代它的流程。</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q7">可以退款吗？</summary>
+          <p data-i18n="faq.a7">这里既没有订阅也没有交易，所以不存在退款流程。所有功能都可以先免费用起来再判断。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-brand"><span class="brand-mark small" aria-hidden="true">仙</span><span data-i18n="foot.brand">仙灵 FairyAI</span></p>
+      <p class="fine" data-i18n="foot.note">本页内容随代码版本维护，能力状态以仓库实测为准。产品保持免费。</p>
+    </div>
+    <nav class="foot-nav" aria-label="页脚链接" data-i18n-aria="foot.nav">
+      <a data-release-center href="https://projectark-fairy.de5.net/release/#downloads" data-i18n="foot.release">发布中心 · 下载与更新</a>
+      <a href="#account" data-i18n="foot.account">账号门户</a>
+      <a href="mailto:projectark-xingyan@outlook.com" data-i18n="foot.mail">赞助咨询邮箱</a>
+      <a href="#faq" data-i18n="foot.faq">常见问题</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
