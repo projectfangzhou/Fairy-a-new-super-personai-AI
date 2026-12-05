@@ -4,7 +4,7 @@
         Title="设备互联 - 仙灵"
         Width="420" Height="520"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource SurfaceSunkenBrush}">
+        Background="{DynamicResource BgBrush}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

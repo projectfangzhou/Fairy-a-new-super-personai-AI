@@ -4,7 +4,7 @@
         Title="剪贴板历史 - Fairy AI"
         Width="420" Height="560"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource SurfaceSunkenBrush}">
+        Background="{DynamicResource BgBrush}">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

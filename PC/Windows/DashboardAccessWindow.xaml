@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Agent 控制中心" Width="500" Height="380"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource SurfaceSunkenBrush}">
+        Background="{DynamicResource BgBrush}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

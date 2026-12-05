@@ -4,7 +4,7 @@
         Title="本地模型部署 - Fairy AI"
         Width="460" Height="520"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource SurfaceSunkenBrush}">
+        Background="{DynamicResource BgBrush}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

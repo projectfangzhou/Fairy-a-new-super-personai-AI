@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterScreen"
         Width="500" Height="540"
         ResizeMode="NoResize"
-        Background="{DynamicResource SurfaceSunkenBrush}">
+        Background="{DynamicResource BgBrush}">
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
