@@ -270,8 +270,11 @@ public partial class SettingsPage : ContentPage
 
         VisionProbeStatus.Text = (configured is not null ? "视觉模型：" : "主模型：") +
                                  (result.Conclusive ? result.Message : "这次没测出结果 — " + result.Message);
-        VisionProbeStatus.TextColor = Color.FromArgb(
-            result.Conclusive ? result.CanSeeImages ? "#6EE7B7" : "#FCA5A5" : "#FBBF24");
+        VisionProbeStatus.TextColor = result.Conclusive
+            ? (result.CanSeeImages
+                ? ThemeColors.ReadColor("Theme.Success")
+                : ThemeColors.ReadColor("Theme.Error"))
+            : ThemeColors.ReadColor("Theme.Warning");
         LoadConfig();
     }
 
@@ -429,13 +432,13 @@ public partial class SettingsPage : ContentPage
                 var kb = new KnowledgeBaseService();
                 var text = await kb.AnalyzeDocumentAsync(result.FullPath);
                 KnowledgeStatus.Text = $"已导入: {result.FileName}";
-                KnowledgeStatus.TextColor = Colors.LimeGreen;
+                KnowledgeStatus.TextColor = ThemeColors.ReadColor("Theme.Success");
             }
         }
         catch (Exception ex)
         {
             KnowledgeStatus.Text = $"错误: {ex.Message}";
-            KnowledgeStatus.TextColor = Colors.OrangeRed;
+            KnowledgeStatus.TextColor = ThemeColors.ReadColor("Theme.Error");
         }
     }
 

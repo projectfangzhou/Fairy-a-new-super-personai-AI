@@ -55,24 +55,27 @@
                                     HeightRequest="200">
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="pages:ReminderRow">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,8" MinimumHeightRequest="56">
-                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Title}"
-                                               FontSize="15"
-                                               FontAttributes="Bold"
-                                               TextColor="{DynamicResource Theme.TextPrimary}"/>
-                                        <Label Text="{Binding When}"
-                                               FontSize="11"
-                                               TextColor="{DynamicResource Theme.TextMuted}"/>
-                                    </VerticalStackLayout>
-                                    <Button Grid.Column="1"
-                                            Text="取消"
-                                            Style="{StaticResource TextButton}"
-                                            VerticalOptions="Center"
-                                            Padding="0"
-                                            CommandParameter="{Binding Id}"
-                                            Clicked="OnCancelReminderClicked"/>
-                                </Grid>
+                                <VerticalStackLayout Spacing="0">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,8" MinimumHeightRequest="56">
+                                        <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                                            <Label Text="{Binding Title}"
+                                                   FontSize="15"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{DynamicResource Theme.TextPrimary}"/>
+                                            <Label Text="{Binding When}"
+                                                   FontSize="11"
+                                                   TextColor="{DynamicResource Theme.TextMuted}"/>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1"
+                                                Text="取消"
+                                                Style="{StaticResource TextButton}"
+                                                VerticalOptions="Center"
+                                                Padding="0"
+                                                CommandParameter="{Binding Id}"
+                                                Clicked="OnCancelReminderClicked"/>
+                                    </Grid>
+                                    <BoxView Style="{StaticResource DividerLine}" />
+                                </VerticalStackLayout>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
 
@@ -141,30 +144,33 @@
                                     HeightRequest="300">
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="pages:NoteRow">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12" MinimumHeightRequest="56">
-                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Title}"
-                                               FontSize="15"
-                                               FontAttributes="Bold"
-                                               TextColor="{DynamicResource Theme.TextPrimary}"/>
-                                        <Label Text="{Binding Meta}"
-                                               FontSize="11"
-                                               TextColor="{DynamicResource Theme.TextMuted}"/>
-                                        <Label Text="{Binding Snippet}"
-                                               FontSize="13"
-                                               LineBreakMode="TailTruncation"
-                                               MaxLines="2"
-                                               TextColor="{DynamicResource Theme.TextSecondary}"/>
-                                    </VerticalStackLayout>
-                                    <Button Grid.Column="1"
-                                            Text="删除"
-                                            Style="{StaticResource TextButton}"
-                                            TextColor="{DynamicResource Theme.Error}"
-                                            VerticalOptions="Center"
-                                            Padding="0"
-                                            CommandParameter="{Binding Id}"
-                                            Clicked="OnDeleteNoteClicked"/>
-                                </Grid>
+                                <VerticalStackLayout Spacing="0">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12" MinimumHeightRequest="56">
+                                        <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                                            <Label Text="{Binding Title}"
+                                                   FontSize="15"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{DynamicResource Theme.TextPrimary}"/>
+                                            <Label Text="{Binding Meta}"
+                                                   FontSize="11"
+                                                   TextColor="{DynamicResource Theme.TextMuted}"/>
+                                            <Label Text="{Binding Snippet}"
+                                                   FontSize="13"
+                                                   LineBreakMode="TailTruncation"
+                                                   MaxLines="2"
+                                                   TextColor="{DynamicResource Theme.TextSecondary}"/>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1"
+                                                Text="删除"
+                                                Style="{StaticResource TextButton}"
+                                                TextColor="{DynamicResource Theme.Error}"
+                                                VerticalOptions="Center"
+                                                Padding="0"
+                                                CommandParameter="{Binding Id}"
+                                                Clicked="OnDeleteNoteClicked"/>
+                                    </Grid>
+                                    <BoxView Style="{StaticResource DividerLine}" />
+                                </VerticalStackLayout>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>

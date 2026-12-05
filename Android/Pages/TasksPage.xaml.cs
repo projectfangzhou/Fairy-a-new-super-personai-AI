@@ -105,7 +105,7 @@ public partial class TasksPage : ContentPage
                 HeightRequest = 48,
             };
             send.Clicked += async (_, _) => await AnswerTextAsync(pending.InteractionId, answer.Text, send);
-            layout.Add(Frame(answer));
+            layout.Add(WrapInInputFrame(answer));
             layout.Add(send);
         }
         else
@@ -153,7 +153,7 @@ public partial class TasksPage : ContentPage
     }
 
     /// <summary>输入框容器：SurfaceSunken + 1px Border + 圆角 10 + 高 48（DESIGN.md 第 4 节第 5 条）。</summary>
-    private static Border Frame(View content) => new()
+    private static Border WrapInInputFrame(View content) => new()
     {
         BackgroundColor = ThemeColors.ReadColor("Theme.SurfaceSunken"),
         Stroke = new SolidColorBrush(ThemeColors.ReadColor("Theme.Border")),

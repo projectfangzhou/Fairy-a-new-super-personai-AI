@@ -3,6 +3,9 @@ using Android.Content.PM;
 using Android.OS;
 using AndroidX.Core.App;
 using AndroidX.Core.Content;
+using AndroidX.Core.View;
+using FairyAI_Android.Services;
+using FairyAI_Android.Services.Theme;
 
 namespace FairyAI_Android;
 
@@ -15,6 +18,57 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
         RequestRequiredPermissions();
+
+        // 状态栏与导航栏跟着主题走：纸是浅底，图标要变深；墨是深底，图标要保持浅。
+        // 不做这一步，浅色主题下会留一条 #191714 的深色状态栏压在暖白页面上。
+        ApplySystemBars(ThemeManager.Current);
+        ThemeManager.ThemeChanged += OnThemeChanged;
+    }
+
+    protected override void OnDestroy()
+    {
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+        base.OnDestroy();
+    }
+
+    private void OnThemeChanged(FairyTheme theme) => ApplySystemBars(theme);
+
+    private void ApplySystemBars(FairyTheme theme)
+    {
+        if (Window is null) return;
+
+        void Work()
+        {
+            try
+            {
+                var color = Android.Graphics.Color.ParseColor(FairyThemeInfo.BackgroundHex(theme));
+
+#pragma warning disable CA1422 // API 35 起由系统 edge-to-edge 接管，minSdk 24–34 上仍然生效
+                Window!.SetStatusBarColor(color);
+                Window.SetNavigationBarColor(color);
+#pragma warning restore CA1422
+
+                var controller = WindowCompat.GetInsetsController(Window, Window.DecorView);
+                if (controller is null) return;
+
+                // 浅色底 → 深色图标（true）；深色底 → 浅色图标（false）。
+                var darkIcons = FairyThemeInfo.IsLight(theme);
+                controller.AppearanceLightStatusBars = darkIcons;
+                controller.AppearanceLightNavigationBars = darkIcons;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"System bar theming failed: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        void Dispatch()
+        {
+            if (MainThread.IsMainThread) Work();
+            else MainThread.BeginInvokeOnMainThread(Work);
+        }
+
+        Dispatch();
     }
 
     private void RequestRequiredPermissions()

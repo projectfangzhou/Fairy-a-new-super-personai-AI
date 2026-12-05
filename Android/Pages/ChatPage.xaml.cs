@@ -14,6 +14,15 @@ public partial class ChatPage : ContentPage
         await Shell.Current.GoToAsync("//settings");
     }
 
+    /// <summary>
+    /// 空状态里的「写第一句」：不是发一条空消息，是把光标放进输入框，
+    /// 让人直接开始打字（手机上还要顺手把键盘唤起来）。
+    /// </summary>
+    private void OnEmptyStateTapped(object sender, EventArgs e)
+    {
+        MessageEntry.Focus();
+    }
+
     private async void OnExportClicked(object? sender, EventArgs e)
     {
         if (BindingContext is not ViewModels.MainViewModel vm) return;

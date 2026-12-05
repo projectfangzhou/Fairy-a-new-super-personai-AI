@@ -4,51 +4,54 @@
              x:Class="FairyAI_Android.Pages.SettingsPage"
              Title="设置">
 
-    <ContentPage.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="{DynamicResource Theme.Bg}" Offset="0.0"/>
-            <GradientStop Color="{DynamicResource Theme.BgMid}" Offset="0.5"/>
-            <GradientStop Color="{DynamicResource Theme.BgBottom}" Offset="1.0"/>
-        </LinearGradientBrush>
-    </ContentPage.Background>
-
+    <!-- 页面底色由隐式 Page 样式给（Theme.Bg），不再铺三层渐变。 -->
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="20">
+        <VerticalStackLayout Padding="16" Spacing="24">
 
-            <!-- ═══ 外观：四套主题 ═══ -->
+            <!-- ═══ 外观：纸 / 墨 两套 ═══ -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="14">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="12">
                     <Label Text="外观"
                            TextColor="{DynamicResource Theme.TextPrimary}"
-                           FontSize="18"
+                           FontSize="20"
                            FontAttributes="Bold"/>
 
-                    <Label Text="两套主题：纸是白天用的暖白纸面，墨是夜里用的暖炭底色。两套各自单独调过亮度和对比度，不是把一套反过来。"
+                    <Label Text="两套主题。纸是浅色主路径，墨是独立调过对比度的深色路径 —— 不是把纸反过来。点一下立刻生效，下次打开还是这一套。"
                            TextColor="{DynamicResource Theme.TextMuted}"
                            FontSize="12"/>
 
                     <!-- 主题按钮组：两个，选中的是强调色 -->
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button Grid.Column="0" x:Name="ThemePaperButton"
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto">
+                        <Button Grid.Row="0" Grid.Column="0" x:Name="ThemePaperButton"
                                 Text="纸"
                                 Clicked="OnThemeSelected"
                                 AutomationId="ThemePaper"
                                 BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
                                 TextColor="{DynamicResource Theme.TextSecondary}"
                                 CornerRadius="10"
-                                HeightRequest="44"/>
-                        <Button Grid.Column="1" x:Name="ThemeInkButton"
+                                HeightRequest="48"/>
+                        <Button Grid.Row="0" Grid.Column="1" x:Name="ThemeInkButton"
                                 Text="墨"
                                 Clicked="OnThemeSelected"
                                 AutomationId="ThemeInk"
                                 BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
                                 TextColor="{DynamicResource Theme.TextSecondary}"
                                 CornerRadius="10"
-                                HeightRequest="44"/>
+                                HeightRequest="48"/>
+                        <Label Grid.Row="1" Grid.Column="0"
+                               Text="白天、办公室，光线足的时候用"
+                               Margin="0,8,0,0"
+                               FontSize="12"
+                               TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label Grid.Row="1" Grid.Column="1"
+                               Text="夜里、床头，关了灯的时候用"
+                               Margin="0,8,0,0"
+                               FontSize="12"
+                               TextColor="{DynamicResource Theme.TextSecondary}"/>
                     </Grid>
 
                     <Label x:Name="ThemeDescriptionLabel"
@@ -61,18 +64,18 @@
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="18">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="16">
                     <Label Text="AI 人格" 
                            TextColor="{DynamicResource Theme.TextPrimary}" 
-                           FontSize="18" 
+                           FontSize="20" 
                            FontAttributes="Bold"/>
                     
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="角色名称" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="PersonalityNameEntry" 
                                    BackgroundColor="Transparent" 
@@ -81,10 +84,10 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="系统提示词" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,8">
                             <Editor x:Name="PersonalityPromptEditor" 
                                     BackgroundColor="Transparent" 
@@ -94,10 +97,10 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="语言" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="LanguagePicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"/>
@@ -108,8 +111,8 @@
                         <CheckBox x:Name="EnableEmotionCheckBox"
                                   WidthRequest="24"
                                   HeightRequest="24"
-                                  MinimumWidthRequest="24"
-                                  MinimumHeightRequest="24"
+                                  MinimumWidthRequest="48"
+                                  MinimumHeightRequest="48"
                                   IsChecked="True"
                                   Color="{DynamicResource Theme.Accent}"/>
                         <Label Text="启用情感表达" 
@@ -124,31 +127,31 @@
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="18">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="16">
                     <Label Text="大语言模型" 
                            TextColor="{DynamicResource Theme.TextPrimary}" 
-                           FontSize="18" 
+                           FontSize="20" 
                            FontAttributes="Bold"/>
                     
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="供应商" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="LLMProviderPicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"/>
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <HorizontalStackLayout Spacing="4">
                             <Label Text="模型名称" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                             <Label Text="*" TextColor="{DynamicResource Theme.Error}" FontSize="13"/>
                         </HorizontalStackLayout>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="LLMModelNameEntry" 
                                    BackgroundColor="Transparent" 
@@ -158,10 +161,10 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="API Key" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="LLMApiKeyEntry" 
                                    BackgroundColor="Transparent" 
@@ -173,10 +176,10 @@
                     </VerticalStackLayout>
 
                     <!-- Vision model: what 识屏 uses -->
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="视觉模型（识屏用）" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="VisionBaseUrlEntry"
                                    BackgroundColor="Transparent"
@@ -185,7 +188,7 @@
                                    PlaceholderColor="{DynamicResource Theme.TextMuted}"/>
                         </Border>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="VisionModelNameEntry"
                                    BackgroundColor="Transparent"
@@ -194,7 +197,7 @@
                                    PlaceholderColor="{DynamicResource Theme.TextMuted}"/>
                         </Border>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="VisionApiKeyEntry"
                                    BackgroundColor="Transparent"
@@ -209,11 +212,13 @@
                                FontSize="11"/>
 
                         <Button Text="测一下能不能看图"
-                                BackgroundColor="{DynamicResource Theme.Border}"
+                                BackgroundColor="Transparent"
+                                BorderColor="{DynamicResource Theme.BorderStrong}"
+                                BorderWidth="1"
                                 TextColor="{DynamicResource Theme.TextPrimary}"
                                 FontSize="13"
                                 CornerRadius="10"
-                                HeightRequest="40"
+                                HeightRequest="48"
                                 Clicked="OnProbeVisionClicked"/>
 
                         <Label x:Name="VisionProbeStatus"
@@ -223,20 +228,20 @@
                     </VerticalStackLayout>
 
                     <!-- Fallback LLM -->
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="备用 LLM 供应商" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="FallbackLLMProviderPicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"/>
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="备用 API Key" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="FallbackLLMApiKeyEntry" 
                                    BackgroundColor="Transparent" 
@@ -253,18 +258,18 @@
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="18">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="16">
                     <Label Text="语音合成" 
                            TextColor="{DynamicResource Theme.TextPrimary}" 
-                           FontSize="18" 
+                           FontSize="20" 
                            FontAttributes="Bold"/>
                     
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="TTS 供应商" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="TTSProviderPicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"
@@ -272,13 +277,13 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <HorizontalStackLayout Spacing="4">
                             <Label Text="模型名称" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                             <Label Text="*" TextColor="{DynamicResource Theme.Error}" FontSize="13"/>
                         </HorizontalStackLayout>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="TTSModelNameEntry" 
                                    BackgroundColor="Transparent" 
@@ -288,20 +293,20 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="音色" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="TTSVoicePicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"/>
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="API Key" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="TTSApiKeyEntry" 
                                    BackgroundColor="Transparent" 
@@ -320,7 +325,7 @@
                                FontAttributes="Bold"/>
                         
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="VoiceClonePathEntry" 
                                    BackgroundColor="Transparent" 
@@ -330,7 +335,7 @@
                         </Border>
 
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="VoiceClonePromptEntry" 
                                    BackgroundColor="Transparent" 
@@ -340,7 +345,7 @@
                         </Border>
 
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="VoiceCloneLangPicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"/>
@@ -350,8 +355,8 @@
                     <Button Text="测试语音" 
                             BackgroundColor="{DynamicResource Theme.Accent}" 
                             TextColor="{DynamicResource Theme.TextOnAccent}"
-                            CornerRadius="12"
-                            HeightRequest="44"
+                            CornerRadius="10"
+                            HeightRequest="48"
                             Clicked="OnTestTts"/>
                     <Label x:Name="TtsStatus" 
                            Text="" 
@@ -364,12 +369,12 @@
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="18">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="16">
                     <Label Text="唤醒词" 
                            TextColor="{DynamicResource Theme.TextPrimary}" 
-                           FontSize="18" 
+                           FontSize="20" 
                            FontAttributes="Bold"/>
                     
                     <Label Text="说出唤醒词后 AI 自动开始聆听指令" 
@@ -380,8 +385,8 @@
                         <CheckBox x:Name="WakeWordEnabledCheckBox"
                                   WidthRequest="24"
                                   HeightRequest="24"
-                                  MinimumWidthRequest="24"
-                                  MinimumHeightRequest="24"
+                                  MinimumWidthRequest="48"
+                                  MinimumHeightRequest="48"
                                   IsChecked="False"
                                   Color="{DynamicResource Theme.Accent}"/>
                         <Label Text="启用唤醒词" 
@@ -390,10 +395,10 @@
                                VerticalOptions="Center"/>
                     </HorizontalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="唤醒词" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="WakeWordEntry" 
                                    BackgroundColor="Transparent" 
@@ -403,10 +408,10 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="备用唤醒词 (逗号分隔)" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="WakeWordAltEntry" 
                                    BackgroundColor="Transparent" 
@@ -420,8 +425,8 @@
                         <CheckBox x:Name="WakeWordTtsCheckBox"
                                   WidthRequest="24"
                                   HeightRequest="24"
-                                  MinimumWidthRequest="24"
-                                  MinimumHeightRequest="24"
+                                  MinimumWidthRequest="48"
+                                  MinimumHeightRequest="48"
                                   IsChecked="True"
                                   Color="{DynamicResource Theme.Accent}"/>
                         <Label Text="唤醒后语音回应" 
@@ -430,10 +435,10 @@
                                VerticalOptions="Center"/>
                     </HorizontalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="回应语" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="WakeWordFeedbackEntry" 
                                    BackgroundColor="Transparent" 
@@ -449,21 +454,23 @@
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="10">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="12">
                     <Label Text="连接与权限"
                            TextColor="{DynamicResource Theme.TextPrimary}"
-                           FontSize="18"
+                           FontSize="20"
                            FontAttributes="Bold"/>
                     <Label Text="配对电脑、读取电脑任务摘要、允许手机屏幕操作，都挪到了「看板 → 设备连接」。这里只保留外观、模型与语音这些偏好。"
                            TextColor="{DynamicResource Theme.TextSecondary}"
                            FontSize="13"/>
                     <Button Text="打开设备连接"
-                            BackgroundColor="{DynamicResource Theme.Border}"
+                            BackgroundColor="Transparent"
+                            BorderColor="{DynamicResource Theme.BorderStrong}"
+                            BorderWidth="1"
                             TextColor="{DynamicResource Theme.TextPrimary}"
-                            CornerRadius="12"
-                            HeightRequest="44"
+                            CornerRadius="10"
+                            HeightRequest="48"
                             Clicked="OnOpenDevices"/>
                 </VerticalStackLayout>
             </Border>
@@ -472,19 +479,19 @@
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
                     StrokeShape="RoundRectangle 12"
                     StrokeThickness="1"
-                         Stroke="{DynamicResource BorderBrush}"
-                    Padding="20">
-                <VerticalStackLayout Spacing="18">
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="16">
                     <Label Text="高级功能" 
                            TextColor="{DynamicResource Theme.TextPrimary}" 
-                           FontSize="18" 
+                           FontSize="20" 
                            FontAttributes="Bold"/>
                     
                     <!-- Performance -->
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="性能模式" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="13"/>
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12">
+                                StrokeShape="RoundRectangle 10">
                             <Picker x:Name="PerformanceModePicker" 
                                     BackgroundColor="Transparent" 
                                     TextColor="{DynamicResource Theme.TextPrimary}"/>
@@ -495,8 +502,8 @@
                         <CheckBox x:Name="ContextCompressionCheckBox"
                                   WidthRequest="24"
                                   HeightRequest="24"
-                                  MinimumWidthRequest="24"
-                                  MinimumHeightRequest="24"
+                                  MinimumWidthRequest="48"
+                                  MinimumHeightRequest="48"
                                   IsChecked="True"
                                   Color="{DynamicResource Theme.Accent}"/>
                         <Label x:Name="ContextCompressionLabel"
@@ -520,8 +527,8 @@
                         <Button Text="导入文档 (PPT/Word/PDF)" 
                                 BackgroundColor="{DynamicResource Theme.SurfaceRaised}" 
                                 TextColor="{DynamicResource Theme.TextPrimary}"
-                                CornerRadius="12"
-                                HeightRequest="44"
+                                CornerRadius="10"
+                                HeightRequest="48"
                                 Clicked="OnImportDocument"/>
                         <Label x:Name="KnowledgeStatus" 
                                Text="" 
@@ -533,8 +540,8 @@
                             <CheckBox x:Name="VectorSearchCheckBox"
                                       WidthRequest="24"
                                       HeightRequest="24"
-                                      MinimumWidthRequest="24"
-                                      MinimumHeightRequest="24"
+                                      MinimumWidthRequest="48"
+                                      MinimumHeightRequest="48"
                                       Color="{DynamicResource Theme.Accent}"/>
                             <Label Text="用向量检索（需要接口支持 /embeddings）"
                                    TextColor="{DynamicResource Theme.TextPrimary}"
@@ -543,7 +550,7 @@
                         </HorizontalStackLayout>
 
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="EmbeddingsModelEntry"
                                    BackgroundColor="Transparent"
@@ -553,7 +560,7 @@
                         </Border>
 
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="EmbeddingsUrlEntry"
                                    BackgroundColor="Transparent"
@@ -578,7 +585,7 @@
                                FontSize="11"/>
 
                         <Border BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                                StrokeShape="RoundRectangle 12"
+                                StrokeShape="RoundRectangle 10"
                                 Padding="12,0">
                             <Entry x:Name="LocalModelUrlEntry"
                                    BackgroundColor="Transparent"
@@ -590,19 +597,23 @@
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <Button Grid.Column="0"
                                     Text="导入模型文件"
-                                    BackgroundColor="{DynamicResource Theme.Border}"
+                                    BackgroundColor="Transparent"
+                                    BorderColor="{DynamicResource Theme.BorderStrong}"
+                                    BorderWidth="1"
                                     TextColor="{DynamicResource Theme.TextPrimary}"
                                     FontSize="13"
                                     CornerRadius="10"
-                                    HeightRequest="40"
+                                    HeightRequest="48"
                                     Clicked="OnImportLocalModel"/>
                             <Button Grid.Column="1"
                                     Text="从地址下载"
-                                    BackgroundColor="{DynamicResource Theme.Border}"
+                                    BackgroundColor="Transparent"
+                                    BorderColor="{DynamicResource Theme.BorderStrong}"
+                                    BorderWidth="1"
                                     TextColor="{DynamicResource Theme.TextPrimary}"
                                     FontSize="13"
                                     CornerRadius="10"
-                                    HeightRequest="40"
+                                    HeightRequest="48"
                                     Clicked="OnDownloadLocalModel"/>
                         </Grid>
 
@@ -611,15 +622,17 @@
                                 TextColor="{DynamicResource Theme.Error}"
                                 FontSize="13"
                                 CornerRadius="10"
-                                HeightRequest="38"
+                                HeightRequest="48"
                                 Clicked="OnDeleteLocalModel"/>
 
                         <Button Text="测一下向量（三句相似度）"
-                                BackgroundColor="{DynamicResource Theme.Border}"
+                                BackgroundColor="Transparent"
+                                BorderColor="{DynamicResource Theme.BorderStrong}"
+                                BorderWidth="1"
                                 TextColor="{DynamicResource Theme.TextPrimary}"
                                 FontSize="13"
                                 CornerRadius="10"
-                                HeightRequest="40"
+                                HeightRequest="48"
                                 Clicked="OnProbeLocalModel"/>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
@@ -629,19 +642,11 @@
             <Button Text="保存配置" 
                     BackgroundColor="{DynamicResource Theme.Accent}" 
                     TextColor="{DynamicResource Theme.TextOnAccent}"
-                    FontSize="16"
-                    FontAttributes="Bold"
-                    CornerRadius="16"
-                    HeightRequest="52"
+                    FontSize="15"
+                    CornerRadius="10"
+                    HeightRequest="48"
                     Margin="0,8,0,16"
-                    Clicked="OnSaveClicked">
-                <Button.Shadow>
-                    <Shadow Brush="{DynamicResource Theme.Accent}" 
-                            Opacity="0.4" 
-                            Radius="16" 
-                            Offset="0,4"/>
-                </Button.Shadow>
-            </Button>
+                    Clicked="OnSaveClicked"/>
 
         </VerticalStackLayout>
     </ScrollView>

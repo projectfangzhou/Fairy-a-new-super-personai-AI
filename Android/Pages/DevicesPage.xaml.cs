@@ -453,7 +453,9 @@ public partial class DevicesPage : ContentPage
                 question: null,
                 onStage: stage => MainThread.BeginInvokeOnMainThread(() => VisionResultLabel.Text = stage));
             VisionResultLabel.Text = outcome.Message;
-            VisionResultLabel.TextColor = Color.FromArgb(outcome.Ok ? "#E9E9E9" : "#FCA5A5");
+            VisionResultLabel.TextColor = outcome.Ok
+                ? ThemeColors.ReadColor("Theme.TextPrimary")
+                : ThemeColors.ReadColor("Theme.Error");
         }
         catch (Exception ex)
         {
@@ -503,7 +505,9 @@ public partial class DevicesPage : ContentPage
         var outcome = await _noteSync.SyncOnceAsync();
 
         NotesSyncResultLabel.Text = outcome.Message;
-        NotesSyncResultLabel.TextColor = Color.FromArgb(outcome.Ok ? "#6EE7B7" : "#FCA5A5");
+        NotesSyncResultLabel.TextColor = outcome.Ok
+            ? ThemeColors.ReadColor("Theme.Success")
+            : ThemeColors.ReadColor("Theme.Error");
         RefreshNotesSync();
     }
 }

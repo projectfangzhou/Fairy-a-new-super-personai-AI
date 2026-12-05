@@ -45,7 +45,7 @@
 
                 <!-- 名字与状态：标题自己承担信息，没有副标题 kicker -->
                 <VerticalStackLayout Grid.Column="1"
-                                     Spacing="2"
+                                     Spacing="4"
                                      VerticalOptions="Center">
                     <Label Text="Fairy"
                            FontSize="20"
@@ -102,6 +102,34 @@
                         SelectionMode="None"
                         VerticalOptions="Fill"
                         Margin="16,16,16,0">
+            <!--
+              空状态：不能只留一片空白。要说清「为什么空」和「下一步做什么」，
+              并且给一个直接可做的动作（把焦点放到输入框）。
+            -->
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="24,56"
+                                     Spacing="12"
+                                     HorizontalOptions="Center"
+                                     VerticalOptions="Center"
+                                     MaximumWidthRequest="280">
+                    <controls:FairyIcon Kind="Sparkle"
+                                        WidthRequest="32"
+                                        HeightRequest="32"
+                                        Tint="{DynamicResource TextMutedBrush}"
+                                        HorizontalOptions="Center"/>
+                    <Label Text="还没有对话"
+                           Style="{StaticResource TitleText}"
+                           HorizontalTextAlignment="Center"/>
+                    <Label Text="在下面说一句话，或者点麦克风直接讲。回答会边生成边出现。"
+                           Style="{StaticResource BodySmallText}"
+                           TextColor="{DynamicResource TextSecondaryBrush}"
+                           HorizontalTextAlignment="Center"/>
+                    <Button Text="写第一句"
+                            Style="{StaticResource SecondaryButton}"
+                            Clicked="OnEmptyStateTapped"
+                            HorizontalOptions="Center"/>
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:ChatMessage">
                     <Grid Padding="0,4">
@@ -178,7 +206,8 @@
                 <!-- 输入框：SurfaceSunken + 1px Border + 圆角 10 + 高 48 -->
                 <Border Grid.Column="0"
                         Style="{StaticResource InputFrame}">
-                    <Entry Text="{Binding UserInput}"
+                    <Entry x:Name="MessageEntry"
+                       Text="{Binding UserInput}"
                            Placeholder="输入消息…"
                            ReturnCommand="{Binding SendMessageCommand}"
                            VerticalOptions="Center"/>
