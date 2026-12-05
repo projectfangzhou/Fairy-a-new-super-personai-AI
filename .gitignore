@@ -34,3 +34,6 @@ PC/Dependencies/qwen3-embedding/
 
 # Emulator verification scratch (screenshots, uiautomator dumps)
 .ui-verify/
+
+# 宣传片工程与素材：本地制作产物，永不进版本库（视频、Remotion 工程、依赖、音效）
+marketing/
