@@ -25,9 +25,11 @@ public partial class DesktopDockWindow : Window
     /// <summary>Width while the pointer is over the rail.</summary>
     public const double ExpandedWidth = 34;
 
-    private static readonly SolidColorBrush IconBrush = new(System.Windows.Media.Color.FromRgb(0xC9, 0xC7, 0xD8));
-    private static readonly SolidColorBrush AccentBrush = new(System.Windows.Media.Color.FromRgb(0x7B, 0x68, 0xEE));
-    private static readonly SolidColorBrush HoverSurface = new(System.Windows.Media.Color.FromRgb(0x2C, 0x2C, 0x3E));
+    // 停靠条固定走墨那一套（见 XAML 里的说明），所以这里的三支画刷也取墨的角色值：
+    // 图标是 TextSecondary、悬停面是 SurfaceRaised、悬停图标是 Accent。
+    private static readonly SolidColorBrush IconBrush = new(System.Windows.Media.Color.FromRgb(0xB3, 0xAB, 0xA0));
+    private static readonly SolidColorBrush AccentBrush = new(System.Windows.Media.Color.FromRgb(0xD9, 0x77, 0x57));
+    private static readonly SolidColorBrush HoverSurface = new(System.Windows.Media.Color.FromRgb(0x2A, 0x26, 0x21));
 
     private readonly Action<DockAction> _onActivate;
     private readonly List<(DockEntry Entry, Button Button, FrameworkElement Icon)> _items = [];

@@ -15,17 +15,21 @@
         Loaded="OnLoaded"
         Closing="OnClosing">
 
+    <!--
+      压在桌面之上的滑入面板。透出来的是真实桌面，所以这里允许半透明（DESIGN.md 第 1 节
+      唯一的玻璃例外），但颜色全部走墨/纸两套的语义令牌，不再有粉色/紫色。
+    -->
     <Grid x:Name="RootGrid" Background="Transparent" ClipToBounds="True">
 
-        <!-- Rainbow glow layer (click-through) -->
+        <!-- 屏缘的一层墨色微光（点击穿透） -->
         <ctrl:GlowBorder x:Name="GlowBorder" IsHitTestVisible="False" />
 
         <!-- Right slide-in panel -->
         <Border x:Name="PanelRegion"
                 HorizontalAlignment="Right"
                 Width="300"
-                Background="#DD080816"
-                BorderBrush="#337850EE"
+                Background="{DynamicResource GlassTintStrongBrush}"
+                BorderBrush="{DynamicResource GlassBorderBrush}"
                 BorderThickness="1,0,0,0"
                 RenderTransformOrigin="1,0.5"
                 IsHitTestVisible="True">
@@ -36,9 +40,9 @@
             <DockPanel>
                 <!-- Header -->
                 <StackPanel DockPanel.Dock="Top" Margin="16,16,16,8">
-                    <TextBlock Text="FAIRY" Foreground="#8888AA"
+                    <TextBlock Text="FAIRY" Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="10" FontWeight="Light" />
-                    <TextBlock Text="{Binding StatusText}" Foreground="#555"
+                    <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="9" Margin="0,4,0,0" />
                 </StackPanel>
 
@@ -51,9 +55,9 @@
                     <TextBox x:Name="InputBox"
                              Grid.Column="0"
                              Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
-                             Background="#1AFFFFFF"
-                             Foreground="#E0E0F0"
-                             BorderBrush="#337850EE"
+                             Background="{DynamicResource GlassTintBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource BorderStrongBrush}"
                              BorderThickness="1"
                              Padding="8,6"
                              FontSize="11"
@@ -70,8 +74,8 @@
                             Content="&#x27A4;"
                             Command="{Binding SendTextCommand}"
                             CommandParameter="{Binding Text, ElementName=InputBox}"
-                            Background="#337850EE"
-                            Foreground="#B8B8D0"
+                            Background="{DynamicResource AccentBrush}"
+                            Foreground="{DynamicResource TextOnAccentBrush}"
                             BorderThickness="0"
                             Padding="10,6"
                             Margin="6,0,0,0"
@@ -89,7 +93,7 @@
 
                 <!-- Divider -->
                 <Border DockPanel.Dock="Bottom" Height="1"
-                        Background="#15FFFFFF" Margin="16,2" />
+                        Background="{DynamicResource DividerBrush}" Margin="16,2" />
 
                 <!-- Chat messages area -->
                 <ScrollViewer DockPanel.Dock="Top"
@@ -108,26 +112,26 @@
                                     <!-- User message (right-aligned) -->
                                     <Border HorizontalAlignment="Right"
                                             MaxWidth="250"
-                                            Background="#22FF0080"
-                                            CornerRadius="10,10,3,10"
+                                            Background="{DynamicResource AccentSoftBrush}"
+                                            CornerRadius="10,10,4,10"
                                             Padding="10"
                                             Margin="0,2"
                                             Visibility="{Binding Role, Converter={x:Static local:RoleToVisibilityConverter.User}}">
                                         <TextBlock Text="{Binding Content}"
-                                                   Foreground="#E0E0F0"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                    FontSize="11"
                                                    TextWrapping="Wrap" />
                                     </Border>
                                     <!-- AI message (left-aligned) -->
                                     <Border HorizontalAlignment="Left"
                                             MaxWidth="270"
-                                            Background="#147850EE"
-                                            CornerRadius="10,10,10,3"
+                                            Background="{DynamicResource SurfaceTileBrush}"
+                                            CornerRadius="10,10,10,4"
                                             Padding="10"
                                             Margin="0,2"
                                             Visibility="{Binding Role, Converter={x:Static local:RoleToVisibilityConverter.AI}}">
                                         <TextBlock Text="{Binding Content}"
-                                                   Foreground="#B8B8D0"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    FontSize="11"
                                                    TextWrapping="Wrap" />
                                     </Border>

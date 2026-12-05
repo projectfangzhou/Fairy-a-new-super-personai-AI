@@ -1,22 +1,19 @@
 namespace MyAiAssistant.Services.Theme;
 
 /// <summary>
-/// 四套外观主题。与安卓端同一套命名与语义 —— 两端的颜色必须是一套，
-/// 否则「手机上选翠、电脑上是墨黑」会显得是两套产品。
+/// 两套外观主题：纸与墨。与安卓端同一套命名与语义 —— 两端的颜色必须是一套，
+/// 否则「手机上选纸、电脑上是墨」会显得是两套产品。
+///
+/// 旧的四套（MonoDark / PureLight / Cyan / Emerald）已经废弃，但枚举值不能直接删掉：
+/// 用户配置文件里存的是字符串，升级后必须还能读懂。旧名字的映射在 <see cref="ThemeCatalog.Parse"/> 里。
 /// </summary>
 public enum FairyTheme
 {
-    /// <summary>墨黑：纯黑底 + 天蓝强调。</summary>
-    MonoDark = 0,
+    /// <summary>纸：暖白底 + 陶土强调。白天与办公室的主路径。</summary>
+    Paper = 0,
 
-    /// <summary>素白：浅底 + 深青强调。</summary>
-    PureLight = 1,
-
-    /// <summary>青：冷调深青底 + 亮青强调。</summary>
-    Cyan = 2,
-
-    /// <summary>翠：深绿底 + 薄荷绿强调。</summary>
-    Emerald = 3,
+    /// <summary>墨：暖黑底 + 陶土强调。夜里与床头的独立设计路径，不是纸的反相。</summary>
+    Ink = 1,
 }
 
 /// <summary>一个主题的全部颜色。玻璃层的参数也在这里，因为同一条 alpha 在浅底和深底上观感不同。</summary>
@@ -56,7 +53,7 @@ public sealed record ThemePalette
     public required string BorderStrong { get; init; }
     public required string Divider { get; init; }
 
-    // 玻璃
+    // 玻璃：只为压在桌面之上的窗口保留（悬浮球 / 灵动岛 / 停靠条）。
     public required string GlassTint { get; init; }
     public required string GlassTintStrong { get; init; }
     public required string GlassHighlight { get; init; }
@@ -67,69 +64,73 @@ public sealed record ThemePalette
 
 public static class ThemeCatalog
 {
+    /// <summary>
+    /// 颜色值与 DESIGN.md 第 1 节的表一字不差。改任何一格都要重算对比度，不能凭眼看。
+    /// </summary>
     public static ThemePalette For(FairyTheme theme) => theme switch
     {
-        FairyTheme.PureLight => new ThemePalette
+        FairyTheme.Paper => new ThemePalette
         {
-            Name = "素白",
-            Description = "浅底 + 深青强调，白天更清楚",
+            Name = "纸",
+            Description = "暖白纸面 + 陶土强调，白天与办公室用",
             IsLight = true,
-            Bg = "#F7F8FA", BgMid = "#FFFFFF", BgBottom = "#EEF1F5",
-            SurfaceCard = "#FFFFFF", SurfaceRaised = "#FFFFFF", SurfaceSunken = "#F1F3F7", SurfaceTile = "#F4F6FA",
-            TextPrimary = "#101828", TextSecondary = "#5A6478", TextMuted = "#8B94A6", TextOnAccent = "#FFFFFF",
-            Accent = "#0E7490", AccentSoft = "#67C5DE", Success = "#0F9D63", Warning = "#B26A12",
-            Error = "#C23B3B", ErrorSurface = "#FBEDED",
-            Border = "#E3E7EF", BorderStrong = "#CBD2E0", Divider = "#EDF0F5",
-            GlassTint = "#B3FFFFFF", GlassTintStrong = "#CCFFFFFF", GlassHighlight = "#FFFFFFFF",
-            GlassBorder = "#1A101828", GlassShadow = "#14101828", GlassSheen = "#0AFFFFFF",
-        },
-        FairyTheme.Cyan => new ThemePalette
-        {
-            Name = "青",
-            Description = "冷调深青，玻璃边缘与强调色同源",
-            IsLight = false,
-            Bg = "#04141A", BgMid = "#082028", BgBottom = "#0C2C36",
-            SurfaceCard = "#0E2630", SurfaceRaised = "#143039", SurfaceSunken = "#0A1E26", SurfaceTile = "#0B222B",
-            TextPrimary = "#E4F4F8", TextSecondary = "#93B7C4", TextMuted = "#5E818E", TextOnAccent = "#04141A",
-            Accent = "#22D3EE", AccentSoft = "#0E7490", Success = "#5EEAD4", Warning = "#F0B872",
-            Error = "#FCA5A5", ErrorSurface = "#2B1A22",
-            Border = "#173C46", BorderStrong = "#1E5060", Divider = "#12313A",
-            GlassTint = "#1422D3EE", GlassTintStrong = "#2422D3EE", GlassHighlight = "#4D67E8F5",
-            GlassBorder = "#3322D3EE", GlassShadow = "#4D001418", GlassSheen = "#1F22D3EE",
-        },
-        FairyTheme.Emerald => new ThemePalette
-        {
-            Name = "翠",
-            Description = "沉静的深绿，长时间阅读更舒适",
-            IsLight = false,
-            Bg = "#05140E", BgMid = "#0A1E16", BgBottom = "#0E2A1E",
-            SurfaceCard = "#10231A", SurfaceRaised = "#163024", SurfaceSunken = "#0B1C14", SurfaceTile = "#0D2018",
-            TextPrimary = "#E4F5EC", TextSecondary = "#96B9A6", TextMuted = "#628073", TextOnAccent = "#04140E",
-            Accent = "#34D399", AccentSoft = "#0F7A52", Success = "#6EE7B7", Warning = "#E9B872",
-            Error = "#F2A0A0", ErrorSurface = "#2A1A1E",
-            Border = "#1B3B2C", BorderStrong = "#234B38", Divider = "#153226",
-            GlassTint = "#1434D399", GlassTintStrong = "#2434D399", GlassHighlight = "#4D6EE7B7",
-            GlassBorder = "#3334D399", GlassShadow = "#4D00140E", GlassSheen = "#1F34D399",
+            Bg = "#F7F4EE", BgMid = "#FFFDF8", BgBottom = "#EFEAE0",
+            SurfaceCard = "#FFFFFF", SurfaceRaised = "#FFFDFA", SurfaceSunken = "#F0EBE1", SurfaceTile = "#F5F1E9",
+            TextPrimary = "#1C1A17", TextSecondary = "#57524A", TextMuted = "#706A59", TextOnAccent = "#FFFFFF",
+            Accent = "#A94C34", AccentSoft = "#F6E9E3", Success = "#2F7A52", Warning = "#8A5B12",
+            Error = "#A83A2C", ErrorSurface = "#FBEDE8",
+            Border = "#E4DED2", BorderStrong = "#CBC3B4", Divider = "#EDE8DE",
+            // 纸面的玻璃：透出真实桌面时偏暖白，边界用淡墨而不是彩线。
+            GlassTint = "#D9F7F4EE", GlassTintStrong = "#E6FFFDF8", GlassHighlight = "#66FFFFFF",
+            GlassBorder = "#2E1C1A17", GlassShadow = "#331C1A17", GlassSheen = "#14FFFFFF",
         },
         _ => new ThemePalette
         {
-            Name = "墨黑",
-            Description = "纯黑底 + 天蓝强调，夜间最省眼",
+            Name = "墨",
+            Description = "暖黑墨面 + 陶土强调，夜里与床头用",
             IsLight = false,
-            Bg = "#05070C", BgMid = "#0A0D12", BgBottom = "#0F131C",
-            SurfaceCard = "#161D2B", SurfaceRaised = "#1E2636", SurfaceSunken = "#0F131C", SurfaceTile = "#111823",
-            TextPrimary = "#E9E9E9", TextSecondary = "#9CA3AF", TextMuted = "#6B7280", TextOnAccent = "#0A0D12",
-            Accent = "#38BDF8", AccentSoft = "#0E7490", Success = "#6EE7B7", Warning = "#E9A568",
-            Error = "#FCA5A5", ErrorSurface = "#2A1F2F",
-            Border = "#1F2937", BorderStrong = "#2A3547", Divider = "#1B2434",
-            GlassTint = "#14FFFFFF", GlassTintStrong = "#22FFFFFF", GlassHighlight = "#3DFFFFFF",
-            GlassBorder = "#26FFFFFF", GlassShadow = "#40000000", GlassSheen = "#1AFFFFFF",
+            Bg = "#191714", BgMid = "#201D19", BgBottom = "#14120F",
+            SurfaceCard = "#221F1B", SurfaceRaised = "#2A2621", SurfaceSunken = "#15130F", SurfaceTile = "#1F1C18",
+            TextPrimary = "#EFE9DF", TextSecondary = "#B3ABA0", TextMuted = "#968F83", TextOnAccent = "#1A1714",
+            Accent = "#D97757", AccentSoft = "#3A2018", Success = "#7FBF9B", Warning = "#D9A557",
+            Error = "#E58F7E", ErrorSurface = "#33211C",
+            Border = "#35302A", BorderStrong = "#48423A", Divider = "#2A2621",
+            // 墨面的玻璃：极少量的暖白高光，阴影是墨而不是纯黑。
+            GlassTint = "#D9191714", GlassTintStrong = "#E6201D19", GlassHighlight = "#2EFFFFFF",
+            GlassBorder = "#2E48423A", GlassShadow = "#6612100E", GlassSheen = "#14FFFFFF",
         },
     };
 
-    public static FairyTheme Parse(string? raw)
+    /// <summary>
+    /// 读配置里的主题名。旧版本存的是 MonoDark / PureLight / Cyan / Emerald，
+    /// 这里把它们映射到最近的一套，而不是让老用户升级后掉回别的外观：
+    /// 三套深色进墨，素白进纸。空值与未知值按墨处理（旧版本里空值就是墨黑）。
+    /// </summary>
+    public static FairyTheme Parse(string? raw) => TryParse(raw, out var theme) ? theme : FairyTheme.Ink;
+
+    /// <summary>
+    /// 严格一点的那一半：认得名字才返回 true，认不得就交回去让调用方报错。
+    /// 主题选择 UI 用它，避免用户把一个打错的名字静默变成默认主题。
+    /// </summary>
+    public static bool TryParse(string? raw, out FairyTheme theme)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return FairyTheme.MonoDark;
-        return Enum.TryParse<FairyTheme>(raw, ignoreCase: true, out var parsed) ? parsed : FairyTheme.MonoDark;
+        theme = FairyTheme.Ink;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+
+        switch (raw.Trim().ToLowerInvariant())
+        {
+            case "paper":
+            case "purelight":
+                theme = FairyTheme.Paper;
+                return true;
+            case "ink":
+            case "monodark":
+            case "cyan":
+            case "emerald":
+                theme = FairyTheme.Ink;
+                return true;
+            default:
+                return false;
+        }
     }
 }

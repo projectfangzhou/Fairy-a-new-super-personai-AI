@@ -15,7 +15,8 @@ public sealed class AppearanceControl : IAppearanceControl
 
     public bool ApplyTheme(string themeName)
     {
-        if (!Enum.TryParse<FairyTheme>(themeName, ignoreCase: true, out var theme)) return false;
+        // 只认名字。打错的名字不能静默变成默认主题 —— 用户会以为自己切了主题。
+        if (!ThemeCatalog.TryParse(themeName, out var theme)) return false;
         ThemeManager.SetTheme(theme);
         return true;
     }

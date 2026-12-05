@@ -6,7 +6,13 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <!--
-                  控件外观基线。先于主题字典合并：主题字典提供 SurfaceCardBrush 等
+                  尺寸与字号令牌。先于控件层合并：Controls.xaml 的样式引用这里的圆角、
+                  间距与字号，缺了它们样式会静默退回 WPF 默认值。
+                -->
+                <ResourceDictionary Source="Themes/Tokens.xaml" />
+
+                <!--
+                  控件外观基线。再先于主题字典合并：主题字典提供 SurfaceCardBrush 等
                   动态资源，而这里的样式用 DynamicResource 引用它们，解析时机在
                   窗口创建之后，所以顺序不影响最终效果。
                 -->

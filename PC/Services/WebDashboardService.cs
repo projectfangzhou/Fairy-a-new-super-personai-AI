@@ -136,64 +136,41 @@ public sealed class WebDashboardService
    非 Chromium 浏览器降级为普通毛玻璃（blur），观感差一点但不出错。
    ══════════════════════════════════════════════════════════════ */
 
-/* ── 四套主题 ── */
+/* ── 两套主题：纸（浅，白天/办公室）与墨（深，夜里/床头）──
+   取值与 DESIGN.md 第 1 节相同，和桌面端原生窗口是同一套角色。 */
 :root,
-:root[data-theme="mono"]{
-  --ink:#e9e9e9;--sub:#9ca3af;--muted:#6b7280;--line:#1f2937;--line-strong:#2a3547;
-  --accent:#38bdf8;--accent-soft:#0e7490;--on-accent:#0a0d12;
-  --bg:#05070c;--bg-mid:#0a0d12;--bg-bottom:#0f131c;
-  --card:#161d2b;--raised:#1e2636;--sunken:#0f131c;--tile:#111823;
-  --success:#6ee7b7;--warn:#e9a568;--error:#fca5a5;--error-surface:#2a1f2f;
-  --glass-tint:rgba(255,255,255,.08);--glass-tint-strong:rgba(255,255,255,.13);
-  --glass-border:rgba(255,255,255,.16);--glass-highlight:rgba(255,255,255,.38);
-  --glass-sheen:rgba(255,255,255,.10);--glass-shadow:rgba(0,0,0,.45);
-  --glass-blur:18px;--glass-refract:26px;--glass-thickness:100px;--glass-refractive:1.5;
+:root[data-theme="paper"]{
+  --ink:#1c1a17;--sub:#57524a;--muted:#706a59;--line:#e4ded2;--line-strong:#cbc3b4;
+  --accent:#a94c34;--accent-soft:#f6e9e3;--on-accent:#ffffff;
+  --bg:#f7f4ee;--bg-mid:#fffdf8;--bg-bottom:#efeae0;
+  --card:#ffffff;--raised:#fffdfa;--sunken:#f0ebe1;--tile:#f5f1e9;
+  --success:#2f7a52;--warn:#8a5b12;--error:#a83a2c;--error-surface:#fbede8;
+  --glass-tint:rgba(255,253,248,.72);--glass-tint-strong:rgba(255,253,248,.86);
+  --glass-border:rgba(28,26,23,.14);--glass-highlight:rgba(255,255,255,.62);
+  --glass-sheen:rgba(255,255,255,.30);--glass-shadow:rgba(28,26,23,.10);
+  --glass-blur:16px;--glass-refract:18px;--glass-thickness:70px;--glass-refractive:1.35;
 }
-:root[data-theme="light"]{
-  --ink:#101828;--sub:#5a6478;--muted:#8b94a6;--line:#e3e7ef;--line-strong:#cbd2e0;
-  --accent:#0e7490;--accent-soft:#67c5de;--on-accent:#ffffff;
-  --bg:#f7f8fa;--bg-mid:#ffffff;--bg-bottom:#eef1f5;
-  --card:#ffffff;--raised:#ffffff;--sunken:#f1f3f7;--tile:#f4f6fa;
-  --success:#0f9d63;--warn:#b26a12;--error:#c23b3b;--error-surface:#fbeded;
-  --glass-tint:rgba(255,255,255,.55);--glass-tint-strong:rgba(255,255,255,.72);
-  --glass-border:rgba(16,24,40,.12);--glass-highlight:rgba(255,255,255,.95);
-  --glass-sheen:rgba(255,255,255,.55);--glass-shadow:rgba(16,24,40,.14);
-  --glass-blur:20px;--glass-refract:22px;--glass-thickness:80px;--glass-refractive:1.45;
-}
-:root[data-theme="cyan"]{
-  --ink:#e4f4f8;--sub:#93b7c4;--muted:#5e818e;--line:#173c46;--line-strong:#1e5060;
-  --accent:#22d3ee;--accent-soft:#0e7490;--on-accent:#04141a;
-  --bg:#04141a;--bg-mid:#082028;--bg-bottom:#0c2c36;
-  --card:#0e2630;--raised:#143039;--sunken:#0a1e26;--tile:#0b222b;
-  --success:#5eead4;--warn:#f0b872;--error:#fca5a5;--error-surface:#2b1a22;
-  --glass-tint:rgba(34,211,238,.10);--glass-tint-strong:rgba(34,211,238,.16);
-  --glass-border:rgba(34,211,238,.22);--glass-highlight:rgba(103,232,245,.42);
-  --glass-sheen:rgba(34,211,238,.14);--glass-shadow:rgba(0,20,24,.48);
-  --glass-blur:18px;--glass-refract:28px;--glass-thickness:110px;--glass-refractive:1.52;
-}
-:root[data-theme="emerald"]{
-  --ink:#e4f5ec;--sub:#96b9a6;--muted:#628073;--line:#1b3b2c;--line-strong:#234b38;
-  --accent:#34d399;--accent-soft:#0f7a52;--on-accent:#04140e;
-  --bg:#05140e;--bg-mid:#0a1e16;--bg-bottom:#0e2a1e;
-  --card:#10231a;--raised:#163024;--sunken:#0b1c14;--tile:#0d2018;
-  --success:#6ee7b7;--warn:#e9b872;--error:#f2a0a0;--error-surface:#2a1a1e;
-  --glass-tint:rgba(52,211,153,.10);--glass-tint-strong:rgba(52,211,153,.16);
-  --glass-border:rgba(52,211,153,.22);--glass-highlight:rgba(110,231,183,.42);
-  --glass-sheen:rgba(52,211,153,.14);--glass-shadow:rgba(0,20,14,.48);
-  --glass-blur:18px;--glass-refract:28px;--glass-thickness:110px;--glass-refractive:1.52;
+:root[data-theme="ink"]{
+  --ink:#efe9df;--sub:#b3aba0;--muted:#968f83;--line:#35302a;--line-strong:#48423a;
+  --accent:#d97757;--accent-soft:#3a2018;--on-accent:#1a1714;
+  --bg:#191714;--bg-mid:#201d19;--bg-bottom:#14120f;
+  --card:#221f1b;--raised:#2a2621;--sunken:#15130f;--tile:#1f1c18;
+  --success:#7fbf9b;--warn:#d9a557;--error:#e58f7e;--error-surface:#33211c;
+  --glass-tint:rgba(25,23,20,.80);--glass-tint-strong:rgba(32,29,25,.90);
+  --glass-border:rgba(72,66,58,.18);--glass-highlight:rgba(255,255,255,.18);
+  --glass-sheen:rgba(255,255,255,.08);--glass-shadow:rgba(18,16,14,.40);
+  --glass-blur:16px;--glass-refract:18px;--glass-thickness:70px;--glass-refractive:1.35;
 }
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;padding:24px 24px 80px;color:var(--ink);
-  background:
-    radial-gradient(1100px 620px at 12% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
-    radial-gradient(900px 520px at 92% 4%, color-mix(in srgb, var(--accent-soft) 20%, transparent), transparent 60%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
-  background-attachment:fixed;
+  /* 底就是纸/墨本色，不叠渐变、不叠光晕。 */
+  background:var(--bg);
   font:14px/1.65 -apple-system,'SF Pro Text','PingFang SC','Microsoft YaHei',sans-serif;
   -webkit-font-smoothing:antialiased;
   transition:background-color .35s ease,color .35s ease}
+
 
 h1{font-size:19px;font-weight:600;margin:0 0 5px;letter-spacing:-.01em}
 h2{font-size:13px;font-weight:600;margin:0 0 12px;color:var(--sub);letter-spacing:.06em;text-transform:uppercase}
@@ -239,17 +216,16 @@ td:first-child,th:first-child{padding-left:2px}
 td:last-child,th:last-child{padding-right:2px}
 
 button{font:inherit;font-size:12.5px;font-weight:500;padding:7px 14px;border-radius:9px;
-  border:1px solid var(--glass-border);background:var(--glass-tint);color:var(--ink);cursor:pointer;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  transition:transform .2s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,border-color .2s ease,color .2s ease}
-button:hover:not(:disabled){background:var(--glass-tint-strong);border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+  border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;
+  transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .18s ease,border-color .18s ease,color .18s ease}
+button:hover:not(:disabled){background:var(--tile);border-color:var(--accent);color:var(--accent)}
 button:active:not(:disabled){transform:scale(.97)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:disabled{opacity:.38;cursor:not-allowed}
-button.primary{background:var(--accent);border-color:transparent;color:var(--on-accent);
-  box-shadow:0 4px 14px -4px var(--accent),inset 0 1px 0 rgba(255,255,255,.25)}
-button.primary:hover:not(:disabled){background:var(--accent);color:var(--on-accent);filter:brightness(1.08)}
+button.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 96%,white);color:var(--on-accent)}
 button.danger:hover:not(:disabled){border-color:var(--error);color:var(--error)}
+
 
 input,textarea,select{font:inherit;font-size:13px;padding:8px 11px;border-radius:9px;width:100%;
   border:1px solid var(--line);background:var(--sunken);color:var(--ink);
@@ -291,11 +267,15 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
 .topbar .sub{margin-bottom:0}
 
-/* ── 主题切换 ── */
-.themes{display:flex;gap:6px;padding:5px}
-.themes button{padding:6px 12px;font-size:12px;border-radius:8px}
-.themes button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent;
-  box-shadow:0 3px 10px -3px var(--accent)}
+/* ── 主题切换：两个选项，各自说明什么时候用 ── */
+.themes{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--sunken)}
+.themes button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  padding:6px 12px;font-size:12px;font-weight:600;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--sub)}
+.themes button span{font-size:10px;font-weight:400;color:var(--muted);letter-spacing:0}
+.themes button:hover:not(:disabled){background:var(--tile);color:var(--ink);border-color:transparent}
+.themes button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.themes button[aria-pressed="true"] span{color:var(--accent)}
+
 
 /* ── 登录 ── */
 .login{max-width:380px;margin:14vh auto 0;padding:30px}
@@ -331,11 +311,9 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
   <div class="topbar">
     <div><h1>Agent 控制中心</h1><p class="sub">数据来自本机真实运行状态</p></div>
     <div class="row">
-      <div class="themes glass" role="group" aria-label="外观主题">
-        <button data-theme-set="mono" aria-pressed="true">墨黑</button>
-        <button data-theme-set="light" aria-pressed="false">素白</button>
-        <button data-theme-set="cyan" aria-pressed="false">青</button>
-        <button data-theme-set="emerald" aria-pressed="false">翠</button>
+      <div class="themes" role="group" aria-label="外观主题">
+        <button data-theme-set="paper" aria-pressed="true">纸<span>浅色 · 白天与办公室</span></button>
+        <button data-theme-set="ink" aria-pressed="false">墨<span>深色 · 夜里与床头</span></button>
       </div>
       <button id="logoutBtn">退出</button>
     </div>
@@ -849,10 +827,10 @@ function enableRefraction(root) {
 
 /* ── 主题切换 ── */
 const THEME_KEY = 'fairyTheme';
-const THEMES = ['mono', 'light', 'cyan', 'emerald'];
-const THEME_TO_APP = { mono: 'MonoDark', light: 'PureLight', cyan: 'Cyan', emerald: 'Emerald' };
+const THEMES = ['paper', 'ink'];
+const THEME_TO_APP = { paper: 'Paper', ink: 'Ink' };
 function setTheme(name, notifyApp) {
-  if (!THEMES.includes(name)) name = 'mono';
+  if (!THEMES.includes(name)) name = 'paper';
   document.documentElement.setAttribute('data-theme', name);
   sessionStorage.setItem(THEME_KEY, name);
   document.querySelectorAll('[data-theme-set]').forEach(b =>
@@ -866,7 +844,7 @@ function setTheme(name, notifyApp) {
   }
 }
 function initTheme() {
-  const saved = sessionStorage.getItem(THEME_KEY) || 'mono';
+  const saved = sessionStorage.getItem(THEME_KEY) || 'paper';
   setTheme(saved, false);
   document.querySelectorAll('[data-theme-set]').forEach(b =>
     b.addEventListener('click', () => setTheme(b.dataset.themeSet, true)));

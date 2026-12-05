@@ -56,8 +56,11 @@ public class WebChatConfig
 /// <summary>外观设置。</summary>
 public class AppearanceConfig
 {
-    /// <summary>主题名（FairyTheme 枚举）。空值按墨黑处理。</summary>
-    public string Theme { get; set; } = "MonoDark";
+    /// <summary>
+    /// 主题名（FairyTheme 枚举：Paper / Ink）。新装是纸；旧版本写进去的 MonoDark / PureLight /
+    /// Cyan / Emerald 由 ThemeCatalog.Parse 映射过来，不会把老用户换到另一套外观上。
+    /// </summary>
+    public string Theme { get; set; } = "Paper";
 
     /// <summary>是否启用玻璃层。关掉后退回纯色面，给低性能设备留一条路。</summary>
     public bool GlassEnabled { get; set; } = true;

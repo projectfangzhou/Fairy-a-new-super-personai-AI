@@ -23,14 +23,15 @@ namespace MyAiAssistant.Windows;
 public partial class FairyCodeWindow : Window
 {
     // These brushes are read from the active theme rather than hard-coded, so the window
-    // follows a theme switch instead of staying on the old palette.
-    private static Brush AssistantBrush => ThemeManager.GetBrush("TextPrimaryBrush", Paint("#E6E6EF"));
-    private static Brush UserBrush => ThemeManager.GetBrush("TextPrimaryBrush", Paint("#EDEDF3"));
-    private static Brush AccentBrush => ThemeManager.GetBrush("AccentBrush", Paint("#B3A6F7"));
-    private static Brush WarnBrush => ThemeManager.GetBrush("ErrorBrush", Paint("#FF9D94"));
-    private static Brush OkBrush => ThemeManager.GetBrush("SuccessBrush", Paint("#86E0A8"));
-    private static Brush DimBrush => ThemeManager.GetBrush("TextMutedBrush", Paint("#8A8A96"));
-    private static Brush ErrorBrush => ThemeManager.GetBrush("ErrorBrush", Paint("#FF7B72"));
+    // follows a theme switch instead of staying on the old palette. The fallbacks are the ink
+    // roles, used only before the theme dictionary exists.
+    private static Brush AssistantBrush => ThemeManager.GetBrush("TextPrimaryBrush", Paint("#EFE9DF"));
+    private static Brush UserBrush => ThemeManager.GetBrush("TextPrimaryBrush", Paint("#EFE9DF"));
+    private static Brush AccentBrush => ThemeManager.GetBrush("AccentBrush", Paint("#D97757"));
+    private static Brush WarnBrush => ThemeManager.GetBrush("ErrorBrush", Paint("#E58F7E"));
+    private static Brush OkBrush => ThemeManager.GetBrush("SuccessBrush", Paint("#7FBF9B"));
+    private static Brush DimBrush => ThemeManager.GetBrush("TextMutedBrush", Paint("#968F83"));
+    private static Brush ErrorBrush => ThemeManager.GetBrush("ErrorBrush", Paint("#E58F7E"));
 
     /// <summary>
     /// A brush from the active theme, falling back to the old hard-coded value when the

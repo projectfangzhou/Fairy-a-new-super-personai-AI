@@ -10,11 +10,12 @@ namespace MyAiAssistant.Services.Dashboard;
 /// </summary>
 public interface IAppearanceControl
 {
-    /// <summary>The theme the app is currently on, as its enum name (for example "Cyan").</summary>
+    /// <summary>The theme the app is currently on, as its enum name (for example "Ink").</summary>
     string CurrentTheme { get; }
 
     /// <summary>
-    /// Applies a theme by name. Returns false when the name is not one of the four themes.
+    /// Applies a theme by name. Returns false when the name is not one of the two themes
+    /// (legacy names from before the Paper/Ink rewrite are still accepted).
     /// </summary>
     bool ApplyTheme(string themeName);
 }

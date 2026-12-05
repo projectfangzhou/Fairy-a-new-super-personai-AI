@@ -300,7 +300,7 @@ internal static class Program
                 UriKind.Absolute)
         });
 
-        ThemeManager.Apply(FairyTheme.MonoDark);
+        ThemeManager.Apply(FairyTheme.Ink);
 
         var window = new ModelLibraryWindow();
 

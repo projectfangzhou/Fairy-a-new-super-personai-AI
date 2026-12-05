@@ -13,13 +13,17 @@
         Cursor="Hand"
         Loaded="OnLoaded">
 
+    <!--
+      悬浮球：压在桌面之上，所以允许半透明与一层墨色投影（DESIGN.md 第 1 节的玻璃例外）。
+      它只有一个颜色 —— 陶土强调色，深浅两套各自取自己的那一格。没有粉色、没有紫色、没有发光。
+    -->
     <Grid MouseLeftButtonDown="OnOrbClicked">
-        <!-- Outer glow ring -->
+        <!-- 外圈：淡淡一圈强调色，保证在任何壁纸上都看得见 -->
         <Ellipse Width="44" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Ellipse.Fill>
                 <RadialGradientBrush>
-                    <GradientStop Color="#607b68ee" Offset="0"/>
-                    <GradientStop Color="#007b68ee" Offset="1"/>
+                    <GradientStop Color="{DynamicResource Theme.AccentHalo}" Offset="0"/>
+                    <GradientStop Color="Transparent" Offset="1"/>
                 </RadialGradientBrush>
             </Ellipse.Fill>
             <Ellipse.RenderTransform>
@@ -31,25 +35,26 @@
         <Ellipse Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Ellipse.Fill>
                 <RadialGradientBrush>
-                    <GradientStop Color="#bb7b68ee" Offset="0"/>
-                    <GradientStop Color="#553a2a6e" Offset="0.7"/>
-                    <GradientStop Color="#001a1a2e" Offset="1"/>
+                    <GradientStop Color="{DynamicResource Theme.AccentHover}" Offset="0"/>
+                    <GradientStop Color="{DynamicResource Theme.Accent}" Offset="0.7"/>
+                    <GradientStop Color="{DynamicResource Theme.AccentPressed}" Offset="1"/>
                 </RadialGradientBrush>
             </Ellipse.Fill>
-        </Ellipse>
-
-        <!-- Green active dot (shown when island is open) -->
-        <Ellipse x:Name="ActiveDot" Width="8" Height="8"
-                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                 Fill="{DynamicResource SuccessBrush}" Visibility="Collapsed">
+            <!-- 墨色投影而不是彩色光晕：它起的是「浮在桌面上」的作用，不是装饰。 -->
             <Ellipse.Effect>
-                <DropShadowEffect Color="{DynamicResource SuccessBrush}" BlurRadius="6" ShadowDepth="0" Opacity="0.8"/>
+                <DropShadowEffect Color="{DynamicResource Theme.GlassShadow}"
+                                  BlurRadius="10" ShadowDepth="0" Opacity="0.5"/>
             </Ellipse.Effect>
         </Ellipse>
 
-        <!-- Center dot (shown when inactive) -->
+        <!-- 讲话中：实心成功色小点（不加发光） -->
+        <Ellipse x:Name="ActiveDot" Width="8" Height="8"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Fill="{DynamicResource SuccessBrush}" Visibility="Collapsed"/>
+
+        <!-- 空闲：中性小点 -->
         <Ellipse x:Name="InactiveDot" Width="6" Height="6"
                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                 Fill="{DynamicResource TextSecondaryBrush}"/>
+                 Fill="{DynamicResource TextOnAccentBrush}"/>
     </Grid>
 </Window>

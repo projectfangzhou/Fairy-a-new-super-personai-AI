@@ -17,7 +17,7 @@ namespace MyAiAssistant.Services.Theme;
 public static class ThemeManager
 {
     private static readonly object Gate = new();
-    private static FairyTheme _current = FairyTheme.MonoDark;
+    private static FairyTheme _current = FairyTheme.Ink;
     private static bool _applied;
 
     /// <summary>当前主题。</summary>
@@ -110,6 +110,7 @@ public static class ThemeManager
 
         void Brush(string key, string hex) => dictionary[key] = new SolidColorBrush(ToColor(hex));
         void ColorKey(string key, string hex) => dictionary[key] = ToColor(hex);
+        void ColorValue(string key, Color color) => dictionary[key] = color;
 
         // 背景
         Brush("BgBrush", p.Bg);
@@ -136,6 +137,14 @@ public static class ThemeManager
         Brush("WarningBrush", p.Warning);
         Brush("ErrorBrush", p.Error);
 
+        // 强调色在三处派生：悬停亮度升 4%、按下亮度降 6%、聚焦环 18% 透明。
+        // 派生而不是写死在表里，是为了让 DESIGN.md 第 1 节那张表保持唯一来源。
+        var accent = ToColor(p.Accent);
+        dictionary["AccentHoverBrush"] = new SolidColorBrush(ShiftBrightness(accent, 1.04));
+        dictionary["AccentPressedBrush"] = new SolidColorBrush(ShiftBrightness(accent, 0.94));
+        dictionary["AccentRingBrush"] = new SolidColorBrush(WithAlpha(accent, 0.18));
+
+
         // 线
         Brush("BorderBrush", p.Border);
         Brush("BorderStrongBrush", p.BorderStrong);
@@ -160,6 +169,10 @@ public static class ThemeManager
         ColorKey("Theme.TextOnAccent", p.TextOnAccent);
         ColorKey("Theme.Accent", p.Accent);
         ColorKey("Theme.AccentSoft", p.AccentSoft);
+        // 强调色的三个派生（与上面的画刷同源）：自绘控件在 XAML 渐变里要的是 Color。
+        ColorValue("Theme.AccentHover", ShiftBrightness(accent, 1.04));
+        ColorValue("Theme.AccentPressed", ShiftBrightness(accent, 0.94));
+        ColorValue("Theme.AccentHalo", WithAlpha(accent, 0.28));
         ColorKey("Theme.Success", p.Success);
         ColorKey("Theme.Warning", p.Warning);
         ColorKey("Theme.Error", p.Error);
@@ -205,6 +218,16 @@ public static class ThemeManager
             return Colors.Transparent;
         }
     }
+
+    /// <summary>按倍率改亮度（用于悬停 / 按下）；各通道夹在 0..255，色相不变。</summary>
+    private static Color ShiftBrightness(Color color, double factor) => Color.FromArgb(
+        color.A,
+        (byte)Math.Clamp(color.R * factor, 0, 255),
+        (byte)Math.Clamp(color.G * factor, 0, 255),
+        (byte)Math.Clamp(color.B * factor, 0, 255));
+
+    private static Color WithAlpha(Color color, double alpha) =>
+        Color.FromArgb((byte)Math.Clamp(Math.Round(255 * alpha), 0, 255), color.R, color.G, color.B);
 
     private static void Log(string message)
     {

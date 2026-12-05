@@ -1,0 +1,46 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+      非颜色令牌。DESIGN.md 第 2、3 节里的尺寸与字号只有这一套取值，
+      控件层（Controls.xaml）引用它们而不是各自写数字。
+
+      为什么单独一个文件：颜色随主题换，尺寸不随主题换。混在一起的话，
+      换主题时会把尺寸也一起丢掉重建，而尺寸本来不该动。
+    -->
+
+    <!-- 圆角：卡片 12 / 控件 10 / 小块 8 / 弹层 16（第 2 节） -->
+    <CornerRadius x:Key="RadiusCard">12</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">10</CornerRadius>
+    <CornerRadius x:Key="RadiusSmall">8</CornerRadius>
+    <CornerRadius x:Key="RadiusSheet">16</CornerRadius>
+
+    <!-- 间距刻度：4 / 8 / 12 / 16 / 24 / 32 -->
+    <sys:Double x:Key="Space4">4</sys:Double>
+    <sys:Double x:Key="Space8">8</sys:Double>
+    <sys:Double x:Key="Space12">12</sys:Double>
+    <sys:Double x:Key="Space16">16</sys:Double>
+    <sys:Double x:Key="Space24">24</sys:Double>
+    <sys:Double x:Key="Space32">32</sys:Double>
+
+    <!-- 字号：桌面 px（第 3 节） -->
+    <sys:Double x:Key="FontSizeDisplay">24</sys:Double>
+    <sys:Double x:Key="FontSizeHeadline">20</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">17</sys:Double>
+    <sys:Double x:Key="FontSizeBody">13</sys:Double>
+    <sys:Double x:Key="FontSizeLabel">12</sys:Double>
+    <sys:Double x:Key="FontSizeCaption">11</sys:Double>
+
+    <!-- 控件高度：桌面控件 ≥34px（第 2 节、第 4 节第 2 条） -->
+    <sys:Double x:Key="ControlHeight">34</sys:Double>
+
+    <!-- 内边距（Thickness，取值出自上面的间距刻度） -->
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="ControlPadding">20,0</Thickness>
+    <Thickness x:Key="TitleGap">0,0,0,8</Thickness>
+
+    <!-- 字体族：桌面端固定这两个，中文走雅黑界面字重 -->
+    <FontFamily x:Key="UiFontFamily">Microsoft YaHei UI, Segoe UI</FontFamily>
+
+</ResourceDictionary>

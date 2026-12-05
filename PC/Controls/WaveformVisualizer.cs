@@ -24,9 +24,9 @@ public class WaveformVisualizer : ContentControl
     /// </summary>
     private static Brush[] BuildBarBrushes()
     {
-        var accent = ThemeManager.GetColor("Theme.Accent", Colors.DeepSkyBlue);
-        var success = ThemeManager.GetColor("Theme.Success", Colors.MediumSpringGreen);
-        var accentSoft = ThemeManager.GetColor("Theme.AccentSoft", Colors.SteelBlue);
+        var accent = ThemeManager.GetColor("Theme.Accent", Color.FromRgb(0xD9, 0x77, 0x57));
+        var success = ThemeManager.GetColor("Theme.Success", Color.FromRgb(0x7F, 0xBF, 0x9B));
+        var accentSoft = ThemeManager.GetColor("Theme.AccentSoft", Color.FromRgb(0x3A, 0x20, 0x18));
 
         return
         [

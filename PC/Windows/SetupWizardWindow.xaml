@@ -47,7 +47,7 @@
                 </ComboBox>
                 <TextBlock Text="API Key:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="LLMApiKeyBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
                 <TextBlock Text="→ 下一步将填写模型名称" Foreground="{DynamicResource AccentBrush}" FontSize="11" Margin="0,12,0,0"/>
             </StackPanel>
 
@@ -56,7 +56,7 @@
                 <TextBlock Text="★ 填写模型名称 (必填)" Foreground="{DynamicResource ErrorBrush}" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"/>
                 <TextBlock Text="每个模型都必须填写完整名称，留空将无法使用。" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,16"/>
 
-                <Border Background="{DynamicResource ErrorSurfaceBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="2" Padding="12" Margin="0,0,0,12" CornerRadius="6">
+                <Border Background="{DynamicResource ErrorSurfaceBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,12" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Text="文本模型名称 (LLM):" Foreground="{DynamicResource ErrorBrush}" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBox x:Name="LLMModelNameBox" Width="360" Height="36" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
@@ -65,7 +65,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource ErrorSurfaceBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="2" Padding="12" Margin="0,0,0,12" CornerRadius="6">
+                <Border Background="{DynamicResource ErrorSurfaceBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,12" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Text="视觉模型名称 (Vision):" Foreground="{DynamicResource ErrorBrush}" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBox x:Name="VisionModelNameBox" Width="360" Height="36" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
@@ -74,7 +74,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource ErrorSurfaceBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="2" Padding="12" Margin="0,0,0,12" CornerRadius="6">
+                <Border Background="{DynamicResource ErrorSurfaceBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,12" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Text="语音合成模型名称 (TTS):" Foreground="{DynamicResource ErrorBrush}" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
                         <TextBox x:Name="TTSModelNameBox" Width="360" Height="36" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
@@ -109,7 +109,7 @@
                 </ComboBox>
                 <TextBlock Text="API Key:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="VisionApiKeyBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
                 <TextBlock Text="模型名称将在专门的步骤填写" Foreground="{DynamicResource AccentBrush}" FontSize="11" Margin="0,12,0,0"/>
             </StackPanel>
 
@@ -126,7 +126,7 @@
                 </ComboBox>
                 <TextBlock Text="API Key:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="ASRApiKeyBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
                 <TextBlock Text="可选 — 不填则使用系统语音识别" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,4,0,0"/>
             </StackPanel>
 
@@ -150,7 +150,7 @@
                 </ComboBox>
                 <TextBlock Text="API Key:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="TTSApiKeyBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
                 <TextBlock Text="模型名称将在专门的步骤填写" Foreground="{DynamicResource AccentBrush}" FontSize="11" Margin="0,12,0,0"/>
                 <TextBlock Text="音色:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,8,0,4"/>
                 <ComboBox x:Name="TTSVoiceCombo" Width="200" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
@@ -170,13 +170,13 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="VoiceCloneAudioPathBox" Grid.Column="0" Width="300" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                             BorderBrush="#444" Padding="8,4" FontSize="12" IsReadOnly="True" Margin="0,0,8,0"/>
+                             BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" IsReadOnly="True" Margin="0,0,8,0"/>
                     <Button x:Name="VoiceCloneBrowseBtn" Grid.Column="1" Content="浏览..." Width="70" Height="30"
-                            Background="{DynamicResource AccentBrush}" Foreground="White" BorderBrush="{DynamicResource AccentBrush}" Click="OnBrowseVoiceClone"/>
+                            Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource TextOnAccentBrush}" BorderBrush="{DynamicResource AccentBrush}" Click="OnBrowseVoiceClone"/>
                 </Grid>
                 <TextBlock x:Name="VoiceClonePromptHint" Text="参考音频描述 (可选，帮助模型更好理解声音):" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,8,0,4" Visibility="Collapsed"/>
                 <TextBox x:Name="VoiceClonePromptTextBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" Visibility="Collapsed"
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Visibility="Collapsed"
                          Text="一段温柔的女性声音，语速适中"/>
                 <TextBlock x:Name="VoiceCloneLangHint" Text="参考音频语言:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,8,0,4" Visibility="Collapsed"/>
                 <ComboBox x:Name="VoiceCloneLangCombo" Width="120" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}" Visibility="Collapsed">
@@ -200,7 +200,7 @@
                 </ComboBox>
                 <TextBlock Text="API Key:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="FallbackLLMApiKeyBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
                 <TextBlock x:Name="FallbackLLMHint" Text="可选 — 不填则不启用备用模型" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,4,0,0"/>
             </StackPanel>
 
@@ -231,9 +231,9 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="Live2DModelPathBox" Grid.Column="0" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                             BorderBrush="#444" Padding="8,4" FontSize="12" VerticalContentAlignment="Center"/>
+                             BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" VerticalContentAlignment="Center"/>
                     <Button x:Name="BrowseLive2DBtn" Grid.Column="1" Content="浏览..." Width="60" Height="30" Margin="8,0,0,0"
-                            Background="#444" Foreground="{DynamicResource TextSecondaryBrush}" BorderThickness="0" Click="OnBrowseLive2D"/>
+                            Background="{DynamicResource SurfaceTileBrush}" Foreground="{DynamicResource TextSecondaryBrush}" BorderThickness="0" Click="OnBrowseLive2D"/>
                 </Grid>
                 <TextBlock Text="包含 model3.json 的文件夹，例如: D:\Live2D\haru" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,2,0,0"/>
                 <TextBlock Text="MMD模型 (.pmx/.pmd) 也会被识别" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,2,0,0"/>
@@ -245,13 +245,13 @@
                 <TextBlock Text="定义AI助手的性格和说话风格" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,8"/>
                 <TextBlock Text="人格描述:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="PersonalityPromptBox" Width="380" Height="80" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" TextWrapping="Wrap" AcceptsReturn="True"
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" TextWrapping="Wrap" AcceptsReturn="True"
                          Text="你是 Fairy，一个温柔、友善的AI助手。你说话亲切自然，像朋友一样和用户交流。"/>
                 <TextBlock Text="示例: 像原神中的派蒙一样活泼可爱 / 像温柔的大姐姐" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,4,0,8"/>
                 <CheckBox x:Name="IsGameCharacterCheckBox" Content="人格基于游戏角色（将自动搜索原作待机音效）" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBlock Text="角色名 (如: 派蒙、雷电将军):" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,4"/>
                 <TextBox x:Name="GameCharacterNameBox" Width="200" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
             </StackPanel>
 
             <!-- Step 9: Wake Word & UI -->
@@ -259,7 +259,7 @@
                 <TextBlock Text="唤醒词与界面" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
                 <TextBlock Text="自定义唤醒词:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="WakeWordBox" Width="200" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" Text="Fairy"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Text="Fairy"/>
                 <TextBlock Text="输入框显示:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,12,0,4"/>
                 <CheckBox x:Name="ShowInputBoxCheckBox" Content="在灵动岛显示输入框" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,8" IsChecked="True"/>
                 <TextBlock Text="输入框位置:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
@@ -286,15 +286,15 @@
                 <CheckBox x:Name="EnableCustomPlatformCheckBox" Content="使用自定义API平台 (自行填写Base URL)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,8"/>
                 <TextBlock Text="文本模型 Base URL:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4" Visibility="Collapsed" x:Name="CustomTextUrlHint"/>
                 <TextBox x:Name="CustomTextBaseUrlBox" Width="380" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" Visibility="Collapsed"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Visibility="Collapsed"/>
                 <TextBlock Text="文本模型名称:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,4" Visibility="Collapsed" x:Name="CustomTextModelHint"/>
                 <TextBox x:Name="CustomTextModelBox" Width="200" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" Visibility="Collapsed"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Visibility="Collapsed"/>
                 <TextBlock x:Name="CustomMultimodalHint" Text="多模态模型 (填入后无需填文本和图像模型):" Foreground="{DynamicResource AccentBrush}" FontSize="11" Margin="0,12,0,4" Visibility="Collapsed"/>
                 <TextBox x:Name="CustomMultimodalBaseUrlBox" Width="380" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" Visibility="Collapsed"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Visibility="Collapsed"/>
                 <TextBox x:Name="CustomMultimodalModelBox" Width="200" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12" Visibility="Collapsed" Margin="0,4,0,0"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Visibility="Collapsed" Margin="0,4,0,0"/>
             </StackPanel>
 
             <!-- Step 11: Skills Selection -->
@@ -322,12 +322,12 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <ComboBox x:Name="PlatformPicker" Grid.Column="0" Height="30" Margin="0,0,8,0"
-                              Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="#444"
+                              Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
                               SelectionChanged="OnPlatformSelectionChanged"/>
                     <TextBox x:Name="AccountNameBox" Grid.Column="1" Height="30" Margin="0,0,8,0" Text="主号"
-                             Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                             Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
                     <Button x:Name="AddAccountBtn" Grid.Column="2" Content="添加" Width="88" Height="30"
-                            Background="{DynamicResource AccentBrush}" Foreground="White" BorderThickness="0" Click="OnAddMessagingAccount"/>
+                            Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource TextOnAccentBrush}" BorderThickness="0" Click="OnAddMessagingAccount"/>
                 </Grid>
 
                 <StackPanel x:Name="CredentialFieldHost" Margin="0,0,0,10"/>
@@ -359,13 +359,13 @@
 
                 <TextBlock Text="中转网站地址:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="RelayUrlBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"
                          Text="https://fairyai-sync.your-subdomain.workers.dev"/>
                 <TextBlock Text="填入Cloudflare Worker的完整URL" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,4,0,8"/>
 
                 <TextBlock Text="共享密钥 (必须与Worker环境变量FAIRYAI_SECRET一致):" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,4"/>
                 <TextBox x:Name="RelaySecretBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="#444" Padding="8,4" FontSize="12"/>
+                         BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
 
                 <TextBlock Text="Cloudflare Worker部署步骤:" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,12,0,4"/>
                 <TextBlock Text="1. 登录 dash.cloudflare.com → Workers &amp; Pages" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" Margin="0,0,0,2"/>
@@ -379,13 +379,13 @@
         <!-- Buttons -->
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="BackBtn" Content="上一步" Width="80" Height="32" Margin="0,0,8,0"
-                    Background="#333" Foreground="{DynamicResource TextSecondaryBrush}" BorderThickness="0"
+                    Background="{DynamicResource SurfaceTileBrush}" Foreground="{DynamicResource TextSecondaryBrush}" BorderThickness="0"
                     Click="OnBackClick" Visibility="Collapsed"/>
             <Button x:Name="NextBtn" Content="下一步" Width="80" Height="32"
-                    Background="{DynamicResource AccentBrush}" Foreground="white" BorderThickness="0"
+                    Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource TextOnAccentBrush}" BorderThickness="0"
                     Click="OnNextClick"/>
             <Button x:Name="FinishBtn" Content="完成" Width="80" Height="32" Margin="8,0,0,0"
-                    Background="{DynamicResource SuccessBrush}" Foreground="white" BorderThickness="0"
+                    Background="{DynamicResource SuccessBrush}" Foreground="{DynamicResource TextOnAccentBrush}" BorderThickness="0"
                     Click="OnFinishClick" Visibility="Collapsed"/>
         </StackPanel>
     </Grid>

@@ -20,7 +20,7 @@
             <TextBlock Grid.Column="0" Text="剪贴板历史" Foreground="{DynamicResource AccentBrush}" FontSize="16" FontWeight="Bold"
                        VerticalAlignment="Center"/>
             <Button Grid.Column="1" Content="清空" Width="60" Height="28"
-                    Background="#333" Foreground="{DynamicResource TextSecondaryBrush}" BorderThickness="0"
+                    Background="{DynamicResource SurfaceTileBrush}" Foreground="{DynamicResource TextSecondaryBrush}" BorderThickness="0"
                     Click="OnClearClick"/>
         </Grid>
 
@@ -35,7 +35,7 @@
                     <StackPanel Margin="4">
                         <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
                                    MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="13"/>
-                        <TextBlock Text="{Binding Timestamp, StringFormat=HH:mm:ss}" Foreground="#666"
+                        <TextBlock Text="{Binding Timestamp, StringFormat=HH:mm:ss}" Foreground="{DynamicResource TextMutedBrush}"
                                    FontSize="10" Margin="0,2,0,0"/>
                     </StackPanel>
                 </DataTemplate>
