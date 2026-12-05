@@ -45,6 +45,9 @@ public sealed class FairyIcon : GraphicsView, IDrawable
 
         /// <summary>导出：向下的箭头 + 落点横线。</summary>
         Download,
+
+        /// <summary>助手标记：四角星（线描，不是实心星）。取代原来当头像用的 emoji。</summary>
+        Sparkle,
     }
 
     public static readonly BindableProperty KindProperty = BindableProperty.Create(
@@ -116,6 +119,9 @@ public sealed class FairyIcon : GraphicsView, IDrawable
                 break;
             case IconKind.Download:
                 DrawDownload(canvas);
+                break;
+            case IconKind.Sparkle:
+                DrawSparkle(canvas);
                 break;
         }
 
@@ -251,8 +257,27 @@ public sealed class FairyIcon : GraphicsView, IDrawable
         canvas.DrawLine(4.6f, 20.4f, 19.4f, 20.4f);
     }
 
-    private static PointF Polar(float cx, float cy, float radius, float degrees)
+    /// <summary>
+    /// 四角星：八个顶点连成一条闭合线，四个长角 + 四个内凹，一笔画完。
+    /// 只描边不填充，所以缩小到 20dp 也不会变成一坨实心。
+    /// </summary>
+    private static void DrawSparkle(ICanvas canvas)
     {
+        var star = new PathF();
+        star.MoveTo(12f, 3f);
+        star.LineTo(14.2f, 9.8f);
+        star.LineTo(21f, 12f);
+        star.LineTo(14.2f, 14.2f);
+        star.LineTo(12f, 21f);
+        star.LineTo(9.8f, 14.2f);
+        star.LineTo(3f, 12f);
+        star.LineTo(9.8f, 9.8f);
+        star.Close();
+
+        canvas.DrawPath(star);
+    }
+
+    private static PointF Polar(float cx, float cy, float radius, float degrees)    {
         var radians = degrees * Math.PI / 180.0;
         return new PointF(
             cx + (float)(Math.Cos(radians) * radius),

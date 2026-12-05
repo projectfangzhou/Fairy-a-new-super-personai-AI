@@ -245,7 +245,7 @@ public partial class SettingsPage : ContentPage
         }
 
         VisionProbeStatus.Text = $"正在让「{target.Name}」看一张图…";
-        VisionProbeStatus.TextColor = Glass.ReadColor("Theme.TextSecondary");
+        VisionProbeStatus.TextColor = ThemeColors.ReadColor("Theme.TextSecondary");
 
         VisionProbeResult result;
         using (var client = new VisionClient(() => target))
@@ -440,7 +440,7 @@ public partial class SettingsPage : ContentPage
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  外观：四套主题
+    //  外观：纸 / 墨 两套主题
     // ══════════════════════════════════════════════════════════════
 
     /// <summary>
@@ -453,10 +453,8 @@ public partial class SettingsPage : ContentPage
 
         var theme = button.AutomationId switch
         {
-            "ThemeLight" => FairyTheme.PureLight,
-            "ThemeCyan" => FairyTheme.Cyan,
-            "ThemeEmerald" => FairyTheme.Emerald,
-            _ => FairyTheme.MonoDark,
+            "ThemeInk" => FairyTheme.Ink,
+            _ => FairyTheme.Paper,
         };
 
         ThemeManager.SetTheme(theme);
@@ -469,10 +467,10 @@ public partial class SettingsPage : ContentPage
     /// </summary>
     private void ApplyThemeSelection(FairyTheme theme)
     {
-        var accent = Glass.ReadColor("Theme.Accent");
-        var onAccent = Glass.ReadColor("Theme.TextOnAccent");
-        var surface = Glass.ReadColor("Theme.SurfaceRaised");
-        var secondary = Glass.ReadColor("Theme.TextSecondary");
+        var accent = ThemeColors.ReadColor("Theme.Accent");
+        var onAccent = ThemeColors.ReadColor("Theme.TextOnAccent");
+        var surface = ThemeColors.ReadColor("Theme.SurfaceRaised");
+        var secondary = ThemeColors.ReadColor("Theme.TextSecondary");
 
         void Style(Button button, bool selected)
         {
@@ -480,10 +478,8 @@ public partial class SettingsPage : ContentPage
             button.TextColor = selected ? onAccent : secondary;
         }
 
-        Style(ThemeMonoButton, theme == FairyTheme.MonoDark);
-        Style(ThemeLightButton, theme == FairyTheme.PureLight);
-        Style(ThemeCyanButton, theme == FairyTheme.Cyan);
-        Style(ThemeEmeraldButton, theme == FairyTheme.Emerald);
+        Style(ThemePaperButton, theme == FairyTheme.Paper);
+        Style(ThemeInkButton, theme == FairyTheme.Ink);
 
         ThemeDescriptionLabel.Text = FairyThemeInfo.Description(theme);
     }

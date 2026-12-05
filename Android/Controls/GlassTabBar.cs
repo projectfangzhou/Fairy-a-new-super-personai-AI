@@ -8,72 +8,77 @@ using FairyAI_Android.Services.Theme;
 namespace FairyAI_Android.Controls;
 
 /// <summary>
-/// 悬浮玻璃标签栏。
+/// 底部标签栏（DESIGN.md 第 4 节第 7 条）。
 ///
-/// 为什么不用 Shell 自带的 TabBar：
-///   Shell 的 TabBar 只能设背景色，做不出「胶囊气泡浮在内容之上」的效果，
-///   而且图标在安卓上默认不显示（TabBar 高度也不够放气泡）。
-///   所以自己画一个绝对定位的浮层挂在 Shell 上面。
+/// 为什么不用 Shell 自带的 TabBar：它只能设背景色，做不出「选中项上方一条 2px 指示条」，
+/// 而且在安卓上默认不显示图标。所以自己做一条挂在页面最下面。
 ///
-/// 气泡做法：每个标签是一个圆角 Border，选中态用强调色填充 + 发光，
-/// 未选中态是半透明玻璃面。靠 TapGestureRecognizer 切换路由。
+/// 形态：整条和页面同底色（Bg），顶部一条 1px Divider 把它和内容分开 —— 是同一张纸上的
+/// 一条分隔线，不是浮在内容之上的玻璃胶囊。选中项 = Accent 图标与文字 + 顶部 2px 指示条；
+/// 未选中 = TextMuted，底色透明。没有渐变、没有阴影、没有半透明。
+///
+/// 触摸目标：每个标签 48dp 高（图标 + 文字上下排，图标 22dp）。
 /// </summary>
 public sealed class GlassTabBar : Grid
 {
-    private readonly List<GlassTabItem> _items = new();
+    private const double IndicatorHeight = 2;
+    private const double TabHeight = 48;
+
+    private readonly List<TabItem> _items = new();
     private readonly Border _bar;
-    private readonly HorizontalStackLayout _row;
+    private readonly BoxView _topDivider;
+    private readonly Grid _row;
 
     /// <summary>标签定义。</summary>
-    private sealed record GlassTabItem(string Title, string Icon, string Route);
+    private sealed record TabItem(string Title, string Icon, string Route);
 
     public GlassTabBar()
     {
-        // 外层透明，只负责定位；真正的玻璃在 _bar 上。
         RowDefinitions = new RowDefinitionCollection { new(GridLength.Auto) };
         ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Star) };
         Padding = new Thickness(0);
         VerticalOptions = LayoutOptions.End;
-        HorizontalOptions = LayoutOptions.Center;
-        Margin = new Thickness(0, 0, 0, 18);
+        HorizontalOptions = LayoutOptions.Fill;
+        Margin = new Thickness(0);
 
-        _row = new HorizontalStackLayout
+        _topDivider = new BoxView
         {
-            Spacing = 6,
-            VerticalOptions = LayoutOptions.Center,
-            HorizontalOptions = LayoutOptions.Center,
+            HeightRequest = 1,
+            Color = ThemeColors.ReadColor("Theme.Divider"),
+            HorizontalOptions = LayoutOptions.Fill,
+        };
+
+        _row = new Grid
+        {
+            ColumnSpacing = 0,
+            HeightRequest = TabHeight,
+            Padding = new Thickness(0),
         };
 
         _bar = new Border
         {
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(28) },
-            StrokeThickness = 1,
-            Padding = new Thickness(6),
-            Background = BuildBarBackground(),
+            StrokeThickness = 0,
+            Stroke = Colors.Transparent,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(0) },
+            Padding = new Thickness(0),
+            BackgroundColor = ThemeColors.ReadColor("Theme.Bg"),
         };
 
-        var stroke = new SolidColorBrush(Glass.ReadColor("Theme.GlassBorder"));
-        _bar.Stroke = stroke;
-
-        var shadow = new Shadow
+        _bar.Content = new VerticalStackLayout
         {
-            Brush = new SolidColorBrush(Glass.ReadColor("Theme.GlassShadow")),
-            Radius = 20,
-            Opacity = 0.5f,
-            Offset = new Point(0, 8),
+            Spacing = 0,
+            Children = { _topDivider, _row },
         };
-        _bar.Shadow = shadow;
 
-        _bar.Content = _row;
         Add(_bar);
 
         SetItems(DefaultItems);
     }
 
     /// <summary>
-    /// 把一个标签栏挂到页面底部。
+    /// 把标签栏挂到页面底部。
     ///
-    /// 页面原本的内容整体挪到上面一行，气泡栏占下面一行——占真实布局空间而不是浮在上面，
+    /// 页面原本的内容整体挪到上面一行，标签栏占下面一行 —— 占真实布局空间而不是浮在上面，
     /// 否则会盖住对话页的输入栏和列表最后一项。四个主标签页各调一次。
     /// </summary>
     public static GlassTabBar AttachTo(ContentPage page)
@@ -84,7 +89,7 @@ public sealed class GlassTabBar : Grid
         var original = page.Content;
 
         // Shell 的这条附加属性只有设在页面本身上才生效；设在 Shell 根节点或 Tab 上都不管用，
-        // 安卓上内置那条标签栏照样会画出来，跟气泡栏重复。
+        // 安卓上内置那条标签栏照样会画出来，跟自绘的重复。
         Shell.SetTabBarIsVisible(page, false);
 
         var host = new Grid
@@ -143,7 +148,7 @@ public sealed class GlassTabBar : Grid
     /// 所属的 Shell。优先从父链往上找，找不到才退到 <see cref="Shell.Current"/>。
     ///
     /// 换主题时整个 Shell 会被重建（window.Page = new AppShell()），而 Shell.Current 未必
-    /// 立刻指向新的那个——直接用它会出现「气泡栏点了没反应」。沿父链找拿到的永远是真正承载
+    /// 立刻指向新的那个——直接用它会出现「标签点了没反应」。沿父链找拿到的永远是真正承载
     /// 本控件的那一个。
     /// </summary>
     private Shell? HostShell
@@ -165,19 +170,11 @@ public sealed class GlassTabBar : Grid
 
     private void OnThemeChanged(FairyTheme theme) => RefreshTheme();
 
-    /// <summary>按当前主题重画玻璃底、描边、发光与各标签的选中态。</summary>
+    /// <summary>按当前主题重画底色、顶部分隔线与各标签的选中态。</summary>
     private void RefreshTheme()
     {
-        _bar.Background = BuildBarBackground();
-        _bar.Stroke = new SolidColorBrush(Glass.ReadColor("Theme.GlassBorder"));
-        _bar.Shadow = new Shadow
-        {
-            Brush = new SolidColorBrush(Glass.ReadColor("Theme.GlassShadow")),
-            Radius = 20,
-            Opacity = 0.5f,
-            Offset = new Point(0, 8),
-        };
-
+        _bar.BackgroundColor = ThemeColors.ReadColor("Theme.Bg");
+        _topDivider.Color = ThemeColors.ReadColor("Theme.Divider");
         RefreshSelection();
     }
 
@@ -186,11 +183,17 @@ public sealed class GlassTabBar : Grid
     {
         _items.Clear();
         _row.Children.Clear();
+        _row.ColumnDefinitions.Clear();
 
         foreach (var (title, icon, route) in items)
         {
-            _items.Add(new GlassTabItem(title, icon, route));
-            _row.Children.Add(BuildTab(title, icon, route));
+            var index = _items.Count;
+            _items.Add(new TabItem(title, icon, route));
+            _row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+
+            var tab = BuildTab(title, icon, route);
+            _row.Add(tab);
+            Grid.SetColumn(tab, index);
         }
 
         RefreshSelection();
@@ -200,11 +203,13 @@ public sealed class GlassTabBar : Grid
     public void RefreshSelection()
     {
         var current = CurrentRoute();
+
         for (var i = 0; i < _row.Children.Count; i++)
         {
-            if (_row.Children[i] is not Border border) continue;
+            if (_row.Children[i] is not Grid tab) continue;
+
             var selected = _items.Count > i && _items[i].Route == current;
-            ApplyTabState(border, selected);
+            ApplyTabState(tab, selected);
         }
     }
 
@@ -218,8 +223,19 @@ public sealed class GlassTabBar : Grid
         return trimmed.ToLowerInvariant();
     }
 
-    private Border BuildTab(string title, string icon, string route)
+    /// <summary>
+    /// 一个标签 = 顶部 2px 指示条 + 图标 + 文字。整块 48dp 高，整块可点。
+    /// </summary>
+    private Grid BuildTab(string title, string icon, string route)
     {
+        var indicator = new BoxView
+        {
+            HeightRequest = IndicatorHeight,
+            VerticalOptions = LayoutOptions.Start,
+            HorizontalOptions = LayoutOptions.Fill,
+            Color = Colors.Transparent,
+        };
+
         var iconView = new FairyIcon
         {
             Kind = icon switch
@@ -231,101 +247,81 @@ public sealed class GlassTabBar : Grid
             },
             WidthRequest = 22,
             HeightRequest = 22,
-            VerticalOptions = LayoutOptions.Center,
+            HorizontalOptions = LayoutOptions.Center,
         };
 
         var label = new Label
         {
             Text = title,
-            FontSize = 11,
-            FontAttributes = FontAttributes.Bold,
-            VerticalOptions = LayoutOptions.Center,
+            FontSize = 12,
+            HorizontalOptions = LayoutOptions.Center,
+            HorizontalTextAlignment = TextAlignment.Center,
+            LineHeight = 1.2,
         };
 
-        var content = new HorizontalStackLayout
+        var content = new VerticalStackLayout
         {
-            Spacing = 7,
+            Spacing = 2,
             VerticalOptions = LayoutOptions.Center,
             HorizontalOptions = LayoutOptions.Center,
-            Padding = new Thickness(12, 9),
+            Children = { iconView, label },
         };
-        content.Add(iconView);
-        content.Add(label);
 
-        var border = new Border
+        var tab = new Grid
         {
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(20) },
-            StrokeThickness = 0,
-            Content = content,
-            Padding = 0,
+            HeightRequest = TabHeight,
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Star),
+            },
         };
+        tab.Add(indicator);
+        Grid.SetRow(indicator, 0);
+        tab.Add(content);
+        Grid.SetRow(content, 1);
 
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) => await GoToAsync(route);
-        border.GestureRecognizers.Add(tap);
+        tab.GestureRecognizers.Add(tap);
 
-        ApplyTabState(border, false);
-        return border;
+        ApplyTabState(tab, false);
+        return tab;
     }
 
     /// <summary>
-    /// 选中态：强调色填充 + 发光阴影。未选中态：半透明玻璃面。
-    /// 图标和文字都跟着换色，所以两套颜色都要给。
+    /// 选中态：图标与文字换 Accent，顶部指示条亮起。
+    /// 未选中态：全部 TextMuted，指示条透明。两种状态都不加底色 —— 标签栏的底色就是页面底色。
     /// </summary>
-    private static void ApplyTabState(Border border, bool selected)
+    private static void ApplyTabState(Grid tab, bool selected)
     {
-        var accent = Glass.ReadColor("Theme.Accent");
-        var onAccent = Glass.ReadColor("Theme.TextOnAccent");
-        var textPrimary = Glass.ReadColor("Theme.TextPrimary");
-        var tint = Glass.ReadColor("Theme.GlassTintStrong");
+        var accent = ThemeColors.ReadColor("Theme.Accent");
+        var muted = ThemeColors.ReadColor("Theme.TextMuted");
 
-        if (selected)
-        {
-            border.Background = new SolidColorBrush(accent);
-            border.Stroke = new SolidColorBrush(accent);
-            border.Shadow = new Shadow
-            {
-                Brush = new SolidColorBrush(accent),
-                Radius = 14,
-                Opacity = 0.45f,
-                Offset = new Point(0, 4),
-            };
-        }
-        else
-        {
-            border.Background = new SolidColorBrush(tint);
-            border.Stroke = Colors.Transparent;
-            border.Shadow = null;
-        }
-
-        if (border.Content is not HorizontalStackLayout content) return;
-        foreach (var child in content.Children)
+        foreach (var child in tab.Children)
         {
             switch (child)
             {
-                case FairyIcon icon:
-                    icon.Tint = selected ? onAccent : textPrimary;
+                case BoxView indicator:
+                    indicator.Color = selected ? accent : Colors.Transparent;
                     break;
-                case Label label:
-                    label.TextColor = selected ? onAccent : textPrimary;
+                case VerticalStackLayout content:
+                    foreach (var item in content.Children)
+                    {
+                        switch (item)
+                        {
+                            case FairyIcon icon:
+                                icon.Tint = selected ? accent : muted;
+                                break;
+                            case Label label:
+                                label.TextColor = selected ? accent : muted;
+                                break;
+                        }
+                    }
+
                     break;
             }
         }
-    }
-
-    private static Brush BuildBarBackground()
-    {
-        var tint = Glass.ReadColor("Theme.GlassTint");
-        var tintStrong = Glass.ReadColor("Theme.GlassTintStrong");
-        return new LinearGradientBrush(new GradientStopCollection
-        {
-            new GradientStop(tint, 0.0f),
-            new GradientStop(tintStrong, 1.0f),
-        })
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(1, 1),
-        };
     }
 
     private async Task GoToAsync(string route)

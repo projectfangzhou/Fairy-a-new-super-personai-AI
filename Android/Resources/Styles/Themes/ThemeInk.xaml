@@ -1,0 +1,49 @@
+<?xml version = "1.0" encoding = "UTF-8" ?>
+<!--
+  主题 · 墨（Ink，深色）
+
+  深色不是浅色的反相：纸面上靠「白卡片 + 发丝线」分层，墨面上卡片比底色亮一档
+  （#221F1B vs #191714），层级来自亮度而不是线，线只是把边界钉住。
+
+  强调色比浅色版亮一档（#D97757 vs #A94C34），因为深底上「同一个红」会显脏；
+  它压在底色上 5.73:1、压在卡片上 5.26:1、压在软填充 4.81:1，三处都过 4.5:1。
+-->
+<ResourceDictionary
+    x:Class="FairyAI_Android.Themes.ThemeInk"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- ══════════════ 主题二：墨 ══════════════ -->
+    <Color x:Key="Theme.Bg">#191714</Color>
+    <Color x:Key="Theme.BgMid">#201D19</Color>
+    <Color x:Key="Theme.BgBottom">#14120F</Color>
+
+    <Color x:Key="Theme.SurfaceCard">#221F1B</Color>
+    <Color x:Key="Theme.SurfaceRaised">#2A2621</Color>
+    <Color x:Key="Theme.SurfaceSunken">#15130F</Color>
+    <Color x:Key="Theme.SurfaceTile">#1F1C18</Color>
+
+    <Color x:Key="Theme.TextPrimary">#EFE9DF</Color>
+    <Color x:Key="Theme.TextSecondary">#B3ABA0</Color>
+    <Color x:Key="Theme.TextMuted">#968F83</Color>
+    <Color x:Key="Theme.TextOnAccent">#1A1714</Color>
+
+    <Color x:Key="Theme.Accent">#D97757</Color>
+    <Color x:Key="Theme.AccentSoft">#3A2018</Color>
+    <Color x:Key="Theme.Success">#7FBF9B</Color>
+    <Color x:Key="Theme.Warning">#D9A557</Color>
+    <Color x:Key="Theme.Error">#E58F7E</Color>
+    <Color x:Key="Theme.ErrorSurface">#33211C</Color>
+
+    <Color x:Key="Theme.Border">#35302A</Color>
+    <Color x:Key="Theme.BorderStrong">#48423A</Color>
+    <Color x:Key="Theme.Divider">#2A2621</Color>
+
+    <Color x:Key="Theme.GlassTint">#1FFFFFFF</Color>
+    <Color x:Key="Theme.GlassTintStrong">#33FFFFFF</Color>
+    <Color x:Key="Theme.GlassHighlight">#4DFFFFFF</Color>
+    <Color x:Key="Theme.GlassBorder">#26FFFFFF</Color>
+    <Color x:Key="Theme.GlassShadow">#4D000000</Color>
+    <Color x:Key="Theme.GlassSheen">#1AFFFFFF</Color>
+
+</ResourceDictionary>

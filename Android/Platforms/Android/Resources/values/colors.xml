@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#512BD4</color>
-    <color name="colorPrimaryDark">#2B0B98</color>
-    <color name="colorAccent">#2B0B98</color>
+    <!--
+      MAUI 模板默认值是 #512BD4 / #2B0B98（紫）。这个应用没有任何紫色：
+      状态栏一进来就是一条紫带，和页面底色断成两层，是旧外观最刺眼的一处。
+      这里改成「墨」的底色作为启动期兜底，运行起来之后由 MainActivity 按当前主题
+      （纸 / 墨）重新上色，见 MainActivity.ApplySystemBars。
+    -->
+    <color name="colorPrimary">#191714</color>
+    <color name="colorPrimaryDark">#191714</color>
+    <color name="colorAccent">#D97757</color>
 </resources>

@@ -9,116 +9,92 @@
              Title="仙灵">
 
     <!--
-      玻璃层说明：
-        顶部栏、输入栏、唤醒条用「玻璃容器」（半透明 + 上缘高光 + 细边），
-        气泡用「半透明实色面」—— 气泡里是长文本，全玻璃会让可读性崩掉，
-        而且 MAUI 里每个 Border 都做高光渐变会让长列表掉帧。
-    -->
-    <ContentPage.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="{DynamicResource Theme.Bg}" Offset="0.0"/>
-            <GradientStop Color="{DynamicResource Theme.BgMid}" Offset="0.5"/>
-            <GradientStop Color="{DynamicResource Theme.BgBottom}" Offset="1.0"/>
-        </LinearGradientBrush>
-    </ContentPage.Background>
+      页面底色由隐式 Page 样式给（Theme.Bg），这里不再铺渐变：
+      「纸」和「墨」都是单色底，层级靠卡片亮度与 1px 线，不靠三层渐变。
 
+      顶部栏：与页面同色 + 底部一条 1px Divider，标题左对齐。
+      气泡：助手 = SurfaceCard + 1px Border；用户 = Accent 实心。两者都无投影。
+    -->
     <Grid RowDefinitions="Auto,*,Auto,Auto" Padding="0">
 
-        <!-- ═══════════ 顶部栏：玻璃 ═══════════ -->
-        <Grid Grid.Row="0" Padding="20,14">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+        <!-- ═══════════ 顶部栏 ═══════════ -->
+        <VerticalStackLayout Grid.Row="0" Spacing="0">
+            <Grid Padding="16,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <Border Grid.ColumnSpan="4"
-                    StrokeShape="RoundRectangle 22"
-                    StrokeThickness="1"
-                    Padding="0">
-                <Border.Stroke>
-                    <SolidColorBrush Color="{DynamicResource Theme.GlassBorder}"/>
-                </Border.Stroke>
-                <Border.Shadow>
-                    <Shadow Brush="{DynamicResource Theme.GlassShadowBrush}"
-                            Opacity="0.5" Radius="20" Offset="0,6"/>
-                </Border.Shadow>
-                <Grid Padding="16,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                <!-- 头像：强调色圆底 + 单色线性星形图标（原来这里是 emoji） -->
+                <Border Grid.Column="0"
+                        WidthRequest="40"
+                        HeightRequest="40"
+                        StrokeShape="RoundRectangle 999"
+                        BackgroundColor="{DynamicResource Theme.Accent}"
+                        StrokeThickness="0">
+                    <controls:FairyIcon Kind="Sparkle"
+                                        WidthRequest="20"
+                                        HeightRequest="20"
+                                        Tint="{DynamicResource Theme.TextOnAccent}"
+                                        HorizontalOptions="Center"
+                                        VerticalOptions="Center"
+                                        InputTransparent="True"/>
+                </Border>
 
-                    <!-- 头像 -->
-                    <Border Grid.Column="0"
-                            WidthRequest="44"
-                            HeightRequest="44"
-                            StrokeShape="RoundRectangle 22"
-                            BackgroundColor="{DynamicResource Theme.Accent}"
-                            StrokeThickness="0">
-                        <Label Text="✨"
-                               FontSize="24"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center"/>
-                    </Border>
+                <!-- 名字与状态：标题自己承担信息，没有副标题 kicker -->
+                <VerticalStackLayout Grid.Column="1"
+                                     Spacing="2"
+                                     VerticalOptions="Center">
+                    <Label Text="Fairy"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           LineHeight="1.35"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
+                    <Label Text="{Binding StatusText}"
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
+                </VerticalStackLayout>
 
-                    <!-- 名字与状态 -->
-                    <VerticalStackLayout Grid.Column="1"
-                                         Spacing="2"
-                                         Margin="12,0,0,0"
-                                         VerticalOptions="Center">
-                        <Label Text="Fairy"
-                               FontSize="16"
-                               FontAttributes="Bold"
-                               TextColor="{DynamicResource Theme.TextPrimary}"/>
-                        <Label Text="{Binding StatusText}"
-                               FontSize="12"
-                               TextColor="{DynamicResource Theme.Success}"/>
-                    </VerticalStackLayout>
-
-                    <!-- 导出 -->
-                    <Grid Grid.Column="2"
-                          WidthRequest="44"
-                          HeightRequest="44"
-                          Margin="0,0,8,0">
-                        <Border BackgroundColor="{DynamicResource Theme.GlassTintStrong}"
-                                StrokeShape="RoundRectangle 22"
-                                StrokeThickness="0"/>
-                        <controls:FairyIcon Kind="Download"
-                                            WidthRequest="28"
-                                            HeightRequest="28"
-                                            Tint="{DynamicResource Theme.TextSecondary}"
-                                            HorizontalOptions="Center"
-                                            VerticalOptions="Center"
-                                            InputTransparent="True"/>
-                        <!-- 图标本身不可点，点击交给盖在上面的透明 Button -->
-                        <Button BackgroundColor="Transparent"
-                                Clicked="OnExportClicked"/>
-                    </Grid>
-
-                    <!-- 设置 -->
-                    <Grid Grid.Column="3"
-                          WidthRequest="44"
-                          HeightRequest="44">
-                        <Border BackgroundColor="{DynamicResource Theme.GlassTintStrong}"
-                                StrokeShape="RoundRectangle 22"
-                                StrokeThickness="0"/>
-                        <controls:FairyIcon Kind="Settings"
-                                            WidthRequest="28"
-                                            HeightRequest="28"
-                                            Tint="{DynamicResource Theme.TextSecondary}"
-                                            HorizontalOptions="Center"
-                                            VerticalOptions="Center"
-                                            InputTransparent="True"/>
-                        <Button BackgroundColor="Transparent"
-                                Clicked="OnSettingsClicked"/>
-                    </Grid>
+                <!-- 导出 -->
+                <Grid Grid.Column="2"
+                      WidthRequest="48"
+                      HeightRequest="48">
+                    <controls:FairyIcon Kind="Download"
+                                        WidthRequest="20"
+                                        HeightRequest="20"
+                                        Tint="{DynamicResource Theme.TextMuted}"
+                                        HorizontalOptions="Center"
+                                        VerticalOptions="Center"
+                                        InputTransparent="True"/>
+                    <!-- 图标本身不可点，点击交给盖在上面的透明 Button -->
+                    <Button BackgroundColor="Transparent"
+                            BorderWidth="0"
+                            Padding="0"
+                            Clicked="OnExportClicked"/>
                 </Grid>
-            </Border>
-        </Grid>
+
+                <!-- 设置 -->
+                <Grid Grid.Column="3"
+                      WidthRequest="48"
+                      HeightRequest="48">
+                    <controls:FairyIcon Kind="Settings"
+                                        WidthRequest="20"
+                                        HeightRequest="20"
+                                        Tint="{DynamicResource Theme.TextMuted}"
+                                        HorizontalOptions="Center"
+                                        VerticalOptions="Center"
+                                        InputTransparent="True"/>
+                    <Button BackgroundColor="Transparent"
+                            BorderWidth="0"
+                            Padding="0"
+                            Clicked="OnSettingsClicked"/>
+                </Grid>
+            </Grid>
+
+            <BoxView Style="{StaticResource DividerLine}" />
+        </VerticalStackLayout>
 
         <!-- 消息 -->
         <CollectionView Grid.Row="1"
@@ -128,7 +104,7 @@
                         Margin="16,16,16,0">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:ChatMessage">
-                    <Grid Padding="0,6">
+                    <Grid Padding="0,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
@@ -137,35 +113,28 @@
                         <!-- 用户气泡（右）：强调色实心 -->
                         <Border Grid.Column="1"
                                 BackgroundColor="{DynamicResource Theme.Accent}"
-                                StrokeShape="RoundRectangle 18"
+                                StrokeShape="RoundRectangle 12"
                                 StrokeThickness="0"
                                 Padding="16,12"
                                 MaximumWidthRequest="280"
                                 IsVisible="{Binding IsUser}"
                                 HorizontalOptions="End">
-                            <Border.Shadow>
-                                <Shadow Brush="{DynamicResource Theme.AccentBrush}"
-                                        Opacity="0.35" Radius="14" Offset="0,4"/>
-                            </Border.Shadow>
                             <Label Text="{Binding Content}"
                                    TextColor="{DynamicResource Theme.TextOnAccent}"
                                    FontSize="15"
                                    LineHeight="1.5"/>
                         </Border>
 
-                        <!-- 助手气泡（左）：半透明面 -->
+                        <!-- 助手气泡（左）：卡片面 + 1px 发丝线 -->
                         <Border Grid.Column="0"
                                 BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                                StrokeShape="RoundRectangle 18"
-                                StrokeThickness="0"
+                                Stroke="{DynamicResource BorderBrush}"
+                                StrokeShape="RoundRectangle 12"
+                                StrokeThickness="1"
                                 Padding="16,12"
                                 MaximumWidthRequest="280"
                                 IsVisible="{Binding IsAssistant}"
                                 HorizontalOptions="Start">
-                            <Border.Shadow>
-                                <Shadow Brush="{DynamicResource Theme.GlassShadowBrush}"
-                                        Opacity="0.4" Radius="12" Offset="0,4"/>
-                            </Border.Shadow>
                             <Label FormattedText="{Binding Content, Converter={StaticResource MarkdownText}}"
                                    TextColor="{DynamicResource Theme.TextPrimary}"
                                    FontSize="15"
@@ -176,31 +145,19 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <!-- ═══════════ 唤醒条：玻璃 ═══════════ -->
+        <!-- ═══════════ 唤醒条：状态 chip ═══════════ -->
         <Border Grid.Row="2"
                 Margin="16,8,16,0"
-                StrokeShape="RoundRectangle 16"
-                StrokeThickness="1"
-                Padding="16,8"
-                IsVisible="{Binding IsWakeWordActive}">
-            <Border.Stroke>
-                <SolidColorBrush Color="{DynamicResource Theme.GlassBorder}"/>
-            </Border.Stroke>
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="{DynamicResource Theme.GlassTint}" Offset="0.0"/>
-                    <GradientStop Color="{DynamicResource Theme.GlassTintStrong}" Offset="1.0"/>
-                </LinearGradientBrush>
-            </Border.Background>
-            <HorizontalStackLayout Spacing="12">
-                <Border WidthRequest="8"
-                        HeightRequest="8"
-                        BackgroundColor="{DynamicResource Theme.Success}"
-                        StrokeShape="RoundRectangle 4"
-                        VerticalOptions="Center"/>
-                <Label Text="唤醒词监听中..."
-                       TextColor="{DynamicResource Theme.Success}"
-                       FontSize="13"
+                Style="{StaticResource Chip}">
+            <HorizontalStackLayout Spacing="8">
+                <BoxView WidthRequest="6"
+                         HeightRequest="6"
+                         BackgroundColor="{DynamicResource Theme.Accent}"
+                         CornerRadius="3"
+                         VerticalOptions="Center"/>
+                <Label Text="唤醒词监听中"
+                       TextColor="{DynamicResource Theme.Accent}"
+                       FontSize="12"
                        VerticalOptions="Center"/>
                 <Label Text="{Binding WakeWordText}"
                        TextColor="{DynamicResource Theme.TextSecondary}"
@@ -212,106 +169,85 @@
             </HorizontalStackLayout>
         </Border>
 
-        <!-- ═══════════ 输入栏：玻璃 ═══════════ -->
-        <Grid Grid.Row="3" Padding="16,12,16,20">
-            <Border StrokeShape="RoundRectangle 28"
-                    StrokeThickness="1"
-                    Padding="0">
-                <Border.Stroke>
-                    <SolidColorBrush Color="{DynamicResource Theme.GlassBorder}"/>
-                </Border.Stroke>
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="{DynamicResource Theme.GlassTint}" Offset="0.0"/>
-                        <GradientStop Color="{DynamicResource Theme.GlassTintStrong}" Offset="1.0"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Border.Shadow>
-                    <Shadow Brush="{DynamicResource Theme.GlassShadowBrush}"
-                            Opacity="0.45" Radius="18" Offset="0,4"/>
-                </Border.Shadow>
+        <!-- ═══════════ 输入栏 ═══════════ -->
+        <VerticalStackLayout Grid.Row="3" Spacing="0">
+            <BoxView Style="{StaticResource DividerLine}" Margin="0,12,0,0" />
 
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                    <!-- 输入框 -->
-                    <Border Grid.Column="0"
-                            BackgroundColor="{DynamicResource Theme.SurfaceSunken}"
-                            StrokeShape="RoundRectangle 24"
-                            StrokeThickness="0"
-                            Padding="16,0">
-                        <Entry Text="{Binding UserInput}"
-                               Placeholder="输入消息..."
-                               PlaceholderColor="{DynamicResource Theme.TextMuted}"
-                               TextColor="{DynamicResource Theme.TextPrimary}"
-                               BackgroundColor="Transparent"
-                               FontSize="15"
-                               VerticalOptions="Center"
-                               ReturnCommand="{Binding SendMessageCommand}"/>
-                    </Border>
+            <Grid Padding="16,12" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
 
-                    <!-- 语音 -->
-                    <Border Grid.Column="1"
-                            WidthRequest="48"
-                            HeightRequest="48"
-                            BackgroundColor="{DynamicResource Theme.GlassTintStrong}"
-                            StrokeShape="RoundRectangle 24"
-                            StrokeThickness="0">
-                        <Grid>
-                            <controls:FairyIcon Kind="Microphone"
-                                                WidthRequest="32"
-                                                HeightRequest="32"
-                                                Tint="{DynamicResource Theme.TextSecondary}"
-                                                HorizontalOptions="Center"
-                                                VerticalOptions="Center"
-                                                InputTransparent="True">
-                                <controls:FairyIcon.Triggers>
-                                    <DataTrigger TargetType="controls:FairyIcon"
-                                                 Binding="{Binding IsProcessing}"
-                                                 Value="True">
-                                        <Setter Property="Opacity" Value="0.4"/>
-                                    </DataTrigger>
-                                </controls:FairyIcon.Triggers>
-                            </controls:FairyIcon>
-                            <Button BackgroundColor="Transparent"
-                                    Command="{Binding StartListeningCommand}"
-                                    IsEnabled="{Binding IsProcessing, Converter={StaticResource InvertBool}}"/>
-                        </Grid>
-                    </Border>
+                <!-- 输入框：SurfaceSunken + 1px Border + 圆角 10 + 高 48 -->
+                <Border Grid.Column="0"
+                        Style="{StaticResource InputFrame}">
+                    <Entry Text="{Binding UserInput}"
+                           Placeholder="输入消息…"
+                           ReturnCommand="{Binding SendMessageCommand}"
+                           VerticalOptions="Center"/>
+                </Border>
 
-                    <!-- 发送 -->
-                    <Border Grid.Column="2"
-                            WidthRequest="48"
-                            HeightRequest="48"
-                            BackgroundColor="{DynamicResource Theme.Accent}"
-                            StrokeShape="RoundRectangle 24"
-                            StrokeThickness="0">
-                        <Border.Shadow>
-                            <Shadow Brush="{DynamicResource Theme.AccentBrush}"
-                                    Opacity="0.45" Radius="16" Offset="0,4"/>
-                        </Border.Shadow>
-                        <Grid>
-                            <controls:FairyIcon Kind="Send"
-                                                WidthRequest="32"
-                                                HeightRequest="32"
-                                                Tint="{DynamicResource Theme.TextOnAccent}"
-                                                HorizontalOptions="Center"
-                                                VerticalOptions="Center"
-                                                InputTransparent="True">
-                                <controls:FairyIcon.Triggers>
-                                    <DataTrigger TargetType="controls:FairyIcon"
-                                                 Binding="{Binding IsProcessing}"
-                                                 Value="True">
-                                        <Setter Property="Opacity" Value="0.4"/>
-                                    </DataTrigger>
-                                </controls:FairyIcon.Triggers>
-                            </controls:FairyIcon>
-                            <Button BackgroundColor="Transparent"
-                                    Command="{Binding SendMessageCommand}"
-                                    IsEnabled="{Binding IsProcessing, Converter={StaticResource InvertBool}}"/>
-                        </Grid>
-                    </Border>
-                </Grid>
-            </Border>
-        </Grid>
+                <!-- 语音：次按钮（透明 + 1px BorderStrong） -->
+                <Border Grid.Column="1"
+                        WidthRequest="48"
+                        HeightRequest="48"
+                        BackgroundColor="Transparent"
+                        Stroke="{DynamicResource BorderStrongBrush}"
+                        StrokeShape="RoundRectangle 10"
+                        StrokeThickness="1">
+                    <Grid>
+                        <controls:FairyIcon Kind="Microphone"
+                                            WidthRequest="20"
+                                            HeightRequest="20"
+                                            Tint="{DynamicResource Theme.TextPrimary}"
+                                            HorizontalOptions="Center"
+                                            VerticalOptions="Center"
+                                            InputTransparent="True">
+                            <controls:FairyIcon.Triggers>
+                                <DataTrigger TargetType="controls:FairyIcon"
+                                             Binding="{Binding IsProcessing}"
+                                             Value="True">
+                                    <Setter Property="Opacity" Value="0.4"/>
+                                </DataTrigger>
+                            </controls:FairyIcon.Triggers>
+                        </controls:FairyIcon>
+                        <Button BackgroundColor="Transparent"
+                                BorderWidth="0"
+                                Padding="0"
+                                Command="{Binding StartListeningCommand}"
+                                IsEnabled="{Binding IsProcessing, Converter={StaticResource InvertBool}}"/>
+                    </Grid>
+                </Border>
+
+                <!-- 发送：主按钮 -->
+                <Border Grid.Column="2"
+                        WidthRequest="48"
+                        HeightRequest="48"
+                        BackgroundColor="{DynamicResource Theme.Accent}"
+                        StrokeShape="RoundRectangle 10"
+                        StrokeThickness="0">
+                    <Grid>
+                        <controls:FairyIcon Kind="Send"
+                                            WidthRequest="20"
+                                            HeightRequest="20"
+                                            Tint="{DynamicResource Theme.TextOnAccent}"
+                                            HorizontalOptions="Center"
+                                            VerticalOptions="Center"
+                                            InputTransparent="True">
+                            <controls:FairyIcon.Triggers>
+                                <DataTrigger TargetType="controls:FairyIcon"
+                                             Binding="{Binding IsProcessing}"
+                                             Value="True">
+                                    <Setter Property="Opacity" Value="0.4"/>
+                                </DataTrigger>
+                            </controls:FairyIcon.Triggers>
+                        </controls:FairyIcon>
+                        <Button BackgroundColor="Transparent"
+                                BorderWidth="0"
+                                Padding="0"
+                                Command="{Binding SendMessageCommand}"
+                                IsEnabled="{Binding IsProcessing, Converter={StaticResource InvertBool}}"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </VerticalStackLayout>
     </Grid>
 
 </ContentPage>

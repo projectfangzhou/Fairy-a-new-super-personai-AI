@@ -1,66 +1,95 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:FairyAI_Android.Controls"
              x:Class="FairyAI_Android.Pages.TasksPage"
              Title="任务与待审批">
 
-    <ContentPage.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="{DynamicResource Theme.Bg}" Offset="0.0"/>
-            <GradientStop Color="{DynamicResource Theme.BgMid}" Offset="0.5"/>
-            <GradientStop Color="{DynamicResource Theme.BgBottom}" Offset="1.0"/>
-        </LinearGradientBrush>
-    </ContentPage.Background>
-
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="14">
+        <VerticalStackLayout Padding="16" Spacing="24">
 
-            <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
-                    Padding="18">
-                <VerticalStackLayout Spacing="10">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
                     <Label Text="来自已配对电脑"
-                           TextColor="{DynamicResource Theme.TextPrimary}"
-                           FontSize="17"
-                           FontAttributes="Bold"/>
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           LineHeight="1.35"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
                     <Label Text="这里显示电脑上的任务和你需要回答的确认。每次允许或拒绝都会直接作用在电脑上的那一项，电脑端也会同时看到它已被回答。"
-                           TextColor="{DynamicResource Theme.TextSecondary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
                     <Button Text="刷新"
-                            BackgroundColor="{DynamicResource Theme.Border}"
-                            TextColor="{DynamicResource Theme.TextPrimary}"
-                            CornerRadius="12"
-                            HeightRequest="42"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalOptions="Start"
                             Clicked="OnRefreshClicked"/>
                     <Label x:Name="StatusLabel"
-                           TextColor="{DynamicResource Theme.TextSecondary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="待审批 / 待回答"
-                   TextColor="{DynamicResource Theme.TextPrimary}"
-                   FontSize="15"
-                   FontAttributes="Bold"/>
-            <VerticalStackLayout x:Name="PendingList" Spacing="10"/>
-            <Label x:Name="PendingEmpty"
-                   Text="没有等待你处理的项。"
-                   TextColor="{DynamicResource Theme.TextMuted}"
-                   FontSize="12"
-                   IsVisible="False"/>
+            <VerticalStackLayout Spacing="8">
+                <Label Text="待审批 / 待回答"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme.TextPrimary}"/>
 
-            <Label Text="任务"
-                   TextColor="{DynamicResource Theme.TextPrimary}"
-                   FontSize="15"
-                   FontAttributes="Bold"
-                   Margin="0,6,0,0"/>
-            <VerticalStackLayout x:Name="TaskList" Spacing="6"/>
-            <Label x:Name="TasksEmpty"
-                   Text="还没有任务。"
-                   TextColor="{DynamicResource Theme.TextMuted}"
-                   FontSize="12"
-                   IsVisible="False"/>
+                <VerticalStackLayout x:Name="PendingList" Spacing="8"/>
+
+                <!-- 空状态：为什么空 + 下一步做什么（DESIGN.md 第 4 节第 10 条） -->
+                <VerticalStackLayout x:Name="PendingEmpty"
+                                     Spacing="8"
+                                     IsVisible="False"
+                                     HorizontalOptions="Center"
+                                     MaximumWidthRequest="280"
+                                     Padding="0,16">
+                    <controls:FairyIcon Kind="Tasks"
+                                        WidthRequest="32"
+                                        HeightRequest="32"
+                                        Tint="{DynamicResource Theme.TextMuted}"
+                                        HorizontalOptions="Center"/>
+                    <Label Text="电脑上没有等你回话的事"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
+                    <Label Text="等电脑那边发起审批或提问时，这一栏会自动出现。点上面的「刷新」可以立刻再查一次。"
+                           FontSize="13"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8">
+                <Label Text="任务"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme.TextPrimary}"/>
+
+                <VerticalStackLayout x:Name="TaskList" Spacing="0"/>
+
+                <VerticalStackLayout x:Name="TasksEmpty"
+                                     Spacing="8"
+                                     IsVisible="False"
+                                     HorizontalOptions="Center"
+                                     MaximumWidthRequest="280"
+                                     Padding="0,16">
+                    <controls:FairyIcon Kind="Dashboard"
+                                        WidthRequest="32"
+                                        HeightRequest="32"
+                                        Tint="{DynamicResource Theme.TextMuted}"
+                                        HorizontalOptions="Center"/>
+                    <Label Text="还没有从电脑同步过来的任务"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
+                    <Label Text="先在电脑上开始一个任务，或者到「看板 → 设备连接」确认这台手机已经配对。"
+                           FontSize="13"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
 
         </VerticalStackLayout>
     </ScrollView>

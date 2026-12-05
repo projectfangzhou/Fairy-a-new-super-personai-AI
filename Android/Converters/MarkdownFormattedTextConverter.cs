@@ -13,9 +13,9 @@ namespace FairyAI_Android;
 /// </summary>
 public sealed class MarkdownFormattedTextConverter : IValueConverter
 {
-    private static Color BodyColor => Glass.ReadColor("Theme.TextPrimary");
-    private static Color LinkColor => Glass.ReadColor("Theme.Accent");
-    private static Color CodeColor => Glass.ReadColor("Theme.Success");
+    private static Color BodyColor => ThemeColors.ReadColor("Theme.TextPrimary");
+    private static Color LinkColor => ThemeColors.ReadColor("Theme.Accent");
+    private static Color CodeColor => ThemeColors.ReadColor("Theme.Success");
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

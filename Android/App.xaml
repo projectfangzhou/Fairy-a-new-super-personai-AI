@@ -1,4 +1,4 @@
-﻿<?xml version = "1.0" encoding = "UTF-8" ?>
+<?xml version = "1.0" encoding = "UTF-8" ?>
 <Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="FairyAI_Android.App">
@@ -13,7 +13,7 @@
                   主题字典必须排在 Semantic 之前：后者靠 DynamicResource 解析前者，
                   顺序反了会让别名解析到上一套主题的值。
                 -->
-                <ResourceDictionary Source="Resources/Styles/Themes/ThemeMonoDark.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Themes/ThemePaper.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Semantic.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>

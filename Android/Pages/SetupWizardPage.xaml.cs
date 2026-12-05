@@ -1,4 +1,5 @@
 using FairyAI_Android.Services;
+using FairyAI_Android.Services.Theme;
 
 namespace FairyAI_Android.Pages;
 
@@ -84,7 +85,9 @@ public partial class SetupWizardPage : ContentPage
         var opened = screen.OpenShizukuApp(out var message);
 
         ScreenStatus.Text = opened ? message : message + " " + status.Detail;
-        ScreenStatus.TextColor = status.CanInject ? Colors.LimeGreen : Colors.Yellow;
+        ScreenStatus.TextColor = status.CanInject
+            ? ThemeColors.ReadColor("Theme.Success")
+            : ThemeColors.ReadColor("Theme.Warning");
     }
 
     private async void OnNextClicked(object? sender, EventArgs e)

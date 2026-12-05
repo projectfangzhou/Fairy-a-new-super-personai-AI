@@ -15,7 +15,7 @@ namespace FairyAI_Android.Services.Theme;
 public static class ThemeManager
 {
     private static readonly object Gate = new();
-    private static FairyTheme _current = FairyTheme.MonoDark;
+    private static FairyTheme _current = FairyTheme.Paper;
 
     /// <summary>当前主题。</summary>
     public static FairyTheme Current
@@ -109,10 +109,8 @@ public static class ThemeManager
     /// <summary>按主题造一份新的字典实例。</summary>
     private static ResourceDictionary Create(FairyTheme theme) => theme switch
     {
-        FairyTheme.PureLight => new ThemePureLight(),
-        FairyTheme.Cyan => new ThemeCyan(),
-        FairyTheme.Emerald => new ThemeEmerald(),
-        _ => new ThemeMonoDark(),
+        FairyTheme.Ink => new ThemeInk(),
+        _ => new ThemePaper(),
     };
 
     /// <summary>从配置读取并应用启动时的主题。</summary>

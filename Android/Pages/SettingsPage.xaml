@@ -17,8 +17,9 @@
 
             <!-- ═══ 外观：四套主题 ═══ -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="14">
                     <Label Text="外观"
@@ -26,43 +27,27 @@
                            FontSize="18"
                            FontAttributes="Bold"/>
 
-                    <Label Text="四套主题：墨黑与素白是明暗，青与翠是强调色变体。玻璃层用在顶栏、输入栏和弹层上。"
+                    <Label Text="两套主题：纸是白天用的暖白纸面，墨是夜里用的暖炭底色。两套各自单独调过亮度和对比度，不是把一套反过来。"
                            TextColor="{DynamicResource Theme.TextMuted}"
                            FontSize="12"/>
 
-                    <!-- 主题按钮组：四个胶囊，选中的是强调色 -->
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-                        <Button Grid.Column="0" x:Name="ThemeMonoButton"
-                                Text="墨黑"
+                    <!-- 主题按钮组：两个，选中的是强调色 -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" x:Name="ThemePaperButton"
+                                Text="纸"
                                 Clicked="OnThemeSelected"
-                                AutomationId="ThemeMono"
+                                AutomationId="ThemePaper"
                                 BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
                                 TextColor="{DynamicResource Theme.TextSecondary}"
-                                CornerRadius="12"
+                                CornerRadius="10"
                                 HeightRequest="44"/>
-                        <Button Grid.Column="1" x:Name="ThemeLightButton"
-                                Text="素白"
+                        <Button Grid.Column="1" x:Name="ThemeInkButton"
+                                Text="墨"
                                 Clicked="OnThemeSelected"
-                                AutomationId="ThemeLight"
+                                AutomationId="ThemeInk"
                                 BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
                                 TextColor="{DynamicResource Theme.TextSecondary}"
-                                CornerRadius="12"
-                                HeightRequest="44"/>
-                        <Button Grid.Column="2" x:Name="ThemeCyanButton"
-                                Text="青"
-                                Clicked="OnThemeSelected"
-                                AutomationId="ThemeCyan"
-                                BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
-                                TextColor="{DynamicResource Theme.TextSecondary}"
-                                CornerRadius="12"
-                                HeightRequest="44"/>
-                        <Button Grid.Column="3" x:Name="ThemeEmeraldButton"
-                                Text="翠"
-                                Clicked="OnThemeSelected"
-                                AutomationId="ThemeEmerald"
-                                BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
-                                TextColor="{DynamicResource Theme.TextSecondary}"
-                                CornerRadius="12"
+                                CornerRadius="10"
                                 HeightRequest="44"/>
                     </Grid>
 
@@ -74,8 +59,9 @@
 
             <!-- AI Personality Card -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="18">
                     <Label Text="AI 人格" 
@@ -136,8 +122,9 @@
 
             <!-- LLM Card -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="18">
                     <Label Text="大语言模型" 
@@ -264,8 +251,9 @@
 
             <!-- TTS Card -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="18">
                     <Label Text="语音合成" 
@@ -374,8 +362,9 @@
 
             <!-- Wake Word Card -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="18">
                     <Label Text="唤醒词" 
@@ -458,8 +447,9 @@
 
             <!-- Connections and permissions moved out of settings -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="连接与权限"
@@ -480,8 +470,9 @@
 
             <!-- Advanced Features Card -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                         Stroke="{DynamicResource BorderBrush}"
                     Padding="20">
                 <VerticalStackLayout Spacing="18">
                     <Label Text="高级功能" 

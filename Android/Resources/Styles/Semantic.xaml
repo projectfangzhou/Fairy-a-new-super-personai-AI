@@ -1,18 +1,22 @@
-﻿<?xml version = "1.0" encoding = "UTF-8" ?>
+<?xml version = "1.0" encoding = "UTF-8" ?>
 <!--
   语义令牌桥接层。
 
   页面只引用这里的键（SurfaceCard / TextPrimary / Accent …），
-  四套主题各自定义 Theme.* 值，ThemeManager 切换时替换本文件的绑定值。
+  两套主题（纸 / 墨）各自定义 Theme.* 值，ThemeManager 切换时改这些 Theme.* 的值。
 
   这里定义的是「别名」，不是新颜色。页面写 {DynamicResource SurfaceCardBrush}，
-  切换主题时 ThemeManager 重新给 Semantic.* 赋值即可，页面不需要重新加载。
+  切换主题时 ThemeManager 重新给 Theme.* 赋值即可，页面不需要重新加载。
+
+  玻璃层（GlassTint / GlassHighlight …）故意没有别名：那些色只给桌面端压在真实桌面上的
+  悬浮窗用，手机端应用内部一律不透明（DESIGN.md 第 1 节末、第 6 节）。主题字典里仍然
+  保留 Theme.Glass* 的键，是为了两端键名一致，不是为了在这里被页面取用。
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- 背景三层（渐变用） -->
+    <!-- 背景三层（BgMid / BgBottom 是保留键，不再用来做渐变） -->
     <SolidColorBrush x:Key="BgBrush" Color="{DynamicResource Theme.Bg}" />
     <SolidColorBrush x:Key="BgMidBrush" Color="{DynamicResource Theme.BgMid}" />
     <SolidColorBrush x:Key="BgBottomBrush" Color="{DynamicResource Theme.BgBottom}" />
@@ -41,13 +45,5 @@
     <SolidColorBrush x:Key="BorderBrush" Color="{DynamicResource Theme.Border}" />
     <SolidColorBrush x:Key="BorderStrongBrush" Color="{DynamicResource Theme.BorderStrong}" />
     <SolidColorBrush x:Key="DividerBrush" Color="{DynamicResource Theme.Divider}" />
-
-    <!-- 玻璃 -->
-    <SolidColorBrush x:Key="GlassTintBrush" Color="{DynamicResource Theme.GlassTint}" />
-    <SolidColorBrush x:Key="GlassTintStrongBrush" Color="{DynamicResource Theme.GlassTintStrong}" />
-    <SolidColorBrush x:Key="GlassHighlightBrush" Color="{DynamicResource Theme.GlassHighlight}" />
-    <SolidColorBrush x:Key="GlassBorderBrush" Color="{DynamicResource Theme.GlassBorder}" />
-    <SolidColorBrush x:Key="GlassShadowBrush" Color="{DynamicResource Theme.GlassShadow}" />
-    <SolidColorBrush x:Key="GlassSheenBrush" Color="{DynamicResource Theme.GlassSheen}" />
 
 </ResourceDictionary>

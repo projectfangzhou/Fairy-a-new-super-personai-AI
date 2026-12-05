@@ -4,32 +4,22 @@
              x:Class="FairyAI_Android.Pages.DashboardPage"
              Title="看板">
 
-    <ContentPage.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="{DynamicResource Theme.Bg}" Offset="0.0"/>
-            <GradientStop Color="{DynamicResource Theme.BgMid}" Offset="0.5"/>
-            <GradientStop Color="{DynamicResource Theme.BgBottom}" Offset="1.0"/>
-        </LinearGradientBrush>
-    </ContentPage.Background>
-
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="14">
+        <VerticalStackLayout Padding="16" Spacing="24">
 
             <!-- What the assistant is set up to do right now -->
-            <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
-                    Padding="18">
-                <VerticalStackLayout Spacing="6">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
                     <Label x:Name="GreetingLabel"
                            Text="看板"
-                           TextColor="{DynamicResource Theme.TextPrimary}"
-                           FontSize="19"
-                           FontAttributes="Bold"/>
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           LineHeight="1.3"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
                     <Label x:Name="ModelLabel"
                            Text=""
-                           TextColor="{DynamicResource Theme.TextSecondary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
                 </VerticalStackLayout>
             </Border>
 
@@ -38,125 +28,125 @@
 
                 <Border Grid.Row="0" Grid.Column="0"
                         BackgroundColor="{DynamicResource Theme.SurfaceTile}"
-                        StrokeShape="RoundRectangle 16"
-                        StrokeThickness="0"
-                        Padding="14">
+                        Stroke="{DynamicResource BorderBrush}"
+                        StrokeShape="RoundRectangle 12"
+                        StrokeThickness="1"
+                        Padding="16">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnDevicesTapped"/>
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="电脑" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="12"/>
-                        <Label x:Name="PcValueLabel" Text="—" TextColor="{DynamicResource Theme.TextPrimary}" FontSize="15" FontAttributes="Bold"/>
-                        <Label Text="设备连接 ›" TextColor="{DynamicResource Theme.TextMuted}" FontSize="11"/>
+                        <Label Text="电脑" FontSize="12" TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label x:Name="PcValueLabel" Text="—" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource Theme.TextPrimary}"/>
+                        <Label Text="设备连接" FontSize="11" TextColor="{DynamicResource Theme.TextMuted}"/>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Grid.Row="0" Grid.Column="1"
                         BackgroundColor="{DynamicResource Theme.SurfaceTile}"
-                        StrokeShape="RoundRectangle 16"
-                        StrokeThickness="0"
-                        Padding="14">
+                        Stroke="{DynamicResource BorderBrush}"
+                        StrokeShape="RoundRectangle 12"
+                        StrokeThickness="1"
+                        Padding="16">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnTasksTapped"/>
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="待审批" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="12"/>
-                        <Label x:Name="PendingValueLabel" Text="—" TextColor="{DynamicResource Theme.TextPrimary}" FontSize="15" FontAttributes="Bold"/>
-                        <Label Text="任务 ›" TextColor="{DynamicResource Theme.TextMuted}" FontSize="11"/>
+                        <Label Text="待审批" FontSize="12" TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label x:Name="PendingValueLabel" Text="—" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource Theme.TextPrimary}"/>
+                        <Label Text="任务" FontSize="11" TextColor="{DynamicResource Theme.TextMuted}"/>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="0"
                         BackgroundColor="{DynamicResource Theme.SurfaceTile}"
-                        StrokeShape="RoundRectangle 16"
-                        StrokeThickness="0"
-                        Padding="14">
+                        Stroke="{DynamicResource BorderBrush}"
+                        StrokeShape="RoundRectangle 12"
+                        StrokeThickness="1"
+                        Padding="16">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnDevicesTapped"/>
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="手机屏幕操作" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="12"/>
-                        <Label x:Name="ScreenValueLabel" Text="—" TextColor="{DynamicResource Theme.TextPrimary}" FontSize="15" FontAttributes="Bold"/>
-                        <Label Text="Shizuku ›" TextColor="{DynamicResource Theme.TextMuted}" FontSize="11"/>
+                        <Label Text="手机屏幕操作" FontSize="12" TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label x:Name="ScreenValueLabel" Text="—" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource Theme.TextPrimary}"/>
+                        <Label Text="Shizuku" FontSize="11" TextColor="{DynamicResource Theme.TextMuted}"/>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="1"
                         BackgroundColor="{DynamicResource Theme.SurfaceTile}"
-                        StrokeShape="RoundRectangle 16"
-                        StrokeThickness="0"
-                        Padding="14">
+                        Stroke="{DynamicResource BorderBrush}"
+                        StrokeShape="RoundRectangle 12"
+                        StrokeThickness="1"
+                        Padding="16">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnDevicesTapped"/>
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="任务摘要" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="12"/>
-                        <Label x:Name="SummaryValueLabel" Text="—" TextColor="{DynamicResource Theme.TextPrimary}" FontSize="15" FontAttributes="Bold"/>
-                        <Label Text="设备连接 ›" TextColor="{DynamicResource Theme.TextMuted}" FontSize="11"/>
+                        <Label Text="任务摘要" FontSize="12" TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label x:Name="SummaryValueLabel" Text="—" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource Theme.TextPrimary}"/>
+                        <Label Text="设备连接" FontSize="11" TextColor="{DynamicResource Theme.TextMuted}"/>
                     </VerticalStackLayout>
                 </Border>
             </Grid>
 
             <!-- What the phone itself is holding on to -->
             <Border BackgroundColor="{DynamicResource Theme.SurfaceTile}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
-                    Padding="14">
+                    Stroke="{DynamicResource BorderBrush}"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                    Padding="16">
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnNotesTapped"/>
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="笔记与提醒" TextColor="{DynamicResource Theme.TextSecondary}" FontSize="12"/>
-                        <Label x:Name="NotesValueLabel" Text="—" TextColor="{DynamicResource Theme.TextPrimary}" FontSize="15" FontAttributes="Bold"/>
+                        <Label Text="笔记与提醒" FontSize="12" TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label x:Name="NotesValueLabel" Text="—" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource Theme.TextPrimary}"/>
                     </VerticalStackLayout>
                     <Label Grid.Column="1"
-                           Text="打开 ›"
-                           TextColor="{DynamicResource Theme.TextMuted}"
-                           FontSize="11"
+                           Text="打开"
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.Accent}"
                            VerticalOptions="Center"/>
                 </Grid>
             </Border>
 
             <!-- Measured, not assumed -->
-            <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
-                    Padding="18">
-                <VerticalStackLayout Spacing="10">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
                     <Label Text="流畅度"
-                           TextColor="{DynamicResource Theme.TextPrimary}"
-                           FontSize="17"
-                           FontAttributes="Bold"/>
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           LineHeight="1.35"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
                     <Label Text="在真机上量一段时间的帧时间与内存。数字来自系统显示时钟，不是估计值。"
-                           TextColor="{DynamicResource Theme.TextSecondary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
                     <Label x:Name="FrameReportLabel"
                            Text="还没有测量数据"
-                           TextColor="{DynamicResource Theme.TextPrimary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextPrimary}"/>
                     <Label x:Name="MemoryReportLabel"
                            Text=""
-                           TextColor="{DynamicResource Theme.TextSecondary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
                     <Label x:Name="TokenReportLabel"
                            Text=""
-                           TextColor="{DynamicResource Theme.TextSecondary}"
-                           FontSize="12"/>
+                           FontSize="13"
+                           TextColor="{DynamicResource Theme.TextSecondary}"/>
                     <Button Text="测 3 秒"
-                            BackgroundColor="{DynamicResource Theme.Border}"
-                            TextColor="{DynamicResource Theme.TextPrimary}"
-                            FontSize="14"
-                            CornerRadius="12"
-                            HeightRequest="42"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalOptions="Start"
                             Clicked="OnSampleClicked"/>
                 </VerticalStackLayout>
             </Border>
 
             <Label Text="聊天仍然是主界面；这里只放连接、权限和测量这些不宜塞进对话里的东西。"
-                   TextColor="{DynamicResource Theme.TextMuted}"
                    FontSize="11"
-                   Margin="4,0,4,10"/>
+                   TextColor="{DynamicResource Theme.TextMuted}"
+                   Margin="0,0,0,8"/>
 
         </VerticalStackLayout>
     </ScrollView>

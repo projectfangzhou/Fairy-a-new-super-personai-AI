@@ -32,7 +32,7 @@ public partial class TasksPage : ContentPage
         if (!_desk.IsConfigured)
         {
             StatusLabel.Text = "还没有和电脑配对：到设置里配对一次，电脑才会下发令牌。";
-            StatusLabel.TextColor = Glass.ReadColor("Theme.Error");
+            StatusLabel.TextColor = ThemeColors.ReadColor("Theme.Error");
             PendingList.Clear();
             TaskList.Clear();
             PendingEmpty.IsVisible = true;
@@ -41,11 +41,11 @@ public partial class TasksPage : ContentPage
         }
 
         StatusLabel.Text = "正在读取…";
-        StatusLabel.TextColor = Glass.ReadColor("Theme.TextSecondary");
+        StatusLabel.TextColor = ThemeColors.ReadColor("Theme.TextSecondary");
 
         var (ok, message, desk) = await _desk.FetchAsync();
         StatusLabel.Text = message;
-        StatusLabel.TextColor = ok ? Glass.ReadColor("Theme.Success") : Glass.ReadColor("Theme.Error");
+        StatusLabel.TextColor = ok ? ThemeColors.ReadColor("Theme.Success") : ThemeColors.ReadColor("Theme.Error");
 
         PendingList.Clear();
         TaskList.Clear();
@@ -73,7 +73,7 @@ public partial class TasksPage : ContentPage
         layout.Add(new Label
         {
             Text = pending.Prompt,
-            TextColor = Glass.ReadColor("Theme.TextPrimary"),
+            TextColor = ThemeColors.ReadColor("Theme.TextPrimary"),
             FontSize = 13,
         });
 
@@ -82,7 +82,7 @@ public partial class TasksPage : ContentPage
             layout.Add(new Label
             {
                 Text = "风险：" + pending.Risk,
-                TextColor = Glass.ReadColor("Theme.Error"),
+                TextColor = ThemeColors.ReadColor("Theme.Error"),
                 FontSize = 11,
             });
         }
@@ -92,42 +92,47 @@ public partial class TasksPage : ContentPage
             var answer = new Entry
             {
                 Placeholder = "在这里回答",
-                BackgroundColor = Glass.ReadColor("Theme.SurfaceSunken"),
-                TextColor = Glass.ReadColor("Theme.TextPrimary"),
+                BackgroundColor = Colors.Transparent,
+                TextColor = ThemeColors.ReadColor("Theme.TextPrimary"),
+                PlaceholderColor = ThemeColors.ReadColor("Theme.TextMuted"),
             };
             var send = new Button
             {
                 Text = "提交回答",
-                BackgroundColor = Glass.ReadColor("Theme.Accent"),
-                TextColor = Glass.ReadColor("Theme.TextOnAccent"),
+                BackgroundColor = ThemeColors.ReadColor("Theme.Accent"),
+                TextColor = ThemeColors.ReadColor("Theme.TextOnAccent"),
                 CornerRadius = 10,
-                HeightRequest = 40,
+                HeightRequest = 48,
             };
             send.Clicked += async (_, _) => await AnswerTextAsync(pending.InteractionId, answer.Text, send);
-            layout.Add(answer);
+            layout.Add(Frame(answer));
             layout.Add(send);
         }
         else
         {
-            var row = new HorizontalStackLayout { Spacing = 10 };
+            var row = new HorizontalStackLayout { Spacing = 8 };
 
             var allow = new Button
             {
                 Text = "允许",
-                BackgroundColor = Glass.ReadColor("Theme.Success"),
-                TextColor = Glass.ReadColor("Theme.TextOnAccent"),
+                BackgroundColor = ThemeColors.ReadColor("Theme.Accent"),
+                TextColor = ThemeColors.ReadColor("Theme.TextOnAccent"),
                 CornerRadius = 10,
-                HeightRequest = 40,
+                HeightRequest = 48,
+                Padding = new Thickness(20, 0),
             };
             allow.Clicked += async (_, _) => await AnswerAsync(pending.InteractionId, true, allow);
 
             var deny = new Button
             {
                 Text = "拒绝",
-                BackgroundColor = Glass.ReadColor("Theme.BorderStrong"),
-                TextColor = Glass.ReadColor("Theme.TextPrimary"),
+                BackgroundColor = Colors.Transparent,
+                BorderColor = ThemeColors.ReadColor("Theme.BorderStrong"),
+                BorderWidth = 1,
+                TextColor = ThemeColors.ReadColor("Theme.TextPrimary"),
                 CornerRadius = 10,
-                HeightRequest = 40,
+                HeightRequest = 48,
+                Padding = new Thickness(20, 0),
             };
             deny.Clicked += async (_, _) => await AnswerAsync(pending.InteractionId, false, deny);
 
@@ -138,13 +143,26 @@ public partial class TasksPage : ContentPage
 
         return new Border
         {
-            BackgroundColor = Glass.ReadColor("Theme.SurfaceCard"),
-            StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            BackgroundColor = ThemeColors.ReadColor("Theme.SurfaceCard"),
+            Stroke = new SolidColorBrush(ThemeColors.ReadColor("Theme.Border")),
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
             Padding = 16,
             Content = layout,
         };
     }
+
+    /// <summary>输入框容器：SurfaceSunken + 1px Border + 圆角 10 + 高 48（DESIGN.md 第 4 节第 5 条）。</summary>
+    private static Border Frame(View content) => new()
+    {
+        BackgroundColor = ThemeColors.ReadColor("Theme.SurfaceSunken"),
+        Stroke = new SolidColorBrush(ThemeColors.ReadColor("Theme.Border")),
+        StrokeThickness = 1,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+        HeightRequest = 48,
+        Padding = new Thickness(12, 0),
+        Content = content,
+    };
 
     private static View BuildTaskRow(PairedDeskTask task)
     {
@@ -158,13 +176,13 @@ public partial class TasksPage : ContentPage
         };
 
         var title = new VerticalStackLayout { Spacing = 2 };
-        title.Add(new Label { Text = task.Title, TextColor = Glass.ReadColor("Theme.TextPrimary"), FontSize = 13 });
-        title.Add(new Label { Text = task.TaskId, TextColor = Glass.ReadColor("Theme.TextMuted"), FontSize = 11 });
+        title.Add(new Label { Text = task.Title, TextColor = ThemeColors.ReadColor("Theme.TextPrimary"), FontSize = 15 });
+        title.Add(new Label { Text = task.TaskId, TextColor = ThemeColors.ReadColor("Theme.TextMuted"), FontSize = 11 });
 
         var state = new Label
         {
             Text = task.State,
-            TextColor = Glass.ReadColor("Theme.Accent"),
+            TextColor = ThemeColors.ReadColor("Theme.Accent"),
             FontSize = 12,
             VerticalOptions = LayoutOptions.Center,
         };
@@ -172,12 +190,15 @@ public partial class TasksPage : ContentPage
         layout.Add(title, 0);
         layout.Add(state, 1);
 
+        // 列表行：高 ≥56dp，行与行之间靠 1px Divider 分开（不是每行四周描边）。
         return new Border
         {
-            BackgroundColor = Glass.ReadColor("Theme.SurfaceTile"),
-            StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Padding = 12,
+            BackgroundColor = Colors.Transparent,
+            Stroke = new SolidColorBrush(ThemeColors.ReadColor("Theme.Divider")),
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 0 },
+            MinimumHeightRequest = 56,
+            Padding = new Thickness(0, 12),
             Content = layout,
         };
     }
@@ -187,7 +208,7 @@ public partial class TasksPage : ContentPage
         button.IsEnabled = false;
         var (ok, message) = await _desk.AnswerAsync(interactionId, approved);
         StatusLabel.Text = message;
-        StatusLabel.TextColor = ok ? Glass.ReadColor("Theme.Success") : Glass.ReadColor("Theme.Error");
+        StatusLabel.TextColor = ok ? ThemeColors.ReadColor("Theme.Success") : ThemeColors.ReadColor("Theme.Error");
 
         if (ok) await RefreshAsync();
         else button.IsEnabled = true;
@@ -198,14 +219,14 @@ public partial class TasksPage : ContentPage
         if (string.IsNullOrWhiteSpace(text))
         {
             StatusLabel.Text = "回答不能为空";
-            StatusLabel.TextColor = Glass.ReadColor("Theme.Error");
+            StatusLabel.TextColor = ThemeColors.ReadColor("Theme.Error");
             return;
         }
 
         button.IsEnabled = false;
         var (ok, message) = await _desk.AnswerTextAsync(interactionId, text.Trim());
         StatusLabel.Text = message;
-        StatusLabel.TextColor = ok ? Glass.ReadColor("Theme.Success") : Glass.ReadColor("Theme.Error");
+        StatusLabel.TextColor = ok ? ThemeColors.ReadColor("Theme.Success") : ThemeColors.ReadColor("Theme.Error");
 
         if (ok) await RefreshAsync();
         else button.IsEnabled = true;

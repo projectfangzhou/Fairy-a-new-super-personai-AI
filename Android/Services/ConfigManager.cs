@@ -37,8 +37,8 @@ public class AppConfig
 /// <summary>外观设置。</summary>
 public class AppearanceConfig
 {
-    /// <summary>主题名（AppTheme 枚举）。空值按墨黑处理。</summary>
-    public string Theme { get; set; } = "MonoDark";
+    /// <summary>主题名（FairyTheme 枚举）。新装默认纸；解析失败的旧值由 FairyThemeInfo.Parse 兜到墨。</summary>
+    public string Theme { get; set; } = "Paper";
 
     /// <summary>是否启用玻璃层。关掉后退回纯色面，给低性能设备留一条路。</summary>
     public bool GlassEnabled { get; set; } = true;
