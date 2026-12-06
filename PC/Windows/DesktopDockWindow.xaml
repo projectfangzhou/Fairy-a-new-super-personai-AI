@@ -1,21 +1,120 @@
-﻿<Window x:Class="MyAiAssistant.Windows.DesktopDockWindow"
+<Window x:Class="MyAiAssistant.Windows.DesktopDockWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="仙灵" Width="4"
-        WindowStyle="None" AllowsTransparency="False" Background="#14120F"
-        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize">
+        Title="仙灵" Width="44" Height="200"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="{DynamicResource UiFontFamily}">
     <!--
-      常驻屏幕右缘的窄条，属于 DESIGN.md 第 1 节的桌面悬浮层。
+      常驻屏幕右缘的停靠条，属于 DESIGN.md 第 1 节的桌面悬浮层（玻璃/阴影在这里是功能，
+      因为它压在真实桌面上）。收起时只剩一枚 3px 的陶土色把手；指针靠近才展开成一块
+      跟随主题的窄面板——纸下是暖白面、墨下是暖黑面，不再是一条固定的纯黑条。
 
-      底色固定用墨那一套的下沉底（#14120F），不跟随主题变浅：它的图标线是浅色描边
-      （Assets/Dock/*.svg 按浅色重绘），压在浅色底上会直接消失；而且它贴在窗口边框上，
-      深灰会显出一道缝，墨底不会。所以这里保留的是唯一一处「不随主题走」的颜色，
-      取的是墨的 BgBottom 与 Divider，不再用 #000000 / #1A1A1A 那种凭手的值。
+      图标一律 24 网格、1.5px 圆头单线，没有实心色块：旧的「描边 + 实心」混排里，
+      实心方块和实心六边形在一排线稿里显得像另一套图标，也违背第 4 节第 13 条。
     -->
-    <Border BorderBrush="#2A2621" BorderThickness="1,0,0,0">
-        <DockPanel LastChildFill="False">
-            <StackPanel x:Name="BottomHost" DockPanel.Dock="Bottom" Margin="0,0,0,12"/>
-            <StackPanel x:Name="DockHost" DockPanel.Dock="Top" Margin="0,12,0,0"/>
-        </DockPanel>
-    </Border>
+    <Window.Resources>
+        <!--
+          按钮自己带模板。WPF 默认 Button 在 IsEnabled=False 时会画一块系统灰底，
+          压在深色或纸色面板上都像一块没擦干净的补丁——停靠条里两个禁用项（终端、设置）
+          正是截图上那两块灰块的来源。
+        -->
+        <Style x:Key="DockButton" TargetType="Button">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Margin" Value="5,2"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" CornerRadius="8"
+                                Background="{TemplateBinding Background}"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="PressScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- 按下只压 4%，和 DESIGN.md 的按钮反馈同一条规则；不做弹跳。 -->
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.96" ScaleY="0.96"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Chrome" Property="Background"
+                                        Value="{DynamicResource AccentRingBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DockLabelText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Root" Background="Transparent">
+        <!-- 展开态：一块贴住右缘的窄面板，只圆左侧两角，右侧交给屏幕边。 -->
+        <Border x:Name="Panel"
+                Visibility="Collapsed"
+                CornerRadius="14,0,0,14"
+                VerticalAlignment="Center"
+                Background="{DynamicResource GlassTintStrongBrush}"
+                BorderBrush="{DynamicResource BorderStrongBrush}"
+                BorderThickness="1">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="PanelSlide" X="0"/>
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect Color="{DynamicResource Theme.GlassShadow}"
+                                  BlurRadius="18" ShadowDepth="1" Direction="180" Opacity="0.5"/>
+            </Border.Effect>
+
+            <DockPanel LastChildFill="False" Margin="0,10,0,10">
+                <StackPanel x:Name="DockHost" DockPanel.Dock="Top"/>
+                <!-- 设置与上方五个功能之间留一条发丝线，而不是靠一大段空白分组。 -->
+                <Border x:Name="FootDivider" DockPanel.Dock="Bottom" Height="1" Margin="13,6,13,6"
+                        Background="{DynamicResource BorderBrush}"/>
+                <StackPanel x:Name="BottomHost" DockPanel.Dock="Bottom"/>
+            </DockPanel>
+        </Border>
+
+        <!-- 收起态：屏幕右缘的一枚把手。不用整条 1px 发丝线，避免在浅色壁纸上像一条脏边。 -->
+        <Border x:Name="Peek" Width="3" Height="44" CornerRadius="1.5"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0"
+                Background="{DynamicResource AccentBrush}" Opacity="0.75"/>
+
+        <!--
+          悬停标签：WPF 原生 ToolTip 是系统浅色气泡，和两套主题都不搭。
+          这里用同一套令牌画一个小标签，顺带把禁用项的理由直接显示出来。
+        -->
+        <Popup x:Name="LabelPop" Placement="Left" HorizontalOffset="-8"
+               StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="{DynamicResource SurfaceRaisedBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="10,7">
+                <Border.Effect>
+                    <DropShadowEffect Color="{DynamicResource Theme.GlassShadow}"
+                                      BlurRadius="12" ShadowDepth="1" Direction="180" Opacity="0.4"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock x:Name="LabelTitle" Style="{StaticResource DockLabelText}"/>
+                    <TextBlock x:Name="LabelHint" FontSize="11" MaxWidth="210" TextWrapping="Wrap"
+                               Margin="0,2,0,0" Visibility="Collapsed"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
 </Window>

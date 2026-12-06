@@ -174,24 +174,35 @@ internal static class Program
                    && clicks[3] == DockAction.ModelLibrary,
                 "clicks route to the right action");
 
-            // 6. The rail hugs the right edge of the work area at full height.
+            // 6. The rail hugs the right edge as a compact tab, centred on the edge.
             var area = SystemParameters.WorkArea;
             Assert(Math.Abs(window.Width - DesktopDockWindow.CollapsedWidth) < 0.01, "rail rests narrow so it cannot cover a close button");
-            Assert(Math.Abs(window.Height - area.Height) < 0.01, "rail spans the work area height");
+            Assert(Math.Abs(window.Height - DesktopDockWindow.CollapsedHeight) < 0.01, "collapsed rail is a tab, not a full-height bar");
             Assert(Math.Abs(window.Left - (area.Right - DesktopDockWindow.CollapsedWidth)) < 0.01, "collapsed rail hugs the right edge");
-            Assert(Math.Abs(window.Top - area.Top) < 0.01, "rail starts at the top of the work area");
+            Assert(Math.Abs(window.Top - (area.Top + (area.Height - DesktopDockWindow.CollapsedHeight) / 2)) < 0.01,
+                "collapsed rail sits at the middle of the edge");
 
             // 7. Hovering exposes the icons without moving the edge away from the screen.
+            // 展开的是整块面板（含分隔线与设置），收起时只剩把手；所以这里断言面板与把手，
+            // 而不是某一个 StackPanel——旧断言只看 DockHost，面板改结构后会误报。
+            var panel = window.FindName("Panel") as FrameworkElement ?? throw new Exception("Panel missing");
+            var peek = window.FindName("Peek") as FrameworkElement ?? throw new Exception("Peek missing");
             Assert(!window.IsExpanded, "rail starts collapsed");
-            Assert(host.Visibility == Visibility.Collapsed, "icons hidden while collapsed");
+            Assert(panel.Visibility == Visibility.Collapsed, "panel hidden while collapsed");
+            Assert(peek.Visibility == Visibility.Visible, "the handle stays visible while collapsed");
             window.Expand();
             Assert(window.IsExpanded, "rail expands on demand");
             Assert(Math.Abs(window.Width - DesktopDockWindow.ExpandedWidth) < 0.01, "expanded rail is wider but still slim");
             Assert(Math.Abs(window.Left - (area.Right - DesktopDockWindow.ExpandedWidth)) < 0.01, "expanded rail keeps its right edge");
-            Assert(host.Visibility == Visibility.Visible, "icons shown while expanded");
+            Assert(Math.Abs(window.Height - DesktopDockWindow.ExpandedHeight) < 0.01, "expanded rail is as tall as its content");
+            Assert(Math.Abs(window.Top - (area.Top + (area.Height - DesktopDockWindow.ExpandedHeight) / 2)) < 0.01,
+                "expanded rail grows around the same centre");
+            Assert(panel.Visibility == Visibility.Visible, "panel shown while expanded");
+            Assert(peek.Visibility == Visibility.Collapsed, "the handle gives way to the panel");
             window.Collapse();
             Assert(Math.Abs(window.Width - DesktopDockWindow.CollapsedWidth) < 0.01, "rail collapses again");
-            Assert(host.Visibility == Visibility.Collapsed, "icons hidden again");
+            Assert(panel.Visibility == Visibility.Collapsed, "panel hidden again");
+            Assert(peek.Visibility == Visibility.Visible, "the handle comes back");
 
             window.Close();
             Console.WriteLine($"All {_checks} dock checks passed.");

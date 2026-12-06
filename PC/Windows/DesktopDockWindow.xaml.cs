@@ -1,7 +1,10 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using MyAiAssistant.ViewModels;
@@ -15,24 +18,30 @@ namespace MyAiAssistant.Windows;
 /// out when the pointer reaches it. Icons are stroked vector paths loaded from Assets/Dock so
 /// artwork can be replaced without a build.
 ///
-/// 背景是纯黑：它常驻在屏幕右缘，深灰在很多壁纸和窗口边框上会显出一道缝，纯黑不会。
+/// 底色现在跟随主题（纸=暖白面 / 墨=暖黑面），不再固定纯黑：设计系统里只有「压在桌面之上」
+/// 的窗口可以用玻璃，但不必用一条黑条把浅色主题割开。收起时留一枚陶土色把手，展开时是
+/// 一块只圆左侧两角的窄面板，发丝线 + 墨色投影负责「浮起来」。
 /// </summary>
 public partial class DesktopDockWindow : Window
 {
     /// <summary>Width while collapsed. Small enough to sit outside a title bar's close button.</summary>
-    public const double CollapsedWidth = 4;
+    public const double CollapsedWidth = 8;
 
     /// <summary>Width while the pointer is over the rail.</summary>
-    public const double ExpandedWidth = 34;
+    public const double ExpandedWidth = 44;
 
-    // 停靠条固定走墨那一套（见 XAML 里的说明），所以这里的三支画刷也取墨的角色值：
-    // 图标是 TextSecondary、悬停面是 SurfaceRaised、悬停图标是 Accent。
-    private static readonly SolidColorBrush IconBrush = new(System.Windows.Media.Color.FromRgb(0xB3, 0xAB, 0xA0));
-    private static readonly SolidColorBrush AccentBrush = new(System.Windows.Media.Color.FromRgb(0xD9, 0x77, 0x57));
-    private static readonly SolidColorBrush HoverSurface = new(System.Windows.Media.Color.FromRgb(0x2A, 0x26, 0x21));
+    /// <summary>
+    /// Height while collapsed: a tall-enough invisible band at the edge that the pointer can find
+    /// the handle without aiming at 3px. The visible handle is smaller and centred inside it.
+    /// </summary>
+    public const double CollapsedHeight = 200;
+
+    /// <summary>Height while expanded: 10 + 5×38 + 13 + 38 + 10 = 261, kept as a constant so the
+    /// window does not resize itself by guessing.</summary>
+    public const double ExpandedHeight = 261;
 
     private readonly Action<DockAction> _onActivate;
-    private readonly List<(DockEntry Entry, Button Button, FrameworkElement Icon)> _items = [];
+    private readonly List<(DockEntry Entry, Button Button, FrameworkElement Icon, Action<string> Tint)> _items = [];
     private readonly DispatcherTimer _collapseTimer;
     private bool _expanded;
 
@@ -51,13 +60,21 @@ public partial class DesktopDockWindow : Window
         };
 
         BuildRail();
-        DockHost.Visibility = Visibility.Collapsed;
-        BottomHost.Visibility = Visibility.Collapsed;
+        Peek.Visibility = Visibility.Visible;
+        Panel.Visibility = Visibility.Collapsed;
         ApplyGeometry();
         Loaded += (_, _) => ApplyGeometry();
 
-        MouseEnter += (_, _) => Expand();
-        MouseLeave += (_, _) => _collapseTimer.Start();
+        MouseEnter += (_, _) =>
+        {
+            Expand();
+            LabelPop.IsOpen = false;
+        };
+        MouseLeave += (_, _) =>
+        {
+            HideLabel();
+            _collapseTimer.Start();
+        };
     }
 
     public bool IsExpanded => _expanded;
@@ -68,56 +85,34 @@ public partial class DesktopDockWindow : Window
         {
             var icon = DockIconLoader.Load(entry.IconKey, entry.IconData);
             FrameworkElement artwork;
-            Action<Brush> tint;
+            Action<string> tint;
 
             if (icon.Vector is not null)
             {
-                // 「描边 + 实心」的混合图标：主线用描边，强调部分（点、滑块、指针轴心）
-                // 单独一层用填充。WPF 的 Path 没法对同一个 Geometry 同时描边一部分、填充另一部分，
-                // 所以拆成两层叠在一起。
-                var group = new Grid { Width = 18, Height = 18 };
-
-                var line = new Path
+                // 单线图标：描边只来自停靠条，SVG 里的颜色/粗细一律不读，这样六枚图标
+                // 永远同一套笔触，换画也不会换出第二种语言。
+                //
+                // 用 24×24 的 Canvas 再套 Viewbox 统一缩放，而不是让 Path 自己 Stretch：
+                // Path 的 Uniform 是按各自图形包围盒缩放的，弧线仪表天然只有 16×8，
+                // 会被放大到和对话气泡一样宽，六枚图标的光学大小就散了。
+                var path = new Path
                 {
                     Data = icon.Vector,
-                    Stroke = IconBrush,
                     StrokeThickness = 1.5,
                     StrokeLineJoin = PenLineJoin.Round,
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round,
                     Fill = System.Windows.Media.Brushes.Transparent,
-                    Stretch = Stretch.Uniform,
+                    Stretch = Stretch.None,
                     SnapsToDevicePixels = true
                 };
-                group.Children.Add(line);
+                path.SetResourceReference(Shape.StrokeProperty, "TextSecondaryBrush");
 
-                Path? accent = null;
-                if (!string.IsNullOrWhiteSpace(entry.AccentData))
-                {
-                    try
-                    {
-                        accent = new Path
-                        {
-                            Data = Geometry.Parse(entry.AccentData),
-                            Fill = IconBrush,
-                            Stroke = System.Windows.Media.Brushes.Transparent,
-                            Stretch = Stretch.Uniform,
-                            SnapsToDevicePixels = true
-                        };
-                        group.Children.Add(accent);
-                    }
-                    catch (FormatException)
-                    {
-                        // 图标数据坏了就退回纯描边，不让整条栏出不来。
-                    }
-                }
+                var canvas = new Canvas { Width = 24, Height = 24 };
+                canvas.Children.Add(path);
 
-                artwork = group;
-                tint = brush =>
-                {
-                    line.Stroke = brush;
-                    if (accent is not null) accent.Fill = brush;
-                };
+                artwork = new Viewbox { Width = 20, Height = 20, Stretch = Stretch.Uniform, Child = canvas };
+                tint = key => path.SetResourceReference(Shape.StrokeProperty, key);
             }
             else
             {
@@ -126,52 +121,44 @@ public partial class DesktopDockWindow : Window
                 var mask = new ImageBrush(icon.Bitmap) { Stretch = Stretch.Uniform };
                 var shape = new Rectangle
                 {
-                    Width = 18,
-                    Height = 18,
-                    Fill = IconBrush,
+                    Width = 20,
+                    Height = 20,
                     OpacityMask = mask,
                     Stretch = Stretch.Uniform
                 };
+                shape.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
                 artwork = shape;
-                tint = brush => shape.Fill = brush;
+                tint = key => shape.SetResourceReference(Shape.FillProperty, key);
             }
 
             var button = new Button
             {
                 Content = artwork,
-                Width = 30,
-                Height = 30,
-                Margin = new Thickness(0, 2, 0, 2),
-                Padding = new Thickness(0),
-                Background = System.Windows.Media.Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Focusable = false,
+                Style = (Style)FindResource("DockButton"),
                 IsEnabled = entry.IsEnabled,
                 ToolTip = entry.IsEnabled ? entry.Title : $"{entry.Title} · {entry.UnavailableReason}"
             };
+            // 原生 ToolTip 与两套主题都对不上；标签由 rail 自己的浮层负责。
+            ToolTipService.SetIsEnabled(button, false);
+            AutomationProperties.SetName(button,
+                entry.IsEnabled ? entry.Title : $"{entry.Title}（不可用）{entry.UnavailableReason}");
 
             if (!entry.IsEnabled)
             {
-                button.Opacity = 0.32;
+                button.Opacity = 0.38;
+                button.Cursor = Cursors.Arrow;
             }
             else
             {
-                button.Cursor = Cursors.Hand;
-                button.MouseEnter += (_, _) =>
-                {
-                    button.Background = HoverSurface;
-                    tint(AccentBrush);
-                };
-                button.MouseLeave += (_, _) =>
-                {
-                    button.Background = System.Windows.Media.Brushes.Transparent;
-                    tint(IconBrush);
-                };
                 var action = entry.Action;
                 button.Click += (_, _) => _onActivate(action);
             }
 
-            _items.Add((entry, button, artwork));
+            // 所有条目（含禁用）都给出标签：禁用项的价值就在于说清为什么不可用。
+            button.MouseEnter += (_, _) => OnItemEntered(entry, button, tint);
+            button.MouseLeave += (_, _) => OnItemLeft(button, tint);
+
+            _items.Add((entry, button, artwork, tint));
 
             // Settings belongs at the foot of the rail, everything else stacks from the top.
             var host = entry.Action == DockAction.Settings ? BottomHost : DockHost;
@@ -179,22 +166,68 @@ public partial class DesktopDockWindow : Window
         }
     }
 
+    private void OnItemEntered(DockEntry entry, Button button, Action<string> tint)
+    {
+        if (!_expanded) return;
+
+        if (entry.IsEnabled)
+        {
+            button.SetResourceReference(Control.BackgroundProperty, "AccentSoftBrush");
+            tint("AccentBrush");
+        }
+
+        LabelTitle.Text = entry.Title;
+        LabelHint.Text = entry.IsEnabled ? string.Empty : entry.UnavailableReason ?? string.Empty;
+        LabelHint.Visibility = entry.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
+        LabelPop.PlacementTarget = button;
+        LabelPop.IsOpen = true;
+    }
+
+    private void OnItemLeft(Button button, Action<string> tint)
+    {
+        if (button.IsEnabled)
+        {
+            button.ClearValue(Control.BackgroundProperty);
+            tint("TextSecondaryBrush");
+        }
+
+        HideLabel();
+    }
+
+    private void HideLabel() => LabelPop.IsOpen = false;
+
     public void Expand()
     {
         _collapseTimer.Stop();
         if (_expanded) return;
         _expanded = true;
-        DockHost.Visibility = Visibility.Visible;
-        BottomHost.Visibility = Visibility.Visible;
+
+        Peek.Visibility = Visibility.Collapsed;
+        Panel.Visibility = Visibility.Visible;
         ApplyGeometry();
+
+        // 面板从屏幕右缘滑出 8px 并淡入；收起是即时的，展开才需要这一下「出现」。
+        Panel.Opacity = 0;
+        Panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(130))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+        PanelSlide.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(170))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
     }
 
     public void Collapse()
     {
         if (!_expanded && Width.Equals(CollapsedWidth)) return;
         _expanded = false;
-        DockHost.Visibility = Visibility.Collapsed;
-        BottomHost.Visibility = Visibility.Collapsed;
+        HideLabel();
+        Panel.BeginAnimation(OpacityProperty, null);
+        PanelSlide.BeginAnimation(TranslateTransform.XProperty, null);
+        Panel.Visibility = Visibility.Collapsed;
+        Peek.Visibility = Visibility.Visible;
         ApplyGeometry();
     }
 
@@ -202,10 +235,13 @@ public partial class DesktopDockWindow : Window
     {
         var area = SystemParameters.WorkArea;
         Width = _expanded ? ExpandedWidth : CollapsedWidth;
-        Height = area.Height;
+        Height = _expanded ? ExpandedHeight : CollapsedHeight;
         Left = area.Right - Width;
-        Top = area.Top;
+        // A compact tab at the middle of the edge, not a full-height bar: the old rail was 90%
+        // empty surface, which is what made it read as a black stripe instead of a tool.
+        Top = area.Top + (area.Height - Height) / 2;
     }
 
-    internal IReadOnlyList<(DockEntry Entry, Button Button, FrameworkElement Icon)> Items => _items;
+    internal IReadOnlyList<(DockEntry Entry, Button Button, FrameworkElement Icon)> Items =>
+        _items.Select(i => (i.Entry, i.Button, i.Icon)).ToList();
 }
