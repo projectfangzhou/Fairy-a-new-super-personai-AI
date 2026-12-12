@@ -12,6 +12,11 @@
 | [mcp-backend.md](mcp-backend.md) | 动 MCP 后端的启动、工具发布与审批 |
 | [rendering-surface.md](rendering-surface.md) | 动 Vulkan/OpenGL 渲染面、DirectComposition 与透明合成 |
 | [fairy-code-max.md](fairy-code-max.md) | 动 Fairy Code 的界面与交互约定；附图见 [fairy-code-ui-preview.png](fairy-code-ui-preview.png) |
+| [account-sync.md](account-sync.md) | 动账号、邮箱验证门禁、端到端加密保险库、跨设备同步与会话控制 |
+| [sandbox-e.md](sandbox-e.md) | 动 Sandbox E 的宿主门、虚拟机生命周期、共享目录与网络边界 |
+| [wallpaper.md](wallpaper.md) | 动动态壁纸的档位、暂停规则、导入判定与播放窗口 |
+| [review-admission.md](review-admission.md) | 动审核模型准入测试、自动放行开关与复测周期 |
+| [linux-client.md](linux-client.md) | 动 Linux 客户端（Avalonia 外壳、平台判定、本地控制台、更新） |
 
 约定：
 

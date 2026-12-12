@@ -1,4 +1,4 @@
-// 仙灵产品站 · 英文字案。
+﻿// 仙灵产品站 · 英文字案。
 // 中文文案直接写在 index.html 里（无脚本时也是完整中文页）；这里只放英文。
 // 键集合必须与 index.html 中所有 data-i18n / data-i18n-aria 完全一致，check.mjs 会核对。
 
@@ -83,17 +83,17 @@ export const I18N = {
     'cap14.h': 'Theme packages',
     'cap14.p': 'Manifest validation, archive path and size limits, SVG whitelist sanitising, contrast and hit-target checks all exist as code; cross-platform and cross-version acceptance is unfinished.',
     'cap15.h': 'Animated wallpaper',
-    'cap15.p': 'Our own player, muted and non-interactive, four quality steps and pause on battery — all still in design. There is no code for it in the repository.',
+    'cap15.p': 'Our own player now plays a local video you import: muted, non-interactive, four quality tiers, paused on full screen, lock and battery, and downgraded with an explanation when the machine cannot keep up. Not yet signed off on a real screen.',
     'cap16.h': 'Account and cross-device sync',
-    'cap16.p': 'A unified email identity, sign-in and email verification are not live. An account is optional; being signed out does not affect local features.',
+    'cap16.p': 'The client signs up, signs in, refreshes and signs out against a unified email identity, and an unverified address cannot sync. No public account service is launched yet, so the app reports it as unavailable. An account is optional; being signed out does not affect local features.',
     'cap17.h': 'End-to-end encrypted sync',
-    'cap17.p': 'The target is encrypting on the client before writing to storage you choose, with neither FairyAI nor the auth service holding a key. This capability does not exist today.',
+    'cap17.p': 'Encrypted sync works against a local folder and WebDAV: records are sealed on your device first, conflicts keep both sides, and going offline never rolls anything back. Not yet run against a real cloud drive, and there is no public account service.',
     'cap18.h': 'Fairy Code Sandbox E',
-    'cap18.p': 'The VM management surface and the isolation boundary are still in design. The repository only contains a host-condition probe, with no VM management implementation. See the section below.',
+    'cap18.p': 'Virtual machines are created, started, stopped, snapshotted, restored, reset and deleted through the VirtualBox command line, on an isolated network by default, and a host that cannot run them is told why. Not yet verified end to end on a machine with VirtualBox installed, and there is no management screen. See the section below.',
     'cap19.h': 'Android automation without a PC',
     'cap19.p': 'The accessibility and Shizuku chain is empty right now: the switch is pinned off and taps and typing always fail. We do not claim the phone can drive other apps.',
     'cap20.h': 'Linux desktop',
-    'cap20.p': 'Not in this repository. Screen operations are disabled on Linux as “not verified on the target distributions”; re-enabling needs a real run on those distros first.',
+    'cap20.p': 'Now in this repository: a separate Avalonia shell sharing the same paper and ink system and the same pinned update key, with a local console. Targets Ubuntu 22.04/24.04 and Debian 12, but has not run on real hardware yet; screen operations stay disabled until it has.',
 
     'plat.tag': 'Platforms and versions',
     'plat.h2': 'Capability follows the platform, not the pitch.',
@@ -113,7 +113,7 @@ export const I18N = {
     'plat.n1.k': 'Versions',
     'plat.n1.t': 'Windows ships as a .NET 10 WPF app; Android requires 7.0 (API 24) or newer. Exact version numbers come from the release center’s server-side manifest — this page does not hard-code them.',
     'plat.n2.k': 'Scope',
-    'plat.n2.t': 'This repository holds the Windows and Android builds. Linux and HarmonyOS are not in it, so we do not claim support for them.',
+    'plat.n2.t': 'This repository holds the Windows, Android and Linux builds (Linux as a separate shell, not yet verified on real hardware). The HarmonyOS build is not here, so we do not claim support for it.',
     'plat.n3.k': 'What Android is for',
     'plat.n3.t': 'It is the companion to a paired PC: reading summaries, answering approvals, exchanging files, using the phone’s microphone and camera. It does not run a virtual machine, and it does not run a heavy model on the phone.',
 
@@ -138,8 +138,8 @@ export const I18N = {
     'fc.callout': 'One boundary stated up front: the executor permission bridge is not finished. Until it is, we will not pass off an “all restrictions off” mode as a safe executor — that would mean removing the approval gate and then claiming approval exists.',
 
     'sb.tag': 'Sandbox E',
-    'sb.h2': 'Sandbox E: the status is planned.',
-    'sb.status': 'To be explicit: the virtual-machine half of Sandbox E does not exist in code. The repository currently holds one host-condition probe (PC/Services/Sandbox: it checks for VBoxManage, firmware virtualisation and processor/memory/disk headroom, and says what to fix) and nothing that creates, starts or manages a VM. What follows is the platform scope and the boundaries we have settled on, not a feature you can use today.',
+    'sb.h2': 'Sandbox E: the status is experimental.',
+    'sb.status': 'To be explicit: VM management now exists in code (PC/Services/Sandbox: the host-condition check, plus creating, starting, stopping, snapshotting, restoring, resetting and deleting through the VirtualBox command line, with an isolated network and copy-based sharing by default), and each part is covered by offline tests. It has not been verified end to end on a machine with VirtualBox installed, it has no management screen yet, and the Linux host is not implemented, so it is presented as experimental rather than shipped.',
 
     'sb.scope.h': 'Platform scope',
     'sb.scope.a': 'Hosts are Windows and Linux desktops. Android can only connect to Sandbox E on an already paired PC; it never runs a virtual machine on the phone.',

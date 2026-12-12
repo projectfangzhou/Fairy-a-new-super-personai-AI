@@ -235,37 +235,37 @@
           </div>
           <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
-        <li class="row" data-entry data-status="planned">
+        <li class="row" data-entry data-status="experimental">
           <span class="idx mono">15</span>
           <div class="row-main">
             <h3 data-i18n="cap15.h">动态壁纸</h3>
-            <p data-i18n="cap15.p">自有播放器、静音不可交互、四档画质与省电暂停都还在设计。仓库里没有这部分代码。</p>
+            <p data-i18n="cap15.p">自有播放器已经能播你导入的本地视频：静音、不可点击、四档画质，全屏/锁屏/省电/电池自动暂停，机器带不动会自动降档并说明原因。还没在真机屏幕上验收。</p>
           </div>
-          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
-        <li class="row" data-entry data-status="planned">
+        <li class="row" data-entry data-status="experimental">
           <span class="idx mono">16</span>
           <div class="row-main">
             <h3 data-i18n="cap16.h">账号与跨设备同步</h3>
-            <p data-i18n="cap16.p">统一邮箱身份、登录、邮箱验证都还没上线。账号可选，未登录不影响本地功能。</p>
+            <p data-i18n="cap16.p">客户端已能完成统一邮箱身份的注册、登录、刷新与注销，邮箱未验证就不能同步。公共账号服务还没上线，界面上会报「未启用」；账号可选，未登录不影响本地功能。</p>
           </div>
-          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
-        <li class="row" data-entry data-status="planned">
+        <li class="row" data-entry data-status="experimental">
           <span class="idx mono">17</span>
           <div class="row-main">
             <h3 data-i18n="cap17.h">端到端加密云同步</h3>
-            <p data-i18n="cap17.p">目标是客户端先加密再写入你指定的存储，仙灵与认证服务都不持有解密密钥。现在没有这项能力。</p>
+            <p data-i18n="cap17.p">加密同步已能对本地目录与 WebDAV 工作：记录先在你的设备上加密，冲突保留双方，离线不丢东西。还没对真实网盘跑过，也没有公共账号服务。</p>
           </div>
-          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
-        <li class="row" data-entry data-status="planned">
+        <li class="row" data-entry data-status="experimental">
           <span class="idx mono">18</span>
           <div class="row-main">
             <h3 data-i18n="cap18.h">Fairy Code Sandbox E</h3>
-            <p data-i18n="cap18.p">虚拟机管理界面与隔离边界仍在设计；仓库里只有一个宿主条件探测器，没有任何虚拟机管理实现。详见下方专节。</p>
+            <p data-i18n="cap18.p">通过 VirtualBox 官方命令行实现了虚拟机的创建、启停、快照、恢复、重置、删除与默认隔离网络，宿主不够格会逐条说明。还没在装了 VirtualBox 的机器上端到端验收，也还没有管理界面。详见下方专节。</p>
           </div>
-          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
         <li class="row" data-entry data-status="planned">
           <span class="idx mono">19</span>
@@ -279,7 +279,7 @@
           <span class="idx mono">20</span>
           <div class="row-main">
             <h3 data-i18n="cap20.h">Linux 桌面端</h3>
-            <p data-i18n="cap20.p">不在本仓库里。屏幕操作在 Linux 上按“未在目标发行版验证”禁用，恢复需要先在真机上跑通。</p>
+            <p data-i18n="cap20.p">已在本仓库里：独立的 Avalonia 外壳，与桌面端同一套纸与墨、同一个更新签名公钥，带本地控制台。目标发行版 Ubuntu 22.04/24.04 与 Debian 12，但还没在真机上跑过；屏幕操作在这之前一律禁用。</p>
           </div>
           <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
         </li>
@@ -353,7 +353,7 @@
 
       <div class="notes">
         <p><b data-i18n="plat.n1.k">版本</b><span data-i18n="plat.n1.t">Windows 端为 .NET 10 WPF 应用；Android 端最低 Android 7.0（API 24）。具体版本号以发布中心的服务端清单为准，本页不写死版本号。</span></p>
-        <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows 与 Android 两端；Linux 与鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
+        <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows、Android 与 Linux 三端（Linux 为独立外壳，尚未在真机验证）；鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
         <p><b data-i18n="plat.n3.k">Android 的定位</b><span data-i18n="plat.n3.t">它是已配对电脑的伴侣端：读摘要、回答待审批、收发文件、用手机麦克风和摄像头。不在手机上跑虚拟机，也不在手机上跑重模型。</span></p>
       </div>
     </div>
@@ -403,10 +403,10 @@
     <div class="wrap">
       <p class="sectag mono">§ 05 <span data-i18n="sb.tag">Sandbox E</span></p>
       <div class="sec-head">
-        <h2 data-i18n="sb.h2">Sandbox E：状态是规划中。</h2>
-        <span class="stamp big" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+        <h2 data-i18n="sb.h2">Sandbox E：状态是实验中。</h2>
+        <span class="stamp big" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
       </div>
-      <p class="callout" data-i18n="sb.status">先说清楚：Sandbox E 的虚拟机部分一行代码都没有。仓库里目前只有一个宿主条件探测器（PC/Services/Sandbox：检查 VBoxManage、硬件虚拟化、处理器/内存/磁盘，并说明该修什么），它不能创建、启动或管理虚拟机。下面写的是已经定下来的平台范围和边界，不是今天就能用的功能。</p>
+      <p class="callout" data-i18n="sb.status">先说清楚：虚拟机管理已经写出来了（PC/Services/Sandbox：宿主条件检查，加上通过 VirtualBox 官方命令行创建、启停、快照、恢复、重置、删除，以及默认隔离网络与副本共享），每一项都有离线测试覆盖。但它还没在装了 VirtualBox 的机器上端到端验收，也还没有管理界面，Linux 宿主未实现——所以现在呈现为「实验中」，不是「已发布」。</p>
 
       <div class="two-col">
         <div>
