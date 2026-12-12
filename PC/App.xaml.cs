@@ -267,7 +267,24 @@ public partial class App : Application
                 sp.GetRequiredService<IScreenSessionControl>(),
                 sp.GetRequiredService<IMcpStatus>(),
                 appearance: new MyAiAssistant.Services.Appearance.AppearanceControl(),
-                webChat: sp.GetRequiredService<IWebChatControl>()));
+                webChat: sp.GetRequiredService<IWebChatControl>(),
+                account: sp.GetRequiredService<AccountControl>(),
+                wallpaper: sp.GetRequiredService<AccountControl>()));
+            // Accounts, the encrypted vault and the dynamic wallpaper. One control object owns all
+            // three because they answer the same question: what may this machine do with the user's
+            // own data right now. The account service is read from config.json, and with no project
+            // configured every screen answers "未启用" instead of failing at a request.
+            sc.AddSingleton(sp =>
+            {
+                var (authBaseUrl, publishableKey) = MyAiAssistant.Services.Account.AccountSettings.Read();
+                var transport = new MyAiAssistant.Services.Account.SupabaseAccountTransport(
+                    authBaseUrl ?? "", publishableKey ?? "");
+                var session = new MyAiAssistant.Services.Account.AccountSessionClient(
+                    transport, publishableKey ?? "", authBaseUrl);
+                var wallpaper = new MyAiAssistant.Services.Wallpaper.WallpaperControl();
+                return new AccountControl(session,
+                    new MyAiAssistant.Services.Account.AccountTokenStore(), wallpaper);
+            });
             sc.AddSingleton<ConnectivityManager>();
             sc.AddSingleton<FairyViewModel>();
             sc.AddSingleton<AmbientViewModel>();

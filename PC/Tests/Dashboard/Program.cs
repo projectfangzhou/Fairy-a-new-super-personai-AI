@@ -650,6 +650,70 @@ try
             "signing out reaches the control");
     }
 
+    // Account and wallpaper: off until wired, token-gated once wired, and never a leak.
+    {
+        var disabledApi = new DashboardApi(center, audit, token, store);
+        Assert(disabledApi.Get("/api/account", token).StatusCode == 503,
+            "without an account control the endpoint says unavailable");
+        Assert(disabledApi.Get("/api/wallpaper", token).StatusCode == 503,
+            "without a wallpaper control the endpoint says unavailable");
+        Assert((await disabledApi.PostAsync("/api/account/signin", token, "{}")).StatusCode == 503,
+            "signing in with no account control is refused, not silently accepted");
+
+        var account = new FakeAccountControl();
+        var wallpaper = new FakeWallpaperControl();
+        var graphApi = new DashboardApi(center, audit, token, store, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, account, wallpaper);
+
+        Assert(graphApi.Get("/api/account", null).StatusCode == 401, "account state needs the token");
+        Assert(graphApi.Get("/api/wallpaper", null).StatusCode == 401, "wallpaper state needs the token");
+
+        var accountState = graphApi.Get("/api/account", token);
+        Assert(accountState.StatusCode == 200, "account state is readable with the token");
+        Assert(!accountState.Body.Contains("password", StringComparison.OrdinalIgnoreCase),
+            "account state never carries a password");
+        Assert(!accountState.Body.Contains("refreshToken", StringComparison.OrdinalIgnoreCase),
+            "account state never carries a refresh token");
+        using (var document = JsonDocument.Parse(accountState.Body))
+        {
+            var root = document.RootElement;
+            Assert(root.GetProperty("signedIn").GetBoolean(), "the signed-in flag is reported");
+            Assert(root.GetProperty("maySync").GetBoolean(), "the sync permission is reported");
+            Assert(root.GetProperty("vaultLimits").GetArrayLength() > 0,
+                "the vault's limits travel with the state so the page can show them");
+        }
+
+        var signedIn = await graphApi.PostAsync("/api/account/signin", token,
+            "{\"email\":\"ada@example.com\",\"password\":\"correct horse\"}");
+        Assert(signedIn.StatusCode == 200 && account.LastSignIn == ("ada@example.com", "correct horse"),
+            "signing in reaches the control with the typed credentials");
+
+        var badJson = await graphApi.PostAsync("/api/account/signin", token, "{not json");
+        Assert(badJson.StatusCode == 400, "a malformed sign-in body is a 400, not a crash");
+
+        var signOutAll = await graphApi.PostAsync("/api/account/signout", token, "{\"everywhere\":true}");
+        Assert(signOutAll.StatusCode == 200 && account.LastSignOutEverywhere,
+            "signing out everywhere is passed through as such");
+        var signOutOne = await graphApi.PostAsync("/api/account/signout", token, "{\"everywhere\":false}");
+        Assert(signOutOne.StatusCode == 200 && !account.LastSignOutEverywhere,
+            "the default sign-out is the current session only");
+
+        var wallpaperState = graphApi.Get("/api/wallpaper", token);
+        Assert(wallpaperState.StatusCode == 200, "wallpaper state is readable with the token");
+        using (var document = JsonDocument.Parse(wallpaperState.Body))
+        {
+            Assert(document.RootElement.GetProperty("tiers").GetArrayLength() == 4,
+                "the four quality tiers are offered");
+        }
+
+        await graphApi.PostAsync("/api/wallpaper/enabled", token, "{\"enabled\":true}");
+        Assert(wallpaper.LastEnabled, "turning the wallpaper on reaches the control");
+        await graphApi.PostAsync("/api/wallpaper/quality", token, "{\"quality\":\"TwoK60\"}");
+        Assert(wallpaper.LastQuality == MyAiAssistant.Services.Wallpaper.WallpaperQuality.TwoK60,
+            "the chosen tier reaches the control");
+        await graphApi.PostAsync("/api/wallpaper/clear", token, "{}");
+        Assert(wallpaper.Cleared, "clearing the library reaches the control");
+    }
     // Task-summary sync: off until wired, token-gated once wired, and revoking is a real endpoint.
     {
         var disabledApi = new DashboardApi(center, audit, token, store);
@@ -1318,5 +1382,88 @@ internal sealed class FakeNotificationSettings : MyAiAssistant.Services.Notifica
     {
         Current = preferences;
         return (true, "已保存通知设置");
+    }
+}
+internal sealed class FakeAccountControl : MyAiAssistant.Services.Dashboard.IAccountControl
+{
+    public (string Email, string Password)? LastSignIn { get; private set; }
+
+    public bool LastSignOutEverywhere { get; private set; }
+
+    public MyAiAssistant.Services.Dashboard.AccountViewState ReadAccount() => new(
+        Configured: true,
+        SignedIn: true,
+        State: MyAiAssistant.Services.Account.AccountState.Verified,
+        Email: "ada@example.com",
+        StatusLine: "已登录，邮箱已验证。",
+        MaySync: true,
+        SyncBlockedReason: null,
+        SyncStatus: "已连接，还没同步过",
+        KnownItems: 2,
+        Conflicts: 0,
+        SyncMessage: null,
+        VaultLimits: new[] { "保险库密码和恢复密钥同时丢失时，云端密文不可恢复。" });
+
+    public Task<MyAiAssistant.Services.Dashboard.AccountActionResult> SignInAsync(string email, string password,
+        CancellationToken cancellationToken = default)
+    {
+        LastSignIn = (email, password);
+        return Task.FromResult(new MyAiAssistant.Services.Dashboard.AccountActionResult(true, "登录成功"));
+    }
+
+    public Task<MyAiAssistant.Services.Dashboard.AccountActionResult> SignUpAsync(string email, string password,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MyAiAssistant.Services.Dashboard.AccountActionResult(true, "注册成功"));
+
+    public Task<MyAiAssistant.Services.Dashboard.AccountActionResult> SignOutAsync(bool everywhere,
+        CancellationToken cancellationToken = default)
+    {
+        LastSignOutEverywhere = everywhere;
+        return Task.FromResult(new MyAiAssistant.Services.Dashboard.AccountActionResult(true, "已退出"));
+    }
+
+    public Task<MyAiAssistant.Services.Dashboard.AccountActionResult> RefreshAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MyAiAssistant.Services.Dashboard.AccountActionResult(true, "登录已续期"));
+}
+
+internal sealed class FakeWallpaperControl : MyAiAssistant.Services.Dashboard.IWallpaperControlView
+{
+    public bool LastEnabled { get; private set; }
+
+    public MyAiAssistant.Services.Wallpaper.WallpaperQuality LastQuality { get; private set; } =
+        MyAiAssistant.Services.Wallpaper.WallpaperQuality.FullHd30;
+
+    public bool Cleared { get; private set; }
+
+    public MyAiAssistant.Services.Dashboard.WallpaperViewState ReadWallpaper() => new(
+        Enabled: true,
+        File: "wallpaper-abc.mp4",
+        Quality: "2K / 60 FPS",
+        EffectiveQuality: "2K / 60 FPS",
+        Playing: true,
+        Status: "2K / 60 FPS；正在播放",
+        Notes: Array.Empty<string>(),
+        Tiers: MyAiAssistant.Services.Wallpaper.WallpaperMedia.Tiers
+            .Select(tier => MyAiAssistant.Services.Wallpaper.WallpaperQualityText.Describe(tier)).ToArray());
+
+    public string SetEnabled(bool enabled)
+    {
+        LastEnabled = enabled;
+        return enabled ? "动态壁纸：已开启" : "动态壁纸：已关闭";
+    }
+
+    public string SetQuality(MyAiAssistant.Services.Wallpaper.WallpaperQuality quality)
+    {
+        LastQuality = quality;
+        return MyAiAssistant.Services.Wallpaper.WallpaperQualityText.Describe(quality);
+    }
+
+    public string Import(string path) => "已导入 " + path;
+
+    public string Clear()
+    {
+        Cleared = true;
+        return "已删除 1 个导入的视频";
     }
 }

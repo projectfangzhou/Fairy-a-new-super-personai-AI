@@ -57,6 +57,8 @@ public sealed class DashboardApi
     private readonly byte[] _token;
     private readonly IAppearanceControl? _appearance;
     private readonly IWebChatControl? _webChat;
+    private readonly IAccountControl? _account;
+    private readonly IWallpaperControlView? _wallpaper;
 
     public DashboardApi(AgentControlCenter center, OperationAudit audit, string controlToken,
         ISettingsStore? settings = null, MessagingAccountStore? accounts = null,
@@ -66,7 +68,8 @@ public sealed class DashboardApi
         INotificationSettings? notificationSettings = null, NotificationCenter? notificationCenter = null,
         IHomeAssistantControl? homeAssistant = null, SystemNotificationRelay? systemNotifications = null,
         ISummarySyncControl? summarySync = null, IScreenSessionControl? screenSession = null, IMcpStatus? mcp = null,
-        IAppearanceControl? appearance = null, IWebChatControl? webChat = null)
+        IAppearanceControl? appearance = null, IWebChatControl? webChat = null,
+        IAccountControl? account = null, IWallpaperControlView? wallpaper = null)
     {
         _center = center ?? throw new ArgumentNullException(nameof(center));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
@@ -89,6 +92,8 @@ public sealed class DashboardApi
         _mcp = mcp;
         _appearance = appearance;
         _webChat = webChat;
+        _account = account;
+        _wallpaper = wallpaper;
     }
 
     public DashboardResponse Get(string path, string? token)
@@ -121,6 +126,8 @@ public sealed class DashboardApi
             "/api/summary-sync" => SummarySyncState(),
             "/api/screen" => ScreenSessionState(),
             "/api/mcp" => McpState(),
+            "/api/account" => AccountStateResponse(),
+            "/api/wallpaper" => WallpaperStateResponse(),
             _ => NotFound()
         };
     }
@@ -133,6 +140,9 @@ public sealed class DashboardApi
         if (path == "/api/settings") return UpdateSettings(body);
         if (path == "/api/appearance/theme") return ApplyTheme(body);
         if (path == "/api/accounts") return AddAccount(body);
+        if (path.StartsWith("/api/account/", StringComparison.Ordinal)) return await RunAccountActionAsync(path, body).ConfigureAwait(false);
+        if (path.StartsWith("/api/wallpaper/", StringComparison.Ordinal)) return WallpaperAction(path, body);
+
         if (path == "/api/webchat/start") return ApplyWebChat(start: true, body);
         if (path == "/api/webchat/stop") return ApplyWebChat(start: false, body);
         if (path == "/api/fairycode/start") return await StartFairyCodeAsync(body).ConfigureAwait(false);
@@ -359,6 +369,120 @@ public sealed class DashboardApi
                CryptographicOperations.FixedTimeEquals(provided, _token);
     }
 
+    // ------------------------------------------------------------------ account and wallpaper
+
+    /// <summary>
+    /// The account panel. It never returns a token, a vault key or a storage credential: the page
+    /// gets state and sentences, and the actions below take the input.
+    /// </summary>
+    private DashboardResponse AccountStateResponse()
+    {
+        if (_account is null) return Unavailable("账号功能未启用");
+
+        var view = _account.ReadAccount();
+        return DashboardResponse.Json(JsonSerializer.Serialize(new
+        {
+            configured = view.Configured,
+            signedIn = view.SignedIn,
+            state = view.State.ToString(),
+            email = view.Email,
+            statusLine = view.StatusLine,
+            maySync = view.MaySync,
+            syncBlockedReason = view.SyncBlockedReason,
+            syncStatus = view.SyncStatus,
+            knownItems = view.KnownItems,
+            conflicts = view.Conflicts,
+            syncMessage = view.SyncMessage,
+            vaultLimits = view.VaultLimits
+        }, JsonOptions));
+    }
+
+    private DashboardResponse WallpaperStateResponse()
+    {
+        if (_wallpaper is null) return Unavailable("动态壁纸未启用");
+
+        var view = _wallpaper.ReadWallpaper();
+        return DashboardResponse.Json(JsonSerializer.Serialize(new
+        {
+            enabled = view.Enabled,
+            file = view.File,
+            quality = view.Quality,
+            effectiveQuality = view.EffectiveQuality,
+            playing = view.Playing,
+            status = view.Status,
+            notes = view.Notes,
+            tiers = view.Tiers
+        }, JsonOptions));
+    }
+
+    private async Task<DashboardResponse> RunAccountActionAsync(string path, string? body)
+    {
+        if (_account is null) return Unavailable("账号功能未启用");
+        if (string.IsNullOrWhiteSpace(body)) return BadRequest("缺少请求体");
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+
+            string Text(string name) =>
+                root.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
+
+            bool Flag(string name) =>
+                root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+
+            AccountActionResult result = path switch
+            {
+                "/api/account/signin" => await _account.SignInAsync(Text("email"), Text("password"))
+                    .ConfigureAwait(false),
+                "/api/account/signup" => await _account.SignUpAsync(Text("email"), Text("password"))
+                    .ConfigureAwait(false),
+                "/api/account/signout" => await _account.SignOutAsync(Flag("everywhere")).ConfigureAwait(false),
+                "/api/account/refresh" => await _account.RefreshAsync().ConfigureAwait(false),
+                _ => new AccountActionResult(false, "未知的账号操作")
+            };
+
+            return DashboardResponse.Json(JsonSerializer.Serialize(
+                new { ok = result.Ok, message = result.Message }, JsonOptions),
+                result.Ok ? 200 : 409);
+        }
+        catch (JsonException)
+        {
+            return BadRequest("请求体不是合法 JSON");
+        }
+    }
+
+    private DashboardResponse WallpaperAction(string path, string? body)
+    {
+        if (_wallpaper is null) return Unavailable("动态壁纸未启用");
+        if (string.IsNullOrWhiteSpace(body)) return BadRequest("缺少请求体");
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+
+            var message = path switch
+            {
+                "/api/wallpaper/enabled" => _wallpaper.SetEnabled(
+                    root.TryGetProperty("enabled", out var e) && e.ValueKind == JsonValueKind.True),
+                "/api/wallpaper/quality" => _wallpaper.SetQuality(
+                    root.TryGetProperty("quality", out var q) && Enum.TryParse<MyAiAssistant.Services.Wallpaper.WallpaperQuality>(q.GetString(), out var parsed)
+                        ? parsed
+                        : MyAiAssistant.Services.Wallpaper.WallpaperQuality.FullHd30),
+                "/api/wallpaper/import" => _wallpaper.Import(
+                    root.TryGetProperty("path", out var p) ? p.GetString() ?? "" : ""),
+                "/api/wallpaper/clear" => _wallpaper.Clear(),
+                _ => "未知的动态壁纸操作"
+            };
+
+            return DashboardResponse.Json(JsonSerializer.Serialize(new { ok = true, message }, JsonOptions));
+        }
+        catch (JsonException)
+        {
+            return BadRequest("请求体不是合法 JSON");
+        }
+    }
     private static bool RequiresToken(string path) =>
         // Everything under /api/ needs the token; only the login page itself is public,
         // and it renders no data. Task titles and approval prompts are personal content.

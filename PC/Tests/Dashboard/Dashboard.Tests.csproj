@@ -10,6 +10,9 @@
     <Compile Include="../../Services/AgentControl/*.cs" LinkBase="AgentControl" />
     <Compile Include="../../Services/Dashboard/DashboardApi.cs" Link="Dashboard/DashboardApi.cs" />
     <Compile Include="../../Services/Dashboard/IAppearanceControl.cs" Link="Dashboard/IAppearanceControl.cs" />
+    <Compile Include="../../Services/Dashboard/IAccountControl.cs" Link="Dashboard/IAccountControl.cs" />
+    <Compile Include="../../Services/Account/AccountRules.cs" Link="Account/AccountRules.cs" />
+    <Compile Include="../../Services/Wallpaper/WallpaperPolicy.cs" Link="Wallpaper/WallpaperPolicy.cs" />
     <Compile Include="../../Services/Dashboard/IWebChatControl.cs" Link="Dashboard/IWebChatControl.cs" />
     <Compile Include="../../Services/Dashboard/WebChatPage.cs" Link="Dashboard/WebChatPage.cs" />
     <Compile Include="../../Services/Messaging/IChatResponder.cs" Link="Messaging/IChatResponder.cs" />

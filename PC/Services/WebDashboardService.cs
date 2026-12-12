@@ -32,7 +32,8 @@ public sealed class WebDashboardService
         IHomeAssistantControl? homeAssistant = null, SystemNotificationRelay? systemNotifications = null,
         ISummarySyncControl? summarySync = null, IScreenSessionControl? screenSession = null,
         IMcpStatus? mcp = null, int port = 8080, Dashboard.IAppearanceControl? appearance = null,
-        Dashboard.IWebChatControl? webChat = null)
+        Dashboard.IWebChatControl? webChat = null, Dashboard.IAccountControl? account = null,
+        Dashboard.IWallpaperControlView? wallpaper = null)
     {
         ArgumentNullException.ThrowIfNull(center);
         ArgumentNullException.ThrowIfNull(audit);
@@ -40,7 +41,7 @@ public sealed class WebDashboardService
         // Generated per session and never written to disk, so a local process cannot read
         // it to approve an action on the user's behalf.
         ControlToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        _api = new Dashboard.DashboardApi(center, audit, ControlToken, settings, accounts, accountService, fairyCode, localSend, localSendPeers, pairing, transfer, notificationSettings, notificationCenter, homeAssistant, systemNotifications, summarySync, screenSession, mcp, appearance, webChat);
+        _api = new Dashboard.DashboardApi(center, audit, ControlToken, settings, accounts, accountService, fairyCode, localSend, localSendPeers, pairing, transfer, notificationSettings, notificationCenter, homeAssistant, systemNotifications, summarySync, screenSession, mcp, appearance, webChat, account, wallpaper);
         _port = port;
         _server = new LocalHttpServer(HandleAsync);
     }
@@ -527,6 +528,39 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
     </div>
     <p class="sub mono" id="mcpDetail"></p>
     <p class="sub mono" id="mcpTools"></p>
+  </section>
+
+<section class="glass">
+    <h2>账号与同步</h2>
+    <p class="sub">账号是可选的：不登录也能用本地功能。登录并验证邮箱之后，才能开启同步。同步内容在你的设备上加密，密钥只在你的保险库密码/恢复密钥里——仙灵与账号服务都解不开。保险库密码和恢复密钥都丢了，云端密文不可恢复；重置登录密码也救不回来。</p>
+    <div class="row">
+      <span id="accountState" class="mono">读取中…</span>
+      <button id="accountSignOutBtn">退出当前会话</button>
+      <button id="accountSignOutAllBtn">全局退出</button>
+      <button id="accountRefreshBtn">刷新登录</button>
+    </div>
+    <p class="sub mono" id="accountSync"></p>
+    <p class="sub" id="accountVault"></p>
+    <div class="row">
+      <input id="accountEmail" placeholder="邮箱" style="max-width:220px">
+      <input id="accountPassword" type="password" placeholder="密码" style="max-width:180px">
+      <button id="accountSignInBtn" class="primary">登录</button>
+      <button id="accountSignUpBtn">注册</button>
+    </div>
+    <p class="sub mono" id="accountResult"></p>
+  </section>
+
+  <section class="glass">
+    <h2>动态壁纸</h2>
+    <p class="sub">播的是你自己导入的本地视频，用系统自带解码器，不调用 Wallpaper Engine，不装解码器、不后台转码。壁纸静音、不可点击，全屏程序、锁屏、省电和电池状态下自动暂停。四档画质里你选的是上限：机器带不动会自动降档并说明原因。</p>
+    <div class="row">
+      <span id="wallpaperState" class="mono">读取中…</span>
+      <select id="wallpaperQuality"></select>
+      <button id="wallpaperOnBtn">开启</button>
+      <button id="wallpaperOffBtn">关闭</button>
+      <button id="wallpaperClearBtn">删除导入的视频</button>
+    </div>
+    <p class="sub mono" id="wallpaperDetail"></p>
   </section>
 
   <section class="glass">
@@ -1721,6 +1755,53 @@ async function mcpAction(path){
   loadMcp();
 }
 
+async function loadAccount(){
+  const { status, body } = await api('/api/account');
+  const state = $('accountState');
+  if (status !== 200) { state.textContent = body.message || '账号功能不可用'; return; }
+
+  state.textContent = (body.signedIn ? body.email + ' · ' : '') + body.statusLine;
+  $('accountSync').textContent = [
+    '同步：' + body.syncStatus,
+    body.maySync ? '' : '（' + (body.syncBlockedReason || '未开启') + '）',
+    body.knownItems ? body.knownItems + ' 个条目' : '',
+    body.conflicts ? body.conflicts + ' 个冲突待处理' : ''
+  ].filter(Boolean).join(' · ');
+  $('accountVault').textContent = (body.vaultLimits || []).join(' ');
+}
+
+async function accountAction(path, payload){
+  const { status, body } = await post(path, payload || {});
+  showResult($('accountState'), status, body);
+  loadAccount();
+}
+
+async function loadWallpaper(){
+  const { status, body } = await api('/api/wallpaper');
+  const state = $('wallpaperState');
+  if (status !== 200) { state.textContent = body.message || '动态壁纸不可用'; return; }
+
+  state.textContent = body.enabled
+    ? (body.file || '没有文件') + ' · ' + body.effectiveQuality + (body.playing ? ' · 正在播放' : ' · 已暂停')
+    : '已关闭';
+  $('wallpaperDetail').textContent = [body.status, (body.notes || []).join('；')].filter(Boolean).join(' · ');
+  const select = $('wallpaperQuality');
+  if (select.options.length === 0) {
+    (body.tiers || []).forEach(name => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+    select.value = body.quality;
+  }
+}
+
+async function wallpaperAction(path, payload){
+  const { status, body } = await post(path, payload || {});
+  showResult($('wallpaperDetail'), status, body);
+  loadWallpaper();
+}
 function refresh(){
   loadTasks(); loadPending(); loadResources(); loadEvents(); loadAudit(); loadAccounts(); loadFairyCode(); loadWebChat(); loadLocalSend(); loadPairing(); loadTransfer(); loadNotifications(); loadHomeAssistant(); loadSummarySync(); loadScreenSession(); loadMcp();
 }
@@ -1758,6 +1839,23 @@ $('scPauseBtn').addEventListener('click', () => screenAction('/api/screen/pause'
 $('scResumeBtn').addEventListener('click', () => screenAction('/api/screen/resume'));
 $('scStopBtn').addEventListener('click', () => screenAction('/api/screen/stop'));
 $('mcpStartBtn').addEventListener('click', () => mcpAction('/api/mcp/start'));
+  $('accountSignInBtn').addEventListener('click', () => accountAction('/api/account/signin', {
+    email: $('accountEmail').value.trim(), password: $('accountPassword').value
+  }));
+  $('accountSignUpBtn').addEventListener('click', () => accountAction('/api/account/signup', {
+    email: $('accountEmail').value.trim(), password: $('accountPassword').value
+  }));
+  $('accountSignOutBtn').addEventListener('click', () => accountAction('/api/account/signout', { everywhere: false }));
+  $('accountSignOutAllBtn').addEventListener('click', () => accountAction('/api/account/signout', { everywhere: true }));
+  $('accountRefreshBtn').addEventListener('click', () => accountAction('/api/account/refresh'));
+  $('wallpaperOnBtn').addEventListener('click', () => wallpaperAction('/api/wallpaper/enabled', { enabled: true }));
+  $('wallpaperOffBtn').addEventListener('click', () => wallpaperAction('/api/wallpaper/enabled', { enabled: false }));
+  $('wallpaperClearBtn').addEventListener('click', () => {
+    if (confirm('删除已导入的壁纸视频？这个动作不能撤销。')) wallpaperAction('/api/wallpaper/clear');
+  });
+  $('wallpaperQuality').addEventListener('change', () => wallpaperAction('/api/wallpaper/quality', {
+    quality: $('wallpaperQuality').value
+  }));
 $('mcpStopBtn').addEventListener('click', () => mcpAction('/api/mcp/stop'));
 
 document.addEventListener('click', ev => {
