@@ -29,14 +29,6 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="中继服务器 URL" FontSize="13" TextColor="{DynamicResource Theme.TextSecondary}"/>
-                        <Border Style="{StaticResource InputFrame}">
-                            <Entry x:Name="RelayUrlEntry"
-                                   Placeholder="http://your-relay-server.com/sync"
-                                   VerticalOptions="Center"/>
-                        </Border>
-                    </VerticalStackLayout>
 
                     <Button x:Name="StartLocalSendBtn"
                             Text="启动本地同步服务"

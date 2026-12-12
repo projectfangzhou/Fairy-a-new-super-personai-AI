@@ -17,7 +17,6 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
     private readonly IContinuousSpeechService _speech;
     private readonly ILlmService _llm;
     private readonly IChatHistoryService _history;
-    private readonly IOpenClawManager _claw;
     private readonly ITavilySearchService _search;
     private readonly IOpenClawAgentService _agent;
     private readonly IAppMappingService _mapping;
@@ -46,7 +45,6 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
         IContinuousSpeechService speech,
         ILlmService llm,
         IChatHistoryService history,
-        IOpenClawManager claw,
         ITavilySearchService search,
         IOpenClawAgentService agent,
         IAppMappingService mapping,
@@ -57,7 +55,6 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
         _speech = speech;
         _llm = llm;
         _history = history;
-        _claw = claw;
         _search = search;
         _agent = agent;
         _mapping = mapping;
@@ -80,7 +77,6 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
 
         await _history.InitializeAsync();
         await _mapping.InitializeAsync();
-        try { _claw.Start(); } catch { /* OpenClaw is optional */ }
     }
 
     public void Activate()
@@ -542,6 +538,5 @@ public partial class AmbientViewModel : ObservableObject, IDisposable
         _speech.SpeechEnded -= OnSpeechEnded;
         _speech.AudioLevel -= OnAudioLevel;
         _speech.Dispose();
-        _claw.Dispose();
     }
 }

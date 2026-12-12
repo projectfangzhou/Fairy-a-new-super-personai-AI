@@ -8,9 +8,11 @@ using System.Text.Json;
 namespace MyAiAssistant.Services;
 
 /// <summary>
-/// Device-as-server: every connected device (PC, phone, tablet) acts as a server
-/// for bot connectivity and data sync. Handles PC-Mobile relay via Cloudflare Workers
-/// when devices are not on the same LAN, and Mobile-Mobile direct sync.
+/// Device-as-server: every connected device (PC, phone, tablet) acts as a server for bot
+/// connectivity and data sync. It listens on loopback only; device-to-device traffic between people
+/// who are not on the same LAN goes through the paired-device path (see Services/Pairing), not
+/// through a hosted relay. There is deliberately no upload to a third-party service here — files
+/// leave this machine only when the user sends them from the send/receive surfaces.
 /// </summary>
 public class DeviceServerService
 {
@@ -59,38 +61,6 @@ public class DeviceServerService
             Log($"Device server start error: {ex.Message}");
             return false;
         }
-    }
-
-    /// <summary>Sync data to a remote device via Cloudflare Worker relay.</summary>
-    public async Task<bool> SyncToRemoteAsync(string relayUrl, string deviceId, object data)
-    {
-        try
-        {
-            var payload = JsonSerializer.Serialize(new
-            {
-                source_device = Environment.MachineName,
-                target_device = deviceId,
-                data = data,
-                timestamp = DateTime.UtcNow
-            });
-
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            var resp = await http.PostAsync(relayUrl,
-                new StringContent(payload, Encoding.UTF8, "application/json"));
-            Log($"Relay sync to {deviceId}: {resp.StatusCode}");
-            return resp.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
-        {
-            Log($"Relay sync error: {ex.Message}");
-            return false;
-        }
-    }
-
-    /// <summary>Mobile-to-Mobile sync: send data to another phone via relay.</summary>
-    public async Task<bool> SyncMobileToMobileAsync(string relayUrl, string fromDevice, string toDevice, object data)
-    {
-        return await SyncToRemoteAsync(relayUrl, toDevice, data);
     }
 
     /// <summary>Get local IP address for LAN discovery.</summary>

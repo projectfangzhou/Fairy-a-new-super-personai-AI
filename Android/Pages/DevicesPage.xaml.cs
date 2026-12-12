@@ -85,7 +85,6 @@ public partial class DevicesPage : ContentPage
         {
             var sync = ConfigManager.Load().Sync;
             DeviceNameEntry.Text = string.IsNullOrWhiteSpace(sync.DeviceName) ? "FairyAI-Android" : sync.DeviceName;
-            RelayUrlEntry.Text = sync.SignalRUrl ?? "";
         }
         catch
         {
@@ -263,7 +262,6 @@ public partial class DevicesPage : ContentPage
         config.Sync.DeviceName = string.IsNullOrWhiteSpace(DeviceNameEntry.Text)
             ? "FairyAI-Android"
             : DeviceNameEntry.Text!.Trim();
-        config.Sync.SignalRUrl = RelayUrlEntry.Text?.Trim() ?? "";
         ConfigManager.Save(config);
 
         LocalSendStatus.Text = "连接设置已保存";

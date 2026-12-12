@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -162,7 +162,6 @@ public class SyncConfig
     public string DeviceName { get; set; } = "FairyAI-Android";
     public bool EnableBluetooth { get; set; } = true;
     public bool EnableLan { get; set; } = true;
-    public string SignalRUrl { get; set; } = "";
     public int LanPort { get; set; } = 9876;
     public string PairingCode { get; set; } = "";
 

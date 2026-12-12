@@ -100,7 +100,6 @@ public partial class App : Application
             sc.AddSingleton<IContinuousSpeechService, HybridSpeechService>();
             sc.AddSingleton<ILlmService, LlmService>();
             sc.AddSingleton<IChatHistoryService, ChatHistoryService>();
-            sc.AddSingleton<IOpenClawManager, OpenClawManager>();
             sc.AddSingleton<ITavilySearchService, TavilySearchService>();
             sc.AddSingleton<IOpenClawAgentService, OpenClawAgentService>();
             sc.AddSingleton<IAppMappingService, AppMappingService>();
@@ -271,6 +270,7 @@ public partial class App : Application
                 webChat: sp.GetRequiredService<IWebChatControl>()));
             sc.AddSingleton<ConnectivityManager>();
             sc.AddSingleton<FairyViewModel>();
+            sc.AddSingleton<AmbientViewModel>();
 
             // Function Calling tools & services
             var toolRegistry = new ToolRegistry();

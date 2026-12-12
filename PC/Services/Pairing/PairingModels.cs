@@ -1,4 +1,4 @@
-namespace MyAiAssistant.Services.Pairing;
+﻿namespace MyAiAssistant.Services.Pairing;
 
 /// <summary>
 /// What a paired device may ask this machine to do.
@@ -13,7 +13,6 @@ public enum PairingCapability
     ReadStatus = 0,
     Chat,
     FileTransfer,
-    ConfigSync,
     CommandRelay,
     ScreenControl,
     ShellExec
@@ -26,7 +25,6 @@ public static class PairingCapabilityText
         PairingCapability.ReadStatus => "查看状态",
         PairingCapability.Chat => "代为提问",
         PairingCapability.FileTransfer => "文件互传",
-        PairingCapability.ConfigSync => "配置同步",
         PairingCapability.CommandRelay => "命令中转",
         PairingCapability.ScreenControl => "屏幕操作",
         PairingCapability.ShellExec => "受控命令",

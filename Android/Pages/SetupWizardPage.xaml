@@ -432,11 +432,6 @@
                                    VerticalOptions="Center"/>
                         </Border>
 
-                        <Border Style="{StaticResource InputFrame}">
-                            <Entry x:Name="RelayUrlEntry"
-                                   Placeholder="Relay 服务器地址 (可选)"
-                                   VerticalOptions="Center"/>
-                        </Border>
 
                         <Label Text="留空表示不启用设备同步功能"
                                FontSize="13"

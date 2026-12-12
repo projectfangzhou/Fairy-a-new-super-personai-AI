@@ -3,24 +3,23 @@ using System.IO;
 namespace MyAiAssistant.Services;
 
 /// <summary>
-/// Orchestrates all connectivity services (Bluetooth/LAN, SignalR, NAT traversal).
-/// Provides a unified interface for device sync and file transfer.
+/// Orchestrates the connectivity services: Bluetooth/LAN sync and NAT traversal. There is no
+/// third-party relay hop — a message leaves this machine only over the user's own network, or over
+/// an encrypted transfer the user started from the pairing surface.
 /// </summary>
 public class ConnectivityManager : IDisposable
 {
     private readonly BluetoothSyncService _bluetooth;
     private readonly LanSyncService _lan;
-    private readonly SignalRSyncService _signalR;
     private readonly NatTraversalService _natTraversal;
     private readonly SyncConfig _config;
     private readonly string _logPath;
 
     public BluetoothSyncService Bluetooth => _bluetooth;
     public LanSyncService Lan => _lan;
-    public SignalRSyncService SignalR => _signalR;
     public NatTraversalService NatTraversal => _natTraversal;
 
-    public bool IsAnyRunning => _bluetooth.IsRunning || _lan.IsRunning || _signalR.IsRunning;
+    public bool IsAnyRunning => _bluetooth.IsRunning || _lan.IsRunning;
 
     /// <summary>Task summaries a paired phone may read. Forwarded to the LAN service.</summary>
     public Func<IReadOnlyList<TaskSummary>>? SummarySource
@@ -53,13 +52,11 @@ public class ConnectivityManager : IDisposable
 
         _bluetooth = new BluetoothSyncService();
         _lan = new LanSyncService();
-        _signalR = new SignalRSyncService();
         _natTraversal = new NatTraversalService();
 
         // Wire up events
         _bluetooth.MessageReceived += (_, e) => MessageReceived?.Invoke(this, e);
         _lan.MessageReceived += (_, e) => MessageReceived?.Invoke(this, e);
-        _signalR.MessageReceived += (_, e) => MessageReceived?.Invoke(this, e);
         _lan.FileReceived += (_, e) => FileReceived?.Invoke(this, e);
     }
 
@@ -90,19 +87,12 @@ public class ConnectivityManager : IDisposable
                 await _natTraversal.StartAsync(_config.FileServerPort);
             }
         }
-
-        if (_config.EnableSignalR && !string.IsNullOrWhiteSpace(_config.SignalRUrl))
-        {
-            await _signalR.StartAsync();
-            Log("SignalR sync started");
-        }
     }
 
     public async Task StopAllAsync()
     {
         await _bluetooth.StopAsync();
         await _lan.StopAsync();
-        await _signalR.StopAsync();
         _natTraversal.Stop();
         Log("All sync services stopped");
     }
@@ -113,8 +103,6 @@ public class ConnectivityManager : IDisposable
             await _bluetooth.SendCommandAsync(command, payload);
         if (_lan.IsRunning)
             await _lan.SendCommandAsync(command, payload);
-        if (_signalR.IsRunning)
-            await _signalR.SendCommandAsync(command, payload);
     }
 
     public async Task<string> SendFileAsync(string filePath)
@@ -133,7 +121,6 @@ public class ConnectivityManager : IDisposable
         StopAllAsync().Wait();
         _bluetooth.Dispose();
         _lan.Dispose();
-        _signalR.Dispose();
         _natTraversal.Dispose();
     }
 

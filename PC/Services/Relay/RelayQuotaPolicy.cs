@@ -3,28 +3,32 @@ namespace MyAiAssistant.Services.Relay;
 /// <summary>Why a limit applies, so the UI can say where the number came from.</summary>
 public enum QuotaSource
 {
-    /// <summary>Public free-tier figures; used until the account's real limits are known.</summary>
-    FreeTierDefault = 0,
+    /// <summary>Built-in defaults. Nothing was measured, so they are not presented as a measured limit.</summary>
+    BuiltInDefault = 0,
 
-    /// <summary>The user entered their own limits after checking the account.</summary>
+    /// <summary>The user entered their own limits after checking their link or their disk.</summary>
     UserConfigured
 }
 
-/// <summary>Limits applied to one relayed share.</summary>
+/// <summary>
+/// Size limits for one send/receive (LocalSend over the LAN, or a paired-device transfer).
+///
+/// This type does not describe a hosted relay. The project has no large-file relay: files move
+/// between the user's own devices over the local network or over an encrypted direct transfer, so
+/// the only limits that exist are the ones this machine enforces on itself before a byte is sent.
+/// </summary>
 public sealed record RelayQuota(long SingleFileLimitBytes, long ShareTotalLimitBytes, QuotaSource Source)
 {
     /// <summary>
-    /// R2's free tier is 10 GB-month of storage, which is a storage budget, not a per-share
-    /// budget. These two numbers are deliberately smaller than that: a share must never be able
-    /// to consume the whole free allowance in one go, and 24-hour retention doubles nothing but
-    /// still costs storage while it lives.
+    /// Defaults chosen so a single send cannot fill a typical disk share and so a phone's storage
+    /// is never drained by one tap. They are ours, not a provider's tier: the description says so.
     /// </summary>
     public static RelayQuota FreeTier { get; } =
-        new(2L * 1024 * 1024 * 1024, 5L * 1024 * 1024 * 1024, QuotaSource.FreeTierDefault);
+        new(2L * 1024 * 1024 * 1024, 5L * 1024 * 1024 * 1024, QuotaSource.BuiltInDefault);
 
-    public string Describe() => Source == QuotaSource.FreeTierDefault
-        ? "按 Cloudflare 免费额度估算的硬上限"
-        : "按你填写的账户额度";
+    public string Describe() => Source == QuotaSource.BuiltInDefault
+        ? "仙灵内置上限（本地直传，未经服务器中转）"
+        : "按你填写的上限";
 }
 
 public sealed record RelayQuotaDecision(bool Allowed, string Reason, RelayQuota Quota)
@@ -34,11 +38,11 @@ public sealed record RelayQuotaDecision(bool Allowed, string Reason, RelayQuota 
 }
 
 /// <summary>
-/// Decides whether a share may start under the configured relay limits.
+/// Decides whether a send may start under the configured limits.
 ///
-/// It answers before the upload begins, not halfway through: the project rule is that reaching
-/// a quota must be a clear refusal up front, never a transfer that dies at 80% with the user's
-/// data partly on someone else's storage.
+/// It answers before the transfer begins, not halfway through: reaching a limit must be a clear
+/// refusal up front, never a transfer that dies at 80% with half the files already on the other
+/// device.
 /// </summary>
 public sealed class RelayQuotaPolicy
 {
@@ -52,16 +56,15 @@ public sealed class RelayQuotaPolicy
     public RelayQuota Quota => _quota;
 
     /// <summary>
-    /// Checks one planned share. <paramref name="usedBytes"/> is what the account already
-    /// holds for relayed files, so a user who has filled their allowance is told so before
-    /// uploading again.
+    /// Checks one planned send. <paramref name="usedBytes"/> is what this session already moved,
+    /// so a user who has filled the allowance is told so before sending again.
     /// </summary>
     public RelayQuotaDecision Evaluate(IReadOnlyList<long> fileSizes, long usedBytes = 0, long storageLimitBytes = 0)
     {
         ArgumentNullException.ThrowIfNull(fileSizes);
 
         if (fileSizes.Count == 0)
-            return RelayQuotaDecision.Refuse("没有要中转的文件", _quota);
+            return RelayQuotaDecision.Refuse("没有要发送的文件", _quota);
 
         if (fileSizes.Any(size => size < 0))
             return RelayQuotaDecision.Refuse("文件大小无效", _quota);
@@ -78,18 +81,18 @@ public sealed class RelayQuotaPolicy
         if (total > _quota.ShareTotalLimitBytes)
         {
             return RelayQuotaDecision.Refuse(
-                $"本次合计 {Human(total)} 超过单次分享上限 {Human(_quota.ShareTotalLimitBytes)}", _quota);
+                $"本次合计 {Human(total)} 超过单次上限 {Human(_quota.ShareTotalLimitBytes)}", _quota);
         }
 
         if (storageLimitBytes > 0 && usedBytes + total > storageLimitBytes)
         {
             return RelayQuotaDecision.Refuse(
-                $"账户已用 {Human(usedBytes)}，本次再传 {Human(total)} 会超过剩余的 " +
+                $"本次已传 {Human(usedBytes)}，再传 {Human(total)} 会超过剩余的 " +
                 $"{Human(Math.Max(0, storageLimitBytes - usedBytes))}", _quota);
         }
 
         return RelayQuotaDecision.Permit(
-            $"在额度内：单文件与合计都未超过 {Human(_quota.ShareTotalLimitBytes)}", _quota);
+            $"在上限内：单文件与合计都未超过 {Human(_quota.ShareTotalLimitBytes)}", _quota);
     }
 
     public static string Human(long bytes)

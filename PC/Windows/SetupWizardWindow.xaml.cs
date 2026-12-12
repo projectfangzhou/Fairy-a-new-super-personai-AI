@@ -8,7 +8,7 @@ public partial class SetupWizardWindow : Window
 {
     private readonly Services.Messaging.MessagingAccountStore _accountStore = new();
     private int _currentStep = 1;
-    private const int TotalSteps = 14;
+    private const int TotalSteps = 13;
 
 
     public SetupWizardWindow()
@@ -434,7 +434,6 @@ public partial class SetupWizardWindow : Window
         if (CustomPlatformPanel != null) CustomPlatformPanel.Visibility = _currentStep == 11 ? Visibility.Visible : Visibility.Collapsed;
         if (SkillsPanel != null) SkillsPanel.Visibility = _currentStep == 12 ? Visibility.Visible : Visibility.Collapsed;
         if (BotLoginPanel != null) BotLoginPanel.Visibility = _currentStep == 13 ? Visibility.Visible : Visibility.Collapsed;
-        if (RelayPanel != null) RelayPanel.Visibility = _currentStep == 14 ? Visibility.Visible : Visibility.Collapsed;
 
         if (BackBtn != null) BackBtn.Visibility = _currentStep > 1 ? Visibility.Visible : Visibility.Collapsed;
         if (NextBtn != null) NextBtn.Visibility = _currentStep < TotalSteps ? Visibility.Visible : Visibility.Collapsed;
@@ -456,7 +455,6 @@ public partial class SetupWizardWindow : Window
         11 => "自定义平台",
         12 => "AI技能",
         13 => "账号登录",
-        14 => "中转网站",
         _ => ""
     };
 
@@ -593,16 +591,6 @@ public partial class SetupWizardWindow : Window
             }
         }
 
-        // Relay config
-        config.Sync.Enabled = !string.IsNullOrWhiteSpace(RelayUrlBox.Text.Trim());
-        config.Sync.SignalRUrl = RelayUrlBox.Text.Trim();
-        if (!string.IsNullOrWhiteSpace(RelaySecretBox.Text.Trim()))
-        {
-            // Store relay secret encrypted
-            var relaySecretPath = System.IO.Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory, "relay_secret.dat");
-            System.IO.File.WriteAllText(relaySecretPath, Services.ApiKeyProtector.Protect(RelaySecretBox.Text.Trim()));
-        }
 
         // Set Live2D config
         config.Live2D = new Live2DConfig

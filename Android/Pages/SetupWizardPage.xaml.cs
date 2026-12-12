@@ -294,8 +294,6 @@ public partial class SetupWizardPage : ContentPage
 
         // Step 13: Device Sync
         config.Sync.DeviceName = DeviceNameEntry.Text?.Trim() ?? "FairyAI-Android";
-        config.Sync.SignalRUrl = RelayUrlEntry.Text?.Trim() ?? "";
-        config.Sync.Enabled = !string.IsNullOrWhiteSpace(config.Sync.SignalRUrl);
 
         // Records that the wizard ran. Leaving the API key blank is allowed on step 1, so the key
         // cannot be what decides whether setup is done — that made every later launch start the

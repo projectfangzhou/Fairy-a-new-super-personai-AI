@@ -221,8 +221,6 @@ public class SyncConfig
     public string PairingCode { get; set; } = "";
     public bool EnableBluetooth { get; set; } = true;
     public bool EnableLan { get; set; } = true;
-    public bool EnableSignalR { get; set; } = false;
-    public string SignalRUrl { get; set; } = "https://fairyai-sync.azurewebsites.net/hub";
     public int LanPort { get; set; } = 9876;
     public int FileServerPort { get; set; } = 9877;
 
@@ -246,9 +244,9 @@ public class SyncConfig
 }
 
 /// <summary>
-/// Limits for relayed shares. The defaults are the public free-tier figures, deliberately below
-/// R2's 10 GB-month storage allowance so one share cannot consume the whole month; only numbers
-/// the user verified against their own account should raise them.
+/// Size limits for one send (LAN direct transfer or a paired-device transfer). There is no hosted
+/// relay, so these are the defaults this machine enforces on itself; the user can raise them after
+/// checking their own link and disk.
 /// </summary>
 public class RelayQuotaConfig
 {

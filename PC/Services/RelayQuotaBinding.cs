@@ -3,7 +3,7 @@ using MyAiAssistant.Services.Relay;
 namespace MyAiAssistant.Services;
 
 /// <summary>
-/// Reads the relay limits from configuration. Kept apart from the pure policy so the policy can
+/// Reads the send/receive size limits from configuration. Kept apart from the pure policy so the policy can
 /// be tested without a config file.
 /// </summary>
 public static class RelayQuotaBinding
@@ -17,7 +17,7 @@ public static class RelayQuotaBinding
         var single = config.SingleFileLimitBytes > 0 ? config.SingleFileLimitBytes : RelayQuota.FreeTier.SingleFileLimitBytes;
         var total = config.ShareTotalLimitBytes > 0 ? config.ShareTotalLimitBytes : RelayQuota.FreeTier.ShareTotalLimitBytes;
 
-        var source = config.UserConfigured ? QuotaSource.UserConfigured : QuotaSource.FreeTierDefault;
+        var source = config.UserConfigured ? QuotaSource.UserConfigured : QuotaSource.BuiltInDefault;
         return new RelayQuotaPolicy(new RelayQuota(single, total, source));
     }
 
