@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RootNamespace>FairyAI.Linux</RootNamespace>
+    <AssemblyName>fairyai</AssemblyName>
+    <Version>3.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 纸与墨的主题表与两端共用一份：颜色只有一套，否则同一产品会有两种脸色。 -->
+    <Compile Include="..\PC\Services\Theme\ThemeCatalog.cs" Link="Shared\ThemeCatalog.cs" />
+    <!-- 更新检查复用签名验证：Linux 的更新包同样必须由仙灵签名，不能凭空信任一个 URL。 -->
+    <Compile Include="..\PC\Services\SignedUpdateManifest.cs" Link="Shared\SignedUpdateManifest.cs" />
+    <Compile Include="..\PC\Services\SignedUpdateService.cs" Link="Shared\SignedUpdateService.cs" />
+    <Compile Include="..\PC\Services\PinnedUpdateKey.cs" Link="Shared\PinnedUpdateKey.cs" />
+  </ItemGroup>
+</Project>

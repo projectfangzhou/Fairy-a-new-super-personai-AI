@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Linux.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The Linux client's headless half. The Avalonia window is not linked: a WPF-style test rig
+         would need a display, and the point of these checks is that they run anywhere. -->
+    <Compile Include="../../../Linux/LinuxPlatform.cs" Link="Linux/LinuxPlatform.cs" />
+    <Compile Include="../../../Linux/LinuxConfig.cs" Link="Linux/LinuxConfig.cs" />
+    <Compile Include="../../../Linux/SecretBox.cs" Link="Linux/SecretBox.cs" />
+    <Compile Include="../../../Linux/ChatTransport.cs" Link="Linux/ChatTransport.cs" />
+    <Compile Include="../../../Linux/LocalDashboard.cs" Link="Linux/LocalDashboard.cs" />
+    <Compile Include="../../Services/Theme/ThemeCatalog.cs" Link="Services/ThemeCatalog.cs" />
+  </ItemGroup>
+</Project>
+
