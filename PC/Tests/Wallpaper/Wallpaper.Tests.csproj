@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only the policy, the media rules and the library: the window and the host probe need WPF and
+         are covered by the app's own smoke run instead. -->
+    <Compile Include="../../Services/Wallpaper/WallpaperPolicy.cs" Link="Wallpaper/WallpaperPolicy.cs" />
+  </ItemGroup>
+</Project>
