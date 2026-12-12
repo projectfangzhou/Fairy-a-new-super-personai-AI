@@ -33,7 +33,7 @@ const long MB = 1024L * 1024;
 
     var tooMuch = policy.Evaluate(new[] { 2 * GB, 2 * GB, 2 * GB });
     Assert(!tooMuch.Allowed, "a send above the total limit is refused");
-    Assert(tooMuch.Reason.Contains("单次分享上限", StringComparison.Ordinal), "the refusal names the send limit");
+    Assert(tooMuch.Reason.Contains("单次上限", StringComparison.Ordinal), "the refusal names the send limit");
 
     Assert(policy.Evaluate(Array.Empty<long>()).Allowed == false, "an empty send is refused");
     Assert(!policy.Evaluate(new[] { -1L }).Allowed, "a negative size is refused instead of summed");

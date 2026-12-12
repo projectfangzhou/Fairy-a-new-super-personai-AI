@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Services/Sync/*.cs" LinkBase="Sync" />
+    <Compile Include="../../Services/Vault/*.cs" LinkBase="Vault" />
+    <Compile Include="../../Services/Account/AccountRules.cs" Link="Account/AccountRules.cs" />
+    <!-- The https/loopback guard the WebDAV credentials depend on lives with the account settings. -->
+    <Compile Include="../../Services/Account/AccountTransport.cs" Link="Account/AccountTransport.cs" />
+  </ItemGroup>
+</Project>

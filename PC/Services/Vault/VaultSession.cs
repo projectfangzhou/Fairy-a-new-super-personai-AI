@@ -94,6 +94,14 @@ public sealed class VaultSession : IDisposable
 
     public bool IsLocked => _masterKey is null;
 
+    /// <summary>
+    /// The master key itself, for code that must bind its own ciphertext to this vault (the sync
+    /// records do). Reading it after <see cref="Lock"/> throws rather than handing out a zeroed key,
+    /// so a caller fails loudly instead of sealing something nobody can ever open.
+    /// </summary>
+    public byte[] MasterKey => _masterKey
+        ?? throw new VaultException(VaultFailure.Locked, "保险库已锁定，先解锁再读写。");
+
     /// <summary>Creates a vault and hands back the recovery key. The caller must show it once and stop keeping it.</summary>
     public static VaultSession Create(string password, out string recoveryKey,
         int iterations = VaultCrypto.DefaultIterations, bool issueRecoveryKey = true)
