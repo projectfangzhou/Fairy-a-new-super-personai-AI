@@ -1,4 +1,4 @@
-﻿<Window x:Class="MyAiAssistant.Windows.SetupWizardWindow"
+<Window x:Class="MyAiAssistant.Windows.SetupWizardWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="仙灵 - 首次配置"
@@ -48,6 +48,8 @@
                 <TextBlock Text="API Key:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
                 <TextBox x:Name="LLMApiKeyBox" Width="380" Height="30" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
                          BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12"/>
+                <TextBlock Text="主模型 API Key 留空时，会自动从 Pi 的登录凭据（~/.pi/agent/auth.json）读取与当前服务商匹配的 key；不会写回 config.json。"
+                           Foreground="{DynamicResource TextMutedBrush}" FontSize="10" TextWrapping="Wrap" Width="380" Margin="0,4,0,0"/>
                 <TextBlock Text="→ 下一步将填写模型名称" Foreground="{DynamicResource AccentBrush}" FontSize="11" Margin="0,12,0,0"/>
             </StackPanel>
 
@@ -261,13 +263,7 @@
                 <TextBox x:Name="WakeWordBox" Width="200" Height="28" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
                          BorderBrush="{DynamicResource BorderStrongBrush}" Padding="8,4" FontSize="12" Text="Fairy"/>
                 <TextBlock Text="输入框显示:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,12,0,4"/>
-                <CheckBox x:Name="ShowInputBoxCheckBox" Content="在灵动岛显示输入框" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,8" IsChecked="True"/>
-                <TextBlock Text="输入框位置:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4"/>
-                <ComboBox x:Name="InputBoxPositionCombo" Width="150" Background="{DynamicResource SurfaceCardBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
-                    <ComboBoxItem Content="左下" />
-                    <ComboBoxItem Content="右下" IsSelected="True"/>
-                    <ComboBoxItem Content="中下" />
-                </ComboBox>
+                <CheckBox x:Name="ShowInputBoxCheckBox" Content="在药丸面板里显示输入框（关掉后只用语音）" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,8" IsChecked="True"/>
                 <TextBlock Text="上下文压缩:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,12,0,4"/>
                 <CheckBox x:Name="EnableContextCompressionCheckBox" Content="启用上下文自动压缩 (每256K token)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4" IsChecked="True"/>
                 <TextBlock Text="性能模式:" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,8,0,4"/>
@@ -313,7 +309,7 @@
             <!-- Step 12: Messaging accounts (platform dropdown + multiple accounts) -->
             <StackPanel x:Name="BotLoginPanel" Visibility="Collapsed" Margin="0,8">
                 <TextBlock Text="消息平台账号" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                <TextBlock Text="先选平台再添加。可以加多个账号（例如主号、测试群各一个）；未实现的平台不会出现在列表里，之后也能在控制中心继续增删。" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                <TextBlock Text="先选平台再添加。可以加多个账号（例如主号、测试群各一个）；未实现或只能在 config.json 里配置的平台不会出现在列表里，之后也能在控制中心继续增删。" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="0,0,0,10" TextWrapping="Wrap"/>
 
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>

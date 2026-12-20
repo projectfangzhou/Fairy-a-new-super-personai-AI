@@ -25,6 +25,16 @@ public class IntentAnalyzer : IIntentAnalyzer
         _llm = llm;
     }
 
+    /// <summary>
+    /// A message that names the coding tool is a dispatch for the chat tool loop, never a
+    /// computer-use turn. The classifier has no better answer for these and has misrouted them to
+    /// control_screen, which wraps the request in a screen-automation system prompt. Skipping the
+    /// model here is both faster and more reliable than hoping it reads the rule above.
+    /// </summary>
+    public static bool IsExplicitCodingDispatch(string? text) =>
+        !string.IsNullOrWhiteSpace(text) &&
+        text.Contains("fairy_code", StringComparison.OrdinalIgnoreCase);
+
     public async Task<IntentResult> AnalyzeAsync(string userMessage, string conversationHistory)
     {
         Log($"Intent analysis: '{userMessage}'");
@@ -32,7 +42,7 @@ public class IntentAnalyzer : IIntentAnalyzer
         var systemPrompt = @"你是一个意图分析器。分析用户的消息，判断用户想做什么。
 
 返回一个JSON对象，包含以下字段：
-- intent: 可选值为 chat(普通聊天/问答), open_app(打开应用/程序), search_file(搜索本地文件), search_web(联网搜索), analyze_screen(识别/描述屏幕内容), open_song(播放歌曲), control_screen(让AI操作屏幕/点击/输入/自动完成任务)
+- intent: 可选值为 chat(普通聊天/问答，包括写代码、改代码、改文件、修 bug、补测试、在某个工作区里做开发任务), open_app(打开应用/程序), search_file(搜索本地文件), search_web(联网搜索), analyze_screen(识别/描述屏幕内容), open_song(播放歌曲), control_screen(让AI操作屏幕/点击/输入/自动完成任务)
 - query: 如果是 open_app，提取应用名称；如果是 search_file，提取搜索关键词；如果是 search_web，提取搜索词；如果是 analyze_screen，提取用户想分析的具体问题或留空表示全面描述；如果是 open_song，提取歌曲名/歌手名；如果是 control_screen，提取用户想让AI在屏幕上完成的具体任务；如果是 chat，留空
 - reply: 如果是 chat，生成一个简短的回复；其他 intent 留空
 
@@ -43,6 +53,7 @@ public class IntentAnalyzer : IIntentAnalyzer
 - 查找/搜索xxx → search_file
 - 今天天气/最新新闻/实时信息 → search_web
 - 你好/谢谢/闲聊 → chat
+- 写代码/改代码/改文件/修 bug/补测试/重构/工作区/派给 Fairy Code/提到 fairy_code → chat（编码任务交给聊天里的 fairy_code 工具，不要判成 control_screen；control_screen 只用于点击、键入、操作当前屏幕上的界面）
 - 看一下屏幕/屏幕上是什么/帮我看看屏幕/截图识别/屏幕内容 → analyze_screen
 - 这是什么/这上面写的什么（当上下文暗示正在看屏幕时） → analyze_screen
 - 帮我点击/帮我操作/帮我填写/自动完成/帮我设置/点一下/输入到/关闭这个窗口/切换到 → control_screen

@@ -26,7 +26,6 @@ namespace MyAiAssistant;
 public partial class App : Application
 {
     private IServiceProvider _services = null!;
-    private FloatingOrbWindow? _orb;
     private DynamicIslandWindow? _island;
     private FairyViewModel? _vm;
     private DispatcherTimer? _inactivityTimer;
@@ -48,6 +47,9 @@ public partial class App : Application
     private ModelLibraryWindow? _modelLibraryWindow;
     private DesktopDockWindow? _dock;
     private GlobalKeyboardHook? _keyboardHook;
+    private AgentControlCenter? _agentCenter;
+    private FairyCodeChatTasks? _chatTasks;
+    private bool _islandHideHintShown;
     private const int InactivityTimeoutMs = 30_000;
     private static readonly string LogPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fairy.log");
 
@@ -126,9 +128,10 @@ public partial class App : Application
                 webChatEndpoint: sp.GetRequiredService<WebChatEndpoint>()));
 
             // The built-in web chat server: loopback only, and started only when an enabled WebChat
-            // account exists. It talks to the user's model with the user's key, so it must never be
-            // running just because the app is — a port anyone local can reach is a decision the
-            // user makes by enabling the account, not a default.
+            // account exists in config.json (there is no UI/API entry for it). It talks to the
+            // user's model with the user's key, so it must never be running just because the app
+            // is — a port anyone local can reach is a decision the user makes by enabling the
+            // account, not a default.
             sc.AddSingleton(sp => new WebChatEndpoint(
                 new LlmChatResponder(sp.GetRequiredService<ILlmService>())));
             sc.AddSingleton<IWebChatControl>(sp => new WebChatControl(
@@ -141,11 +144,21 @@ public partial class App : Application
                 sp.GetRequiredService<PermissionPolicy>(),
                 sp.GetRequiredService<OperationAudit>()));
             sc.AddSingleton<IFairyCodeModelSource, ConfigFairyCodeModelSource>();
-            sc.AddSingleton(sp => new FairyCodeSessionManager(
-                sp.GetRequiredService<AgentControlCenter>(),
-                sp.GetRequiredService<ApprovalGate>(),
-                sp.GetRequiredService<OperationAudit>(),
-                sp.GetRequiredService<IFairyCodeModelSource>()));
+            sc.AddSingleton(sp =>
+            {
+                var manager = new FairyCodeSessionManager(
+                    sp.GetRequiredService<AgentControlCenter>(),
+                    sp.GetRequiredService<ApprovalGate>(),
+                    sp.GetRequiredService<OperationAudit>(),
+                    sp.GetRequiredService<IFairyCodeModelSource>());
+                // Session diagnostics (which global Pi extensions loaded or were skipped, why a
+                // task failed) belong in fairy.log next to the tool-level [FC] lines.
+                manager.Log += Log;
+                return manager;
+            });
+            // Chat-dispatched coding tasks: tracks what is still running (Q15) and turns each
+            // terminal state into one handoff outcome for the conversation (Q16/Q28).
+            sc.AddSingleton<FairyCodeChatTasks>();
 
             // LAN receiving: the coordinator exists even when disabled so the control centre can
             // turn it on without a restart; the listener itself only starts when enabled.
@@ -267,7 +280,6 @@ public partial class App : Application
                 sp.GetRequiredService<IScreenSessionControl>(),
                 sp.GetRequiredService<IMcpStatus>(),
                 appearance: new MyAiAssistant.Services.Appearance.AppearanceControl(),
-                webChat: sp.GetRequiredService<IWebChatControl>(),
                 account: sp.GetRequiredService<AccountControl>(),
                 wallpaper: sp.GetRequiredService<AccountControl>()));
             // Accounts, the encrypted vault and the dynamic wallpaper. One control object owns all
@@ -288,6 +300,10 @@ public partial class App : Application
             sc.AddSingleton<ConnectivityManager>();
             sc.AddSingleton<FairyViewModel>();
             sc.AddSingleton<AmbientViewModel>();
+
+            // Coding engines: detection is cheap (version probes) and cached, so the control
+            // centre can list what this machine really has without re-running it per request.
+            sc.AddSingleton<CodingEngineRegistry>();
 
             // Function Calling tools & services
             var toolRegistry = new ToolRegistry();
@@ -340,6 +356,7 @@ public partial class App : Application
             toolRegistry.Register(new OpenOfficeDocTool(officeService, kbService));
             toolRegistry.Register(new GetOfficeInfoTool(officeService));
             sc.AddSingleton(toolRegistry);
+
             sc.AddSingleton(sp => new FunctionCallingService(
                 sp.GetRequiredService<ILlmService>(), toolRegistry));
             sc.AddSingleton(noteService);
@@ -350,6 +367,21 @@ public partial class App : Application
             sc.AddSingleton(translateService);
             _services = sc.BuildServiceProvider();
             Log("DI container built");
+
+            // Fairy Code joins the chat tool surface here, after the container exists: the tool
+            // needs the live session manager, and its completion notice needs the tray, which is
+            // built further down — so the notice resolves both at call time rather than now.
+            _chatTasks = _services.GetRequiredService<FairyCodeChatTasks>();
+            toolRegistry.Register(new FairyCodeTool(
+                _services.GetRequiredService<FairyCodeSessionManager>(),
+                _services.GetRequiredService<CodingEngineRegistry>(),
+                _chatTasks,
+                () => ConfigManager.Load().FairyCode.Workspace,
+                () => ConfigManager.Load().FairyCode.Engine,
+                (title, detail) => _tray?.Notify(title, detail, ShowControlCenter)));
+            toolRegistry.Register(new FairyCodeStatusTool(
+                _services.GetRequiredService<FairyCodeSessionManager>()));
+            Log("Fairy Code tools registered");
 
             // LAN receiving is opt-in: it opens a port on every interface, so the listener only
             // starts when the user turned it on in configuration or in the control centre.
@@ -441,21 +473,24 @@ public partial class App : Application
             await syncManager.StartAllAsync();
             Log("Connectivity services started");
 
-            // Windows
-            _orb = new FloatingOrbWindow();
+            // Windows：药丸、对话面板与全屏是同一个窗口的三个形态（决策 Q10），桌面只留这一个入口。
             _island = new DynamicIslandWindow();
+            _agentCenter = _services.GetRequiredService<AgentControlCenter>();
 
-            _vm.SetWindows(_orb, _island);
+            _vm.SetWindows(_island);
 
-            // Orb click → toggle island
-            _orb.OrbClicked += () => Dispatcher.Invoke(() => _vm.OnOrbClicked());
+            // 启动时显示收起的药丸（浮在屏幕顶部中央）
+            _island.ShowPill();
 
-            // Show orb (floating at top center)
-            _orb.Show();
-            Log("Orb window shown");
+            // 审批/提问从控制中心这唯一来源同步到药丸：新待办到来时岛自己展开，回答也直接
+            // 回到控制中心，所以控制中心、手机和岛回答的永远是同一个待决项。
+            _island.ApprovalAnswered += OnIslandApprovalAnswered;
+            _island.QuestionAnswered += OnIslandQuestionAnswered;
+            _island.HideRequested += OnIslandHideRequested;
+            _agentCenter.Changed += OnAgentControlChanged;
+            _island.SetPendingInteractions(_agentCenter.Pending());
 
             // Intercept window close → minimize to tray instead of exiting
-            _orb.Closing += (_, _) => MinimizeToTray();
             _island.Closing += (_, _) => MinimizeToTray();
 
             // Clipboard history
@@ -465,7 +500,7 @@ public partial class App : Application
 
             // System tray
             _tray = new TrayIconService(
-                _orb, _island,
+                _island,
                 enable => AutoStartService.SetEnabled(enable),
                 ShowClipboardHistory,
                 ShowOllamaSetup,
@@ -532,7 +567,7 @@ public partial class App : Application
                 Dispatcher.Invoke(() => _vm?.Deactivate());
             };
 
-            Log("Fairy AI ready — click the orb to start");
+            Log("Fairy AI ready — click the pill to chat");
         }
         catch (Exception ex)
         {
@@ -546,7 +581,6 @@ public partial class App : Application
         // Cancel close, hide to tray instead
         Dispatcher.Invoke(() =>
         {
-            _orb?.Hide();
             _island?.Hide();
             _vm?.Deactivate();
             _tray?.Notify("Fairy AI 仍在运行", "已最小化到系统托盘，双击图标恢复", System.Windows.Forms.ToolTipIcon.Info);
@@ -554,21 +588,20 @@ public partial class App : Application
         });
     }
 
-    /// <summary>Toggle main windows visibility (used by Alt+Space hotkey).</summary>
+    /// <summary>Toggle main window visibility (used by Alt+Space hotkey).</summary>
     private void ToggleMainVisibility()
     {
-        if (_orb == null) return;
+        if (_island is null) return;
 
-        if (_orb.IsVisible || _island?.IsVisible == true)
+        if (_island.IsVisible)
         {
-            _orb.Hide();
-            _island?.Hide();
+            _island.Hide();
             _vm?.Deactivate();
             Log("Hidden via Alt+Space");
         }
         else
         {
-            _orb.Show();
+            _island.ShowPill();
             Log("Shown via Alt+Space");
         }
     }
@@ -578,7 +611,7 @@ public partial class App : Application
         Dispatcher.Invoke(() =>
         {
             _tray?.Notify($"提醒: {reminder.Title}", reminder.Message, System.Windows.Forms.ToolTipIcon.Info);
-            _island?.ShowResponse($"⏰ 提醒: {reminder.Title}\n{reminder.Message}");
+            _island?.ShowNotice($"⏰ 提醒: {reminder.Title}\n{reminder.Message}");
         });
     }
 
@@ -674,7 +707,7 @@ public partial class App : Application
         switch (action)
         {
             case DockAction.ControlCenter: ShowControlCenter(); break;
-            case DockAction.Chat: Dispatcher.Invoke(() => _orb?.Show()); break;
+            case DockAction.Chat: Dispatcher.Invoke(() => { _island?.Show(); _vm?.OpenChat(); }); break;
             // Fairy Code is a terminal, not a page: the dock opens the session surface where
             // the engine's output and its approval prompts actually appear.
             case DockAction.FairyCode: ShowFairyCode(); break;
@@ -802,6 +835,59 @@ public partial class App : Application
             .Task.Unwrap().ConfigureAwait(true);
     }
     /// <summary>
+    /// 控制中心的待决项发生变化（新审批、已回答、被撤回）。控制中心可能从后台线程发布事件，
+    /// 这里统一切回 UI 线程，再把整份 Pending 快照交给岛——不增量猜，就不会与别的入口分叉。
+    /// </summary>
+    private void OnAgentControlChanged(AgentControlEvent controlEvent)
+    {
+        if (controlEvent.Type is not (AgentControlEventType.InteractionOpened
+            or AgentControlEventType.InteractionAnswered
+            or AgentControlEventType.InteractionWithdrawn))
+        {
+            return;
+        }
+
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_island is null || _agentCenter is null) return;
+            _island.SetPendingInteractions(_agentCenter.Pending());
+        }));
+    }
+
+    /// <summary>岛上的审批块按了允许/拒绝：走控制中心的同一个入口，回答后立刻刷新岛。</summary>
+    private void OnIslandApprovalAnswered(string interactionId, bool approved)
+    {
+        if (_agentCenter is null) return;
+        var answered = _agentCenter.Answer(interactionId, approved);
+        Log(answered
+            ? $"审批 {interactionId} 已回答：{(approved ? "允许" : "拒绝")}"
+            : $"审批 {interactionId} 已不存在（可能已在别处回答）");
+        _island?.SetPendingInteractions(_agentCenter.Pending());
+    }
+
+    /// <summary>岛上的提问块提交了文字回答。</summary>
+    private void OnIslandQuestionAnswered(string interactionId, string text)
+    {
+        if (_agentCenter is null) return;
+        var answered = _agentCenter.AnswerText(interactionId, text);
+        Log(answered ? $"提问 {interactionId} 已回答" : $"提问 {interactionId} 已不存在");
+        _island?.SetPendingInteractions(_agentCenter.Pending());
+    }
+
+    /// <summary>
+    /// 用户把面板向上拉隐藏了。岛已经把自己藏好并收成药丸，这里只同步 ViewModel 的对话/
+    /// 聆听状态；第一次给一个托盘提示，免得「向上拉」看起来像应用消失了。
+    /// </summary>
+    private void OnIslandHideRequested()
+    {
+        _vm?.Deactivate();
+        if (_islandHideHintShown) return;
+        _islandHideHintShown = true;
+        _tray?.Notify("仙灵已隐藏", "双击托盘图标或按 Alt+Space 找回");
+    }
+
+    /// <summary>
     /// Shows a notification on the island. The island is created slightly later than the notification
     /// services, so this tolerates not having one yet instead of dropping the notification.
     /// </summary>
@@ -817,8 +903,28 @@ public partial class App : Application
 
             try
             {
-                _island.ShowResponse($"{notification.Title}{Environment.NewLine}{notification.Body}");
-                _island.ShowIsland();
+                // Chat-dispatched coding tasks are handed back by the view model as a rich result
+                // block. Do not also drop a plain "任务完成" notice into the same transcript; the
+                // tray/system notification still fires, and the handoff expands the island itself.
+                if (notification.TaskId is { Length: > 0 } finishedTaskId &&
+                    notification.Kind is NotificationKind.TaskCompleted or NotificationKind.TaskFailed &&
+                    _chatTasks?.IsChatTask(finishedTaskId) == true)
+                {
+                    Log($"任务 {finishedTaskId} 的结束通知由对话移交块呈现");
+                    return;
+                }
+
+                // 审批/提问已经由固定在面板顶部的完整块呈现（提示、风险、diff、按钮）；这里不再
+                // 往对话记录里塞一条重复的纯文字通知，只把岛带到眼前并刷新待办。
+                if (notification.Kind is NotificationKind.ApprovalPending or NotificationKind.QuestionPending)
+                {
+                    _island.ShowIsland();
+                    if (_agentCenter is not null) _island.SetPendingInteractions(_agentCenter.Pending());
+                    return;
+                }
+
+                // 普通通知：ShowNotice 自己会把收起的药丸展开，不需要再调 ShowIsland。
+                _island.ShowNotice($"{notification.Title}{Environment.NewLine}{notification.Body}");
             }
             catch (InvalidOperationException ex)
             {
@@ -861,11 +967,16 @@ public partial class App : Application
         Log("=== Fairy AI Shutting Down ===");
         _inactivityTimer?.Stop();
         _keyboardHook?.Dispose();
+        _agentCenter?.Changed -= OnAgentControlChanged;
+        _island?.ApprovalAnswered -= OnIslandApprovalAnswered;
+        _island?.QuestionAnswered -= OnIslandQuestionAnswered;
+        _island?.HideRequested -= OnIslandHideRequested;
         _signedUpdates?.Dispose();
         _tray?.Dispose();
         _clipboardHistory?.Dispose();
         var syncManager = _services?.GetService<ConnectivityManager>();
         syncManager?.Dispose();
+        _services?.GetService<FairyCodeChatTasks>()?.Dispose();
         _services?.GetService<FairyCodeSessionManager>()?.Dispose();
         _localSendReceiver?.Dispose();
         _services?.GetService<LocalSendTransferService>()?.Dispose();

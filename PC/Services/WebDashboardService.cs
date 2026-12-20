@@ -32,8 +32,8 @@ public sealed class WebDashboardService
         IHomeAssistantControl? homeAssistant = null, SystemNotificationRelay? systemNotifications = null,
         ISummarySyncControl? summarySync = null, IScreenSessionControl? screenSession = null,
         IMcpStatus? mcp = null, int port = 8080, Dashboard.IAppearanceControl? appearance = null,
-        Dashboard.IWebChatControl? webChat = null, Dashboard.IAccountControl? account = null,
-        Dashboard.IWallpaperControlView? wallpaper = null)
+        Dashboard.IAccountControl? account = null,
+        Dashboard.IWallpaperControlView? wallpaper = null, CodingEngineRegistry? engines = null)
     {
         ArgumentNullException.ThrowIfNull(center);
         ArgumentNullException.ThrowIfNull(audit);
@@ -41,7 +41,7 @@ public sealed class WebDashboardService
         // Generated per session and never written to disk, so a local process cannot read
         // it to approve an action on the user's behalf.
         ControlToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        _api = new Dashboard.DashboardApi(center, audit, ControlToken, settings, accounts, accountService, fairyCode, localSend, localSendPeers, pairing, transfer, notificationSettings, notificationCenter, homeAssistant, systemNotifications, summarySync, screenSession, mcp, appearance, webChat, account, wallpaper);
+        _api = new Dashboard.DashboardApi(center, audit, ControlToken, settings, accounts, accountService, fairyCode, localSend, localSendPeers, pairing, transfer, notificationSettings, notificationCenter, homeAssistant, systemNotifications, summarySync, screenSession, mcp, appearance, account, wallpaper, engines);
         _port = port;
         _server = new LocalHttpServer(HandleAsync);
     }
@@ -76,13 +76,6 @@ public sealed class WebDashboardService
             if (path is "/" or "/index.html")
             {
                 response = new(200, "text/html; charset=utf-8", Page);
-            }
-            else if (path is "/chat" or "/chat/" or "/chat.html")
-            {
-                // Standalone chat client. It needs no token because it carries no data of its own:
-                // it opens a socket to the WebChat server, and that server only listens when the
-                // user started it.
-                response = new(200, "text/html; charset=utf-8", Dashboard.WebChatPage.Html);
             }
             else if (string.Equals(request.Method, "POST", StringComparison.Ordinal))
             {
@@ -331,6 +324,7 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
       <div><label>模型</label><input id="llm-model" placeholder="kimi-k2.6"></div>
       <div><label>API Key</label><input id="llm-apiKey" type="password" autocomplete="off"></div>
     </div>
+    <p class="sub" style="margin-top:6px">主模型 API Key 留空时，会自动从 Pi 的登录凭据（~/.pi/agent/auth.json）读取与当前服务商匹配的 key；不会写回 config.json。</p>
 
     <h3>备用模型</h3>
     <div class="grid2">
@@ -364,6 +358,10 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
     <label>系统提示词</label>
     <textarea id="systemPrompt" rows="4"></textarea>
 
+    <h3>对话</h3>
+    <div><label><input type="checkbox" id="speakTypedReplies"> 打字提问时朗读回答</label></div>
+    <p class="sub">默认关闭：打字提问时你已经在看答案，念出来是噪声。语音提问的回答始终朗读，不受这个开关影响。</p>
+
     <div class="row" style="margin-top:14px">
       <button id="saveSettingsBtn" class="primary">保存设置</button>
       <span id="settingsStatus"></span>
@@ -372,7 +370,7 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
 
   <section class="glass">
     <h2>消息平台账号</h2>
-    <p class="sub">先选平台再添加。可以加多个账号，之后随时在这里管理；未实现的平台不会出现在可选列表里。</p>
+    <p class="sub">先选平台再添加。可以加多个账号，之后随时在这里管理；未实现或只能在 config.json 里配置的平台不会出现在可选列表里。</p>
     <div class="row">
       <select id="platformSelect" class="grow"></select>
       <input id="accountName" placeholder="账号名称（如 主号 / 测试群）" style="max-width:220px">
@@ -413,23 +411,6 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
       <button id="lsSendBtn" class="primary">发送给选中设备</button>
       <span id="lsSendStatus"></span>
     </div>
-  </section>
-
-  <section class="glass">
-    <h2>网页对话（WebChat）</h2>
-    <p class="sub">本机回环 WebSocket 服务，默认关闭。它用的是你自己的模型和密钥，开到 9881 端口就意味着本机任何程序都能连上来对话，所以只在你主动开启时监听。启动后同机客户端连 ws://127.0.0.1:9881/ 即可，协议见仓库 docs/webchat-protocol.md。</p>
-    <div class="row">
-      <span id="wcState" class="mono">状态未知</span>
-      <label class="mono" for="wcPort">端口</label>
-      <input id="wcPort" type="number" min="1" max="65535" style="max-width:110px">
-      <button id="wcStartBtn" class="primary">启动</button>
-      <button id="wcStopBtn">停止</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button id="wcOpenBtn">打开对话页</button>
-      <span id="wcStatus"></span>
-    </div>
-    <p class="sub mono" id="wcHint"></p>
   </section>
 
   <section class="glass">
@@ -628,12 +609,22 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
 
   <section class="glass">
     <h2>Fairy Code</h2>
-    <p class="sub">Pi Agent 主循环。每一次工具调用都会先经过审批闸门：文件覆盖、命令执行、凭据路径都需要你在这里点同意。</p>
+    <p class="sub">Pi Agent 主循环。每一次工具调用都会先经过审批闸门：文件覆盖、命令执行、凭据路径都需要你在这里点同意。工作区内的写入直接放行，工作区之外与命令执行仍逐次确认。</p>
     <div class="row">
       <span id="fcEngine" class="mono">引擎状态未检测</span>
       <button id="fcProbeBtn">检测引擎</button>
     </div>
-    <label>工作区（必须是已存在的目录）</label>
+    <label>默认工作区（chat 里派发编码任务时使用，必须是已存在的目录）</label>
+    <div class="row">
+      <input id="fcDefaultWorkspace" class="grow" placeholder="D:\Dev\MyProject">
+      <button id="fcSaveWorkspaceBtn" class="primary">保存</button>
+      <span id="fcWorkspaceStatus"></span>
+    </div>
+    <p class="sub">派发引擎：<span id="fcDispatchEngine" class="mono">—</span></p>
+    <table style="margin-top:8px"><thead><tr><th>引擎</th><th>版本</th><th>位置</th><th>可否派发</th></tr></thead>
+    <tbody id="fcEngines"></tbody></table>
+    <div id="fcEnginesEmpty" class="empty" hidden>还没有检测到任何编码 agent。</div>
+    <label>工作区（本次任务用，不改变上面的默认值）</label>
     <input id="fcWorkspace" placeholder="D:\Dev\MyProject">
     <label>任务描述</label>
     <textarea id="fcPrompt" rows="3" placeholder="例如：修复 Tests/Foo 里失败的用例，先只读分析再改"></textarea>
@@ -967,7 +958,9 @@ function fillSettings(s){
       if (!el) continue;
       if (key === 'apiKey') {
         el.value = '';
-        el.placeholder = data.hasApiKey ? '已设置，留空则不修改' : '未设置';
+        el.placeholder = data.keySource === 'pi-auth'
+          ? '由 Pi 登录提供，留空则不修改'
+          : (data.hasApiKey ? '已设置，留空则不修改' : '未设置');
       } else {
         el.value = data[key] || '';
       }
@@ -976,6 +969,7 @@ function fillSettings(s){
   $('personalityName').value = s.personalityName || '';
   $('systemPrompt').value = s.systemPrompt || '';
   $('wakeWord').value = s.wakeWord || '';
+  $('speakTypedReplies').checked = !!s.speakTypedReplies;
 }
 
 function collectSettings(){
@@ -996,6 +990,7 @@ function collectSettings(){
   if (prompt) out.systemPrompt = prompt;
   const wake = $('wakeWord').value.trim();
   if (wake) out.wakeWord = wake;
+  out.speakTypedReplies = $('speakTypedReplies').checked;
   return out;
 }
 
@@ -1148,31 +1143,46 @@ async function stopFairyCode(id){
   loadFairyCode(); refresh();
 }
 
-async function loadWebChat(){
-  const { status, body } = await api('/api/webchat');
-  const state = $('wcState');
+async function loadFairyCodeEngines(){
+  const { status, body } = await api('/api/fairycode/engines');
+  const host = $('fcEngines');
   if (status !== 200) {
-    state.textContent = body.message || 'WebChat 不可用';
-    $('wcHint').textContent = '';
+    host.replaceChildren();
+    $('fcEnginesEmpty').hidden = false;
+    $('fcEnginesEmpty').textContent = body.message || '引擎注册表不可用';
     return;
   }
-  state.textContent = (body.running ? '运行中' : '未运行') +
-    (body.running ? ` · ${body.clients} 个连接` : ` · 端口 ${body.port}`);
-  $('wcPort').value = body.port;
-  $('wcHint').textContent = body.running
-    ? `客户端连 ${body.url}，协议：message / ping / reset`
-    : '启动后本机客户端才能连上；关闭状态下不占端口。';
+  const engines = body.engines || [];
+  host.replaceChildren(...engines.map(e => row([
+    cell(esc(e.name)),
+    cell(`<span class="mono">${esc(e.version)}</span>`),
+    cell(`<span class="mono">${esc(e.locator)}</span>`),
+    cell(e.canDispatch
+      ? `<span class="ok">可派发</span>`
+      : `<span class="mono">不派发 · ${esc(e.note)}</span>`)
+  ])));
+  $('fcEnginesEmpty').hidden = engines.length > 0;
+  if (engines.length === 0) {
+    $('fcEnginesEmpty').textContent = '还没有检测到任何编码 agent。装一个之后点「检测引擎」。';
+  }
+
+  $('fcDefaultWorkspace').value = body.workspace || '';
+  $('fcDispatchEngine').textContent = body.dispatchName
+    ? `${body.dispatchName}（${body.dispatchEngine}）`
+    : '没有可派发的引擎';
 }
 
-async function controlWebChat(action){
-  const el = $('wcStatus');
-  el.className = '';
-  el.textContent = '处理中…';
-  const payload = action === 'start' ? { port: Number($('wcPort').value) || undefined } : {};
-  const { status, body } = await post(`/api/webchat/${action}`, payload);
-  el.className = status === 200 ? '' : 'err';
-  el.textContent = body.message || (status === 200 ? '已完成' : '操作失败');
-  loadWebChat();
+async function saveFairyCodeWorkspace(){
+  const workspace = $('fcDefaultWorkspace').value.trim();
+  const el = $('fcWorkspaceStatus');
+  const { status, body } = await post('/api/fairycode/workspace', { workspace });
+  if (status === 200) {
+    el.className = 'ok';
+    el.textContent = body.message || '已保存';
+  } else {
+    el.className = 'err';
+    el.textContent = body.message || ('保存失败（' + status + '）');
+  }
 }
 
 async function loadLocalSend(){
@@ -1803,7 +1813,7 @@ async function wallpaperAction(path, payload){
   loadWallpaper();
 }
 function refresh(){
-  loadTasks(); loadPending(); loadResources(); loadEvents(); loadAudit(); loadAccounts(); loadFairyCode(); loadWebChat(); loadLocalSend(); loadPairing(); loadTransfer(); loadNotifications(); loadHomeAssistant(); loadSummarySync(); loadScreenSession(); loadMcp();
+  loadTasks(); loadPending(); loadResources(); loadEvents(); loadAudit(); loadAccounts(); loadFairyCode(); loadFairyCodeEngines(); loadLocalSend(); loadPairing(); loadTransfer(); loadNotifications(); loadHomeAssistant(); loadSummarySync(); loadScreenSession(); loadMcp();
 }
 
 $('loginBtn').addEventListener('click', login);
@@ -1814,15 +1824,10 @@ $('addAccountBtn').addEventListener('click', addAccount);
 $('platformSelect').addEventListener('change', renderCredentialFields);
 $('fcProbeBtn').addEventListener('click', probeFairyCode);
 $('fcStartBtn').addEventListener('click', startFairyCode);
+$('fcSaveWorkspaceBtn').addEventListener('click', saveFairyCodeWorkspace);
 $('lsToggleBtn').addEventListener('click', toggleLocalSend);
 $('lsSaveBtn').addEventListener('click', saveLocalSend);
 $('lsSendBtn').addEventListener('click', sendLocalSend);
-$('wcStartBtn').addEventListener('click', () => controlWebChat('start'));
-$('wcStopBtn').addEventListener('click', () => controlWebChat('stop'));
-$('wcOpenBtn').addEventListener('click', () => {
-  const port = Number($('wcPort').value);
-  window.open(port > 0 ? `/chat?port=${port}` : '/chat', '_blank');
-});
 $('prToggleBtn').addEventListener('click', togglePairing);
 $('prSaveBtn').addEventListener('click', savePairing);
 $('prCreateGroupBtn').addEventListener('click', createPairingGroup);

@@ -1,27 +1,29 @@
 using MyAiAssistant.Services;
 using MyAiAssistant.Services.AgentControl;
 using MyAiAssistant.Services.Dashboard;
+using MyAiAssistant.Services.FairyCode;
 using MyAiAssistant.Services.Messaging;
 using MyAiAssistant.Services.Permissions;
 
 namespace WebChatHarness;
 
 /// <summary>
-/// Starts the two servers a browser needs to exercise the web chat surface for real: the dashboard
-/// HTTP service (which serves the /chat page) and the WebChat socket it talks to. Then it prints the
-/// URLs and the control token and waits, so a person — or a browser automation — can drive the page.
+/// Starts a WebChat WebSocket server so a custom client can exercise the protocol against a real
+/// model, plus the control-centre dashboard for inspecting the rest of the app while it runs.
+/// There is no bundled chat page any more: the dashboard serves the control centre only, and the
+/// two servers are independent (no /api/webchat* endpoint connects them).
 ///
-/// This is a manual harness, not a test: the tests cover the protocol and the page's structure
-/// headlessly, but "does this page actually work in a browser against a real model" can only be
-/// answered by a browser. Keeping it in the repo means that verification does not depend on
-/// ad-hoc scaffolding living on someone's desktop.
+/// This is a manual harness, not a test: the tests cover the protocol and the dashboard headlessly,
+/// but "does a real client work against a real model" can only be answered by running one. Keeping
+/// it in the repo means that verification does not depend on ad-hoc scaffolding living on someone's
+/// desktop.
 ///
 /// Usage:
 ///   WebChatHarness [webChatPort] [dashboardPort] [ollamaModel]
 ///   WebChatHarness --check          print what the machine really has, then exit
 ///
 /// Passing an ollama model name points this harness's own config.json (beside its exe, never the
-/// app's) at the local daemon, so a browser session has something that actually answers.
+/// app's) at the local daemon, so a session has something that actually answers.
 /// </summary>
 internal static class Program
 {
@@ -44,12 +46,15 @@ internal static class Program
         webChat.Start(webChatPort);
         Console.WriteLine($"webchat listening: {webChat.Url}");
 
+        // The dashboard no longer owns or displays WebChat: it is a separate manual surface.
         var dashboard = new WebDashboardService(
             new AgentControlCenter(),
             new OperationAudit(),
             new EmptySettingsStore(),
             port: dashboardPort,
-            webChat: new WebChatControl(webChat));
+            // Without this the control centre reports "引擎注册表未启用", which is accurate
+            // but useless for checking the engine list by hand.
+            engines: new CodingEngineRegistry());
 
         if (!await dashboard.StartAsync())
         {
@@ -58,7 +63,6 @@ internal static class Program
         }
 
         Console.WriteLine($"dashboard: {dashboard.Url}");
-        Console.WriteLine($"chat page: {dashboard.Url}chat?port={webChat.Port}");
         Console.WriteLine($"control token: {dashboard.ControlToken}");
         Console.WriteLine("READY — press Ctrl+C to stop");
 

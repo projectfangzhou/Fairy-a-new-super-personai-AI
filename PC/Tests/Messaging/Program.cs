@@ -14,6 +14,12 @@ void Assert(bool condition, string name)
     checks++;
 }
 
+// Pi-auth fallback must never read the real ~/.pi/agent during tests: the config round-trips below
+// load and save the main model, so point the fallback at an empty temp directory.
+var piAgentDir = Path.Combine(Path.GetTempPath(), "fairyai-messaging-pi-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(piAgentDir);
+Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", piAgentDir);
+
 // --- 1. Registry honesty -------------------------------------------------
 {
     var registry = new MessagingPlatformRegistry(new IMessagingAdapter[]
@@ -86,7 +92,10 @@ void Assert(bool condition, string name)
 {
     Assert(MessagingAccountService.RequiredFields(PlatformKind.WebChat).Count == 0,
         "web chat needs no credentials");
-    Assert(MessagingAccountService.IsImplemented(PlatformKind.WebChat), "web chat is addable");
+    Assert(MessagingAccountService.IsImplemented(PlatformKind.WebChat),
+        "web chat keeps a working adapter for config-defined accounts");
+    Assert(MessagingAccountService.IsConfigOnly(PlatformKind.WebChat),
+        "web chat is config.json-only and has no add-account entry");
     Assert(!new WebChatAdapter().Info.Capabilities.GroupChat, "web chat declares no group chat");
 
     // A stopped server must never report ready: a throwaway socket test would prove nothing about
@@ -142,27 +151,24 @@ void Assert(bool condition, string name)
         "an out-of-range port is refused with the valid range");
     Assert(!movable.IsRunning, "a refused port leaves the server stopped");
 
-    // The account path is what the UI actually calls, so prove it end to end rather than
-    // only the adapter in isolation.
+    // The user-facing add path must refuse WebChat now: it exists only in config.json.
     var config = new AppConfig();
     var store = new MessagingAccountStore(() => config, saved => config = saved);
-    var added = store.Add(PlatformKind.WebChat, "本机网页", null);
-    Assert(added.Ok, "web chat account adds with no credentials at all");
-    Assert(added.Id is not null, "added account comes back with an id");
+    var refusedAdd = store.Add(PlatformKind.WebChat, "本机网页", null);
+    Assert(!refusedAdd.Ok, "adding a WebChat account through the store is refused");
+    Assert(refusedAdd.Message.Contains("config.json", StringComparison.Ordinal),
+        "the refusal says WebChat is configured only in config.json");
+    Assert(store.List().Count == 0, "a refused WebChat add stores nothing");
 
-    // Adding is not the same as turning the capability on: the flag decides whether a loopback
-    // port opens at launch, so it must start off and be flipped deliberately.
-    Assert(store.Find(added.Id!)!.Enabled == false, "a new account starts disabled");
-    Assert(store.SetEnabled(added.Id!, true), "enabling reports a change");
-    Assert(store.Find(added.Id!)!.Enabled, "the account is enabled after enabling");
-    Assert(!store.SetEnabled(added.Id!, true), "enabling again reports no change");
-    Assert(!store.SetEnabled("no-such-id", true), "an unknown account reports no change");
-    Assert(store.SetEnabled(added.Id!, false), "disabling reports a change");
+    // A WebChat account defined by hand in config.json still feeds the adapter/service path.
+    config.MessagingAccounts.Add(new MessagingAccount("wc1", PlatformKind.WebChat, "本机网页", true));
+    Assert(store.Find("wc1") is not null, "a config-defined WebChat account is found");
+    Assert(store.List().Single().Enabled, "the config-defined account keeps its enabled flag");
 
-    var viaService = await new MessagingAccountService(store, webChatEndpoint: endpoint).ProbeAsync(added.Id!);
+    var viaService = await new MessagingAccountService(store, webChatEndpoint: endpoint).ProbeAsync("wc1");
     Assert(viaService.State == PlatformProbeState.Ready, "account probe path reports ready when the server runs");
 
-    var viaServiceStopped = await new MessagingAccountService(store).ProbeAsync(added.Id!);
+    var viaServiceStopped = await new MessagingAccountService(store).ProbeAsync("wc1");
     Assert(viaServiceStopped.State == PlatformProbeState.NeedsConfiguration,
         "account probe reports the server as not started");
 
@@ -175,6 +181,15 @@ void Assert(bool condition, string name)
         ["token"] = "a-real-token"
     });
     Assert(telegram.Ok, "a telegram account can be stored");
+
+    // Adding is not the same as turning a capability on: a new account starts disabled and is
+    // flipped deliberately.
+    Assert(telegramStore.Find(telegram.Id!)!.Enabled == false, "a new account starts disabled");
+    Assert(telegramStore.SetEnabled(telegram.Id!, true), "enabling reports a change");
+    Assert(telegramStore.Find(telegram.Id!)!.Enabled, "the account is enabled after enabling");
+    Assert(!telegramStore.SetEnabled(telegram.Id!, true), "enabling again reports no change");
+    Assert(!telegramStore.SetEnabled("no-such-id", true), "an unknown account reports no change");
+    Assert(telegramStore.SetEnabled(telegram.Id!, false), "disabling reports a change");
 
     var unreadable = await new MessagingAccountService(telegramStore, decrypt: _ => string.Empty)
         .ProbeAsync(telegram.Id!);
@@ -196,17 +211,21 @@ void Assert(bool condition, string name)
 {
     var config = new AppConfig();
     var store = new MessagingAccountStore(() => config, saved => config = saved);
+    void SetWebChatEnabled(bool enabled) =>
+        config.MessagingAccounts[0] = config.MessagingAccounts[0] with { Enabled = enabled };
 
     // Nothing configured: the port must stay closed.
     Assert(!WebChatLaunch.ShouldStart(store.List()), "nothing configured means no server");
 
-    var account = store.Add(PlatformKind.WebChat, "本机网页", null);
-    Assert(!WebChatLaunch.ShouldStart(store.List()), "an added but disabled account does not start the server");
+    // WebChat accounts are defined only in config.json; the store's Add refuses them, so the
+    // launch tests build the account the way config.json would.
+    config.MessagingAccounts.Add(new MessagingAccount("wc1", PlatformKind.WebChat, "本机网页", false));
+    Assert(!WebChatLaunch.ShouldStart(store.List()), "a config-defined but disabled account does not start the server");
 
-    store.SetEnabled(account.Id!, true);
+    SetWebChatEnabled(true);
     Assert(WebChatLaunch.ShouldStart(store.List()), "an enabled WebChat account starts it");
 
-    store.SetEnabled(account.Id!, false);
+    SetWebChatEnabled(false);
     Assert(!WebChatLaunch.ShouldStart(store.List()), "disabling it stops it from starting");
 
     // Another platform being enabled must not drag the WebChat server up with it.
@@ -221,13 +240,11 @@ void Assert(bool condition, string name)
     Assert(!blocked.Started && control.StartCalls == 0, "no start is attempted while the rule says no");
     Assert(blocked.Message.Contains("端口保持关闭", StringComparison.Ordinal), "the message explains why nothing started");
 
-    store.SetEnabled(account.Id!, true);
+    SetWebChatEnabled(true);
     var started = WebChatLaunch.StartIfEnabled(store, control);
     Assert(started.Started && control.StartCalls == 1, "an enabled account starts the server once");
 
     control.RefuseStart = true;
-    store.SetEnabled(account.Id!, false);
-    store.SetEnabled(account.Id!, true);
     var refused = WebChatLaunch.StartIfEnabled(store, control);
     Assert(!refused.Started && refused.Message.Contains("换一个端口", StringComparison.Ordinal),
         "a refused start is reported as not started");
@@ -237,8 +254,8 @@ void Assert(bool condition, string name)
 {
     var config = new AppConfig();
     var store = new MessagingAccountStore(() => config, saved => config = saved);
-    var account = store.Add(PlatformKind.WebChat, "本机网页", null);
-    store.SetEnabled(account.Id!, true);
+    // Config.json-only account, enabled by hand: the same shape a user would edit into the file.
+    config.MessagingAccounts.Add(new MessagingAccount("wc1", PlatformKind.WebChat, "本机网页", true));
 
     // A remembered port is used at launch.
     var control = new RecordingWebChatControl();
@@ -682,6 +699,9 @@ void Assert(bool condition, string name)
     Assert(en["no.such.key"] == "no.such.key", "missing key returns the key");
     Assert(Localizer.SupportedLanguages.Count >= 2, "at least two languages");
 }
+
+try { Directory.Delete(piAgentDir, true); } catch (IOException) { }
+catch (UnauthorizedAccessException) { }
 
 Console.WriteLine($"All {checks} messaging checks passed.");
 

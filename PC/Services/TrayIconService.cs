@@ -11,7 +11,6 @@ namespace MyAiAssistant.Services;
 public class TrayIconService : IDisposable
 {
     private NotifyIcon? _notifyIcon;
-    private readonly FloatingOrbWindow _orb;
     private readonly DynamicIslandWindow _island;
     private readonly Func<bool, bool> _setAutoStart;
     private readonly Action _showClipboardHistory;
@@ -25,7 +24,6 @@ public class TrayIconService : IDisposable
     public event Action? ExitRequested;
 
     public TrayIconService(
-        FloatingOrbWindow orb,
         DynamicIslandWindow island,
         Func<bool, bool> setAutoStart,
         Action showClipboardHistory,
@@ -34,7 +32,6 @@ public class TrayIconService : IDisposable
         Action? showDashboardAccess = null,
         Action? showFairyCode = null)
     {
-        _orb = orb;
         _island = island;
         _setAutoStart = setAutoStart;
         _showClipboardHistory = showClipboardHistory;
@@ -50,7 +47,7 @@ public class TrayIconService : IDisposable
         var icon = LoadIcon();
         _notifyIcon = new NotifyIcon
         {
-            Text = "Fairy AI 语音助手",
+            Text = "仙灵 · 桌面助手",
             Icon = icon,
             Visible = true,
             ContextMenuStrip = BuildContextMenu()
@@ -140,15 +137,15 @@ public class TrayIconService : IDisposable
 
     private void ToggleVisibility()
     {
-        if (_orb.IsVisible || _island.IsVisible)
+        if (_island.IsVisible)
         {
-            _orb.Hide();
             _island.Hide();
             Log("Windows hidden to tray");
         }
         else
         {
-            _orb.Show();
+            // 恢复时保持它原来的状态：收起是药丸，展开就是对话面板。
+            _island.Show();
             Log("Windows shown from tray");
         }
     }
@@ -160,6 +157,33 @@ public class TrayIconService : IDisposable
         {
             _notifyIcon?.ShowBalloonTip(3000, title, message, icon);
         }
+        catch { }
+    }
+
+    /// <summary>
+    /// Show a notification that runs <paramref name="onClick"/> when the user clicks the balloon.
+    /// Used when a background task finishes and the result lives somewhere else: a notice the
+    /// user cannot act on is only half a notice.
+    /// </summary>
+    public void Notify(string title, string message, Action? onClick, ToolTipIcon icon = ToolTipIcon.Info)
+    {
+        var handler = onClick;
+        try
+        {
+            _notifyIcon?.ShowBalloonTip(5000, title, message, icon);
+        }
+        catch { }
+
+        if (handler is null) return;
+        // Balloon clicks arrive on this event; unsubscribe after one use so a later notice
+        // does not jump to the same place.
+        void OnClicked(object? sender, EventArgs args)
+        {
+            try { handler(); }
+            finally { _notifyIcon?.BalloonTipClicked -= OnClicked; }
+        }
+
+        try { if (_notifyIcon is not null) _notifyIcon.BalloonTipClicked += OnClicked; }
         catch { }
     }
 

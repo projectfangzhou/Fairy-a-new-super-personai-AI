@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using MyAiAssistant.Services.AgentControl;
 using MyAiAssistant.Services.Permissions;
 namespace MyAiAssistant.Services.FairyCode;
@@ -18,8 +19,12 @@ public sealed class FairyCodeSession : IDisposable
     private readonly Action<FairyCodeUiEvent>? _ui;
     private readonly bool _interactive;
     private readonly object _sync = new();
+    private readonly HashSet<string> _changedFiles = new(
+        OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+    private readonly StringBuilder _liveText = new();
     private PiAgentProcess? _process;
     private int _toolSteps;
+    private string _finalText = string.Empty;
     private bool _disposed;
 
     public FairyCodeSession(
@@ -59,6 +64,25 @@ public sealed class FairyCodeSession : IDisposable
     public DateTimeOffset StartedAt { get; }
     public string? LastError { get; private set; }
     public string Transcript { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// The final assistant answer (the text after the last tool call), or the whole transcript
+    /// when the engine never produced one. This is what the handoff block calls the summary.
+    /// </summary>
+    public string FinalText
+    {
+        get { lock (_sync) return _finalText; }
+    }
+
+    /// <summary>
+    /// Files the engine tried to write or edit and was allowed to change (Q16). Workspace writes
+    /// are allowed without a prompt (Q21), so this is the only place the chat handoff can learn
+    /// what was touched without parsing the engine's transcript.
+    /// </summary>
+    public IReadOnlyList<string> ChangedFiles
+    {
+        get { lock (_sync) return _changedFiles.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray(); }
+    }
 
     public bool IsRunning =>
         !Handle.Snapshot().IsTerminal && _process is not null && !_process.HasExited;
@@ -117,7 +141,33 @@ public sealed class FairyCodeSession : IDisposable
             return (false, $"{result.Reason}（{result.Decision}）");
         }
 
+        RecordMutation(call, classified.Request.Target);
         return (true, result.Reason);
+    }
+
+    /// <summary>
+    /// Remembers a write/edit that the gate actually allowed. A denied call is not a change;
+    /// a workspace write that was auto-allowed (Q21) still passes through here, which is why
+    /// the handoff can list it.
+    /// </summary>
+    private void RecordMutation(EngineToolCall call, string? target)
+    {
+        var tool = call.ToolName.Trim().ToLowerInvariant();
+        if (tool is not ("write" or "edit") || string.IsNullOrWhiteSpace(target)) return;
+
+        string normalized;
+        try
+        {
+            normalized = Path.GetFullPath(Path.IsPathFullyQualified(target)
+                ? target
+                : Path.Combine(Workspace, target));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            normalized = target;
+        }
+
+        lock (_sync) _changedFiles.Add(normalized);
     }
 
     /// <summary>
@@ -142,11 +192,25 @@ public sealed class FairyCodeSession : IDisposable
         return builder.ToString().TrimEnd();
     }
 
+    /// <summary>The first prompt of the session; the agent is idle, so no streaming flag is needed.</summary>
     public Task SendPromptAsync(string prompt)
     {
         var process = _process ?? throw new InvalidOperationException("引擎尚未启动");
         Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.PromptSent, prompt.Trim()));
         return process.SendPromptAsync(prompt);
+    }
+
+    /// <summary>
+    /// Sends a message into a session that is already running (Q15). Pi refuses a bare prompt
+    /// while the agent is processing, so this steers: the message is read at the next model step
+    /// of the same run. The task does not settle until that step is handled, so the handoff
+    /// outcome includes the follow-up's work instead of losing the message.
+    /// </summary>
+    public Task SendFollowUpAsync(string prompt)
+    {
+        var process = _process ?? throw new InvalidOperationException("引擎尚未启动");
+        Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.PromptSent, prompt.Trim()));
+        return process.SendPromptAsync(prompt, streamingBehavior: "steer");
     }
 
     public void OnEvent(PiEvent piEvent)
@@ -155,14 +219,22 @@ public sealed class FairyCodeSession : IDisposable
         {
             case PiEventKind.Text when !string.IsNullOrEmpty(piEvent.Text):
                 if (Transcript.Length < 20_000) Transcript += piEvent.Text;
+                lock (_sync)
+                {
+                    if (_liveText.Length < 12_000) _liveText.Append(piEvent.Text);
+                }
                 Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.AssistantText, piEvent.Text));
                 break;
             case PiEventKind.ToolStart:
                 _toolSteps++;
+                // The handoff wants the final answer, not the "let me look at the file" line that
+                // preceded a tool call. Start a fresh buffer at every tool boundary.
+                lock (_sync) _liveText.Clear();
                 Handle.ReportProgress(_toolSteps, _toolSteps, $"工具：{piEvent.ToolName ?? "未知"}");
                 Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.ToolStart, piEvent.ToolName ?? "未知"));
                 break;
             case PiEventKind.Settled:
+                CaptureFinalText();
                 // A terminal session is one long-lived task: the turn ended, the session did
                 // not. Completing it would also make every later tool call look like it came
                 // from a finished task.
@@ -177,6 +249,7 @@ public sealed class FairyCodeSession : IDisposable
                 break;
             case PiEventKind.Error:
                 LastError = piEvent.Detail;
+                CaptureFinalText();
                 Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.Failed, piEvent.Detail ?? "引擎扩展报错"));
                 Handle.Fail(piEvent.Detail ?? "引擎扩展报错");
                 _log($"Fairy Code 引擎报错：{piEvent.Detail}");
@@ -184,8 +257,27 @@ public sealed class FairyCodeSession : IDisposable
         }
     }
 
+    /// <summary>Freezes the assistant text that the handoff block will call the summary.</summary>
+    private void CaptureFinalText()
+    {
+        lock (_sync)
+        {
+            var live = _liveText.ToString().Trim();
+            _finalText = live.Length > 0 ? live : Transcript.Trim();
+        }
+    }
+
+    /// <summary>An operational note for the terminal surface (for example, which global Pi
+    /// extension had to be skipped). It is not assistant text and never enters the transcript.</summary>
+    public void Note(string text)
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+            Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.Notice, text));
+    }
+
     public void Complete()
     {
+        CaptureFinalText();
         if (Handle.Complete())
         {
             Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.Completed, "本轮结束"));
@@ -196,6 +288,7 @@ public sealed class FairyCodeSession : IDisposable
     public void Fail(string error)
     {
         LastError = error;
+        CaptureFinalText();
         if (Handle.Fail(error))
         {
             Emit(new FairyCodeUiEvent(FairyCodeUiEventKind.Failed, error));

@@ -53,7 +53,7 @@
           <a class="cta" data-release-center href="https://projectark-fairy.de5.net/release/#downloads"><span data-i18n="hero.cta1">前往发布中心</span><span class="arrow" aria-hidden="true">↗</span></a>
           <a class="cta ghost" href="#account"><span data-i18n="hero.cta2">账号门户</span><span class="pill" data-i18n="status.planned">规划中</span></a>
         </div>
-        <p class="fine" data-i18n="hero.fine">账号门户尚未启用；发布中心的正式域名还在绑定中。两处地址都写在本页，状态以页面标注为准。</p>
+        <p class="fine" data-i18n="hero.fine">账号门户已接入邮箱认证；发布中心域名仍在绑定中。验证邮件与密码恢复回调需由项目配置允许本站地址。</p>
       </div>
       <aside class="seal-wrap" aria-hidden="true">
         <div class="seal">
@@ -438,12 +438,17 @@
       <p class="sectag mono">§ 06 <span data-i18n="ac.tag">账号与隐私</span></p>
       <div class="sec-grid">
         <div>
-          <h2 data-i18n="ac.h2">账号门户：入口在这里，状态是未启用。</h2>
+          <h2 data-i18n="ac.h2">账号门户：用邮箱注册与登录。</h2>
           <p data-i18n="ac.p1">将来它只做五件事：注册、登录、邮箱验证、密码重置、账号管理与删除说明。它不浏览、也不解密你的会话。</p>
-          <p data-i18n="ac.p2">现在还没有接入认证服务，所以点了也不会有注册表单。把这个入口放在明处，是为了让“有没有账号系统”这件事一眼可见，而不是藏在脚注里。</p>
-          <p class="actions">
-            <a class="cta ghost dark" data-account-portal href="https://projectark-fairy.de5.net/account/#portal"><span data-i18n="ac.cta">账号门户（未启用）</span><span class="pill" data-i18n="status.planned">规划中</span></a>
-          </p>
+          <p data-i18n="ac.p2">账号服务已接入 Supabase Auth。邮箱验证、密码重置和删除说明均在此处处理；仙灵不浏览、也不解密你的会话。</p>
+          <form class="auth-form" id="auth-form">
+            <label><span data-i18n="ac.email">邮箱</span><input id="auth-email" type="email" autocomplete="email" required></label>
+            <label><span data-i18n="ac.password">密码</span><input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>
+            <div class="actions"><button class="cta dark" type="submit" data-auth-action="signin" data-i18n="ac.signin">登录</button><button class="cta dark" type="submit" data-auth-action="signup" data-i18n="ac.signup">注册</button></div>
+            <div class="actions"><button class="text-button" type="button" data-auth-action="reset" data-i18n="ac.reset">发送密码重置邮件</button><button class="text-button" type="button" data-auth-action="signout" data-i18n="ac.signout">注销</button></div>
+            <p id="auth-status" class="auth-status" role="status" aria-live="polite" data-i18n="ac.status">正在检查认证服务……</p>
+          </form>
+          <p class="fine" data-i18n="ac.delete">账号删除：请先注销并通过赞助邮箱联系维护者；静态站不调用 Admin API，也不读取或解密会话内容。</p>
         </div>
         <div class="privacy">
           <h3 data-i18n="ac.pr.h">隐私说明</h3>

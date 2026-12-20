@@ -11,6 +11,7 @@
     <!-- The shipping PC code, not a reimplementation: the phone talks to the same server the app runs. -->
     <Compile Include="../../Services/LanSyncService.cs" Link="Production/LanSyncService.cs" />
     <Compile Include="../../Services/ConfigManager.cs" Link="Production/ConfigManager.cs" />
+    <Compile Include="../../Services/PiAuthKeySource.cs" Link="Production/PiAuthKeySource.cs" />
     <Compile Include="../../Services/ApiKeyProtector.cs" Link="Production/ApiKeyProtector.cs" />
     <Compile Include="../../Services/ISyncService.cs" Link="Production/ISyncService.cs" />
     <Compile Include="../../Services/PairedTaskBridge.cs" Link="Production/PairedTaskBridge.cs" />

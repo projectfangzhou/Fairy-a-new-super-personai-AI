@@ -81,7 +81,8 @@ public enum FairyCodeUiEventKind
     ToolDecision,
     Completed,
     Failed,
-    Stopped
+    Stopped,
+    Notice
 }
 
 public sealed record FairyCodeUiEvent(FairyCodeUiEventKind Kind, string Text, bool? Allowed = null);

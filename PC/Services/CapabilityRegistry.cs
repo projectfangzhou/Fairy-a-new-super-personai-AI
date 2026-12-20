@@ -78,6 +78,13 @@ public static class CapabilityRegistry
         sb.AppendLine("- get_token_usage: 查看用量");
         sb.AppendLine("- set_token_limit(limit): 设置限额");
         sb.AppendLine();
+        sb.AppendLine("### 12. 编码任务 (Fairy Code)");
+        sb.AppendLine("- fairy_code(prompt): 把编码任务派发给工作区里的编码 agent");
+        sb.AppendLine("- fairy_code_status(task_id): 查询已派发任务的进度，省略 task_id 列出全部");
+        sb.AppendLine("- 用于改代码、修 bug、重构、补测试；派发后立即返回，任务在后台跑");
+        sb.AppendLine("- 任务结束时结果（改动文件 + 摘要）会回到当前对话；运行中用户再说的话会问是派给 Fairy Code 还是开始新对话");
+        sb.AppendLine("- 不适合问知识、查文档或闲聊");
+        sb.AppendLine();
         sb.AppendLine("## 人格设定");
         sb.AppendLine(config.Personality.SystemPrompt);
         sb.AppendLine();
@@ -117,7 +124,8 @@ public static class CapabilityRegistry
             {
                 "screen_automation", "3d_model_generation", "tts_voice_clone",
                 "vision_analysis", "knowledge_base", "reminders", "shortcuts",
-                "web_search", "translation", "skills", "token_management"
+                "web_search", "translation", "skills", "token_management",
+                "coding_tasks"
             }
         };
         return JsonSerializer.Serialize(capabilities, new JsonSerializerOptions { WriteIndented = true });

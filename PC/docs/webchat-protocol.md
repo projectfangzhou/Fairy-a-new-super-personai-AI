@@ -1,8 +1,44 @@
 # WebChat 协议
 
-本机自建的对话服务：一个回环 WebSocket，连上就能和助手聊天，回复按模型输出流式到达。不需要任何外部账号——它用你自己配置的模型和密钥，所以默认不启动，只在控制中心「网页对话（WebChat）」里手动开启，或存在已启用的 WebChat 账号时随应用启动。
+本机自建的对话服务：一个回环 WebSocket，连上就能和助手聊天，回复按模型输出流式到达。不需要任何外部账号——它用你自己配置的模型和密钥。
 
-- 地址：`ws://127.0.0.1:9881/`（端口可在代码里改；控制中心显示当前实际地址）
+> **默认不启用，只能通过 `config.json` 开启，没有任何界面/API 入口。**
+>
+> 浏览器对话页（原来的 `/chat`）、控制中心里的 WebChat 卡片和 `/api/webchat` 系列接口
+> （`GET /api/webchat`、`POST /api/webchat/start|stop`）都已移除。控制中心的「消息平台账号」
+> 下拉来自 `/api/platforms`，里面不会出现「网页内嵌对话」；`/api/accounts` 也不会列出
+> WebChat 账号，对 WebChat 账号 id 的检测、启用、停用、删除请求一律被拒绝。设置向导的
+> 平台选择器和账号列表同样不含 WebChat。
+>
+> 要开启它，手动编辑应用 exe 同目录下的 `config.json`：
+>
+> 1. 在 `MessagingAccounts` 里加一条 WebChat 账号，并把 `Enabled` 设为 `true`。`Platform`
+>    用的是枚举数值（`PlatformKind.WebChat = 16`）：
+>
+>    ```json
+>    {
+>      "WebChat": { "Port": 9881 },
+>      "MessagingAccounts": [
+>        {
+>          "Id": "wc1",
+>          "Platform": 16,
+>          "DisplayName": "本机网页",
+>          "Enabled": true
+>        }
+>      ]
+>    }
+>    ```
+>
+> 2. `WebChat.Port` 是希望它监听的回环端口（默认 9881）。
+>
+> 下次启动时，`WebChatLaunch.StartIfEnabled` 读到启用的 WebChat 账号才会打开端口；没有启用的
+> 账号时端口保持关闭。应用之后保存配置时会把这条账号原样写回，不需要在界面上维护它；要关闭
+> 或删除它，改 `config.json` 即可。
+>
+> 之所以不在界面上留入口：一个没有随产品发布的客户端、也不能从产品里打开的服务，摆在
+> 下拉里只会让人以为「这里能聊天」，而实际上哪里都聊不了。宁可它安静地待在配置里。
+
+- 地址：`ws://127.0.0.1:9881/`（端口可在 `config.json` 里改）
 - 传输：WebSocket，**文本帧**，每帧一个 JSON 对象
 - 鉴权：无。它只绑回环地址；能连上就意味着进程能访问本机，这与本机任何本地服务的信任模型一致
 
@@ -58,7 +94,7 @@ socket.onmessage = (event) => {
 socket.onopen = () => socket.send(JSON.stringify({ type: 'message', text: '你好' }));
 ```
 
-控制中心自带一个可用的页面（启动服务后在控制中心点「打开对话页」，或直接访问 `http://127.0.0.1:8080/chat`），它的源码就是按上面这套规则写的，可以当作参考实现。
+这里没有随产品发布的客户端页面可以照着抄——上面的片段就是全部约定。要自己写一个，按它来即可。
 
 要在自己机器上真正跑一遍（而不只是读文档）：
 
@@ -66,7 +102,7 @@ socket.onopen = () => socket.send(JSON.stringify({ type: 'message', text: '你�
 dotnet run --project PC/Tools/WebChatHarness -- 9882 8901 gemma2:2b
 ```
 
-它会按给出的端口起 WebChat 服务与仪表盘，打印 `/chat?port=…` 地址和控制令牌，然后等你 Ctrl+C。第三个参数可选，给了就把这份 harness 自己的配置指向本机 Ollama 模型（写的是 harness 自己 exe 旁的 config.json，不碰应用的配置）。不带参数执行 `--check` 则只打印本机实况：守护进程是否在跑、能读到哪些模型、当前配置用的是哪个。
+它会按给出的端口起 WebChat 服务（`ws://127.0.0.1:<端口>/`，用上面的最小客户端或自己的客户端连）和独立的控制中心仪表盘（里面没有网页对话卡片，也不再有 `/api/webchat*` 或 `/chat`），打印控制令牌，然后等你 Ctrl+C。第三个参数可选，给了就把这份 harness 自己的配置指向本机 Ollama 模型（写的是 harness 自己 exe 旁的 config.json，不碰应用的配置）。不带参数执行 `--check` 则只打印本机实况：守护进程是否在跑、能读到哪些模型、当前配置用的是哪个。
 
 ## 边界与已知取舍
 

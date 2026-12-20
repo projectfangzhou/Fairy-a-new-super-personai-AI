@@ -13,8 +13,6 @@
     <Compile Include="../../Services/Dashboard/IAccountControl.cs" Link="Dashboard/IAccountControl.cs" />
     <Compile Include="../../Services/Account/AccountRules.cs" Link="Account/AccountRules.cs" />
     <Compile Include="../../Services/Wallpaper/WallpaperPolicy.cs" Link="Wallpaper/WallpaperPolicy.cs" />
-    <Compile Include="../../Services/Dashboard/IWebChatControl.cs" Link="Dashboard/IWebChatControl.cs" />
-    <Compile Include="../../Services/Dashboard/WebChatPage.cs" Link="Dashboard/WebChatPage.cs" />
     <Compile Include="../../Services/Messaging/IChatResponder.cs" Link="Messaging/IChatResponder.cs" />
     <Compile Include="../../Services/Messaging/WebSocketFraming.cs" Link="Messaging/WebSocketFraming.cs" />
     <Compile Include="../../Services/Messaging/WebChatProtocol.cs" Link="Messaging/WebChatProtocol.cs" />
@@ -49,6 +47,8 @@
     <Compile Include="../../Services/Pairing/PairingModels.cs" Link="Pairing/PairingModels.cs" />
     <Compile Include="../../Services/LocalSendPeersModels.cs" Link="LocalSendPeersModels.cs" />
     <Compile Include="../../Services/ConfigManager.cs" Link="ConfigManager.cs" />
+    <Compile Include="../../Services/PiAuthKeySource.cs" Link="PiAuthKeySource.cs" />
+    <Compile Include="../../Services/Dashboard/ConfigSettingsStore.cs" Link="Dashboard/ConfigSettingsStore.cs" />
     <Compile Include="../../Services/CustomPlatformConfig.cs" Link="CustomPlatformConfig.cs" />
     <Compile Include="../../Services/ApiKeyProtector.cs" Link="ApiKeyProtector.cs" />
     <Compile Include="../../Services/WebDashboardService.cs" Link="Dashboard/WebDashboardService.cs" />

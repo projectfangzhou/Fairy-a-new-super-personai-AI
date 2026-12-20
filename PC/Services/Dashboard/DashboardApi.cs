@@ -1,3 +1,4 @@
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -56,9 +57,9 @@ public sealed class DashboardApi
     private readonly IMcpStatus? _mcp;
     private readonly byte[] _token;
     private readonly IAppearanceControl? _appearance;
-    private readonly IWebChatControl? _webChat;
     private readonly IAccountControl? _account;
     private readonly IWallpaperControlView? _wallpaper;
+    private readonly CodingEngineRegistry? _engines;
 
     public DashboardApi(AgentControlCenter center, OperationAudit audit, string controlToken,
         ISettingsStore? settings = null, MessagingAccountStore? accounts = null,
@@ -68,9 +69,11 @@ public sealed class DashboardApi
         INotificationSettings? notificationSettings = null, NotificationCenter? notificationCenter = null,
         IHomeAssistantControl? homeAssistant = null, SystemNotificationRelay? systemNotifications = null,
         ISummarySyncControl? summarySync = null, IScreenSessionControl? screenSession = null, IMcpStatus? mcp = null,
-        IAppearanceControl? appearance = null, IWebChatControl? webChat = null,
-        IAccountControl? account = null, IWallpaperControlView? wallpaper = null)
+        IAppearanceControl? appearance = null,
+        IAccountControl? account = null, IWallpaperControlView? wallpaper = null,
+        CodingEngineRegistry? engines = null)
     {
+        _engines = engines;
         _center = center ?? throw new ArgumentNullException(nameof(center));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
         ArgumentException.ThrowIfNullOrWhiteSpace(controlToken);
@@ -91,7 +94,6 @@ public sealed class DashboardApi
         _screenSession = screenSession;
         _mcp = mcp;
         _appearance = appearance;
-        _webChat = webChat;
         _account = account;
         _wallpaper = wallpaper;
     }
@@ -115,9 +117,9 @@ public sealed class DashboardApi
             "/api/settings" => ReadSettings(),
             "/api/appearance/theme" => ReadTheme(),
             "/api/platforms" => Platforms(),
-            "/api/webchat" => WebChatState(),
             "/api/accounts" => Accounts(),
             "/api/fairycode" => FairyCodeSessions(),
+            "/api/fairycode/engines" => FairyCodeEngines(),
             "/api/localsend" => LocalSendState(),
             "/api/pairing" => PairingStateResponse(),
             "/api/transfer" => TransferStateResponse(),
@@ -143,10 +145,9 @@ public sealed class DashboardApi
         if (path.StartsWith("/api/account/", StringComparison.Ordinal)) return await RunAccountActionAsync(path, body).ConfigureAwait(false);
         if (path.StartsWith("/api/wallpaper/", StringComparison.Ordinal)) return WallpaperAction(path, body);
 
-        if (path == "/api/webchat/start") return ApplyWebChat(start: true, body);
-        if (path == "/api/webchat/stop") return ApplyWebChat(start: false, body);
         if (path == "/api/fairycode/start") return await StartFairyCodeAsync(body).ConfigureAwait(false);
         if (path == "/api/fairycode/probe") return await ProbeFairyCodeAsync().ConfigureAwait(false);
+        if (path == "/api/fairycode/workspace") return ApplyFairyCodeWorkspace(body);
         if (path == "/api/localsend") return ApplyLocalSend(body);
         if (path == "/api/localsend/send") return await SendLocalSendAsync(body).ConfigureAwait(false);
         if (path == "/api/pairing/settings") return ApplyPairingSettings(body);
@@ -519,7 +520,8 @@ public sealed class DashboardApi
                 ReadEndpoint(root, "vision"),
                 ReadText(root, "personalityName"),
                 ReadText(root, "systemPrompt"),
-                ReadText(root, "wakeWord"));
+                ReadText(root, "wakeWord"),
+                ReadBool(root, "speakTypedReplies"));
 
             foreach (var endpoint in new[] { update.Llm, update.FallbackLlm, update.Asr, update.Tts, update.Vision })
             {
@@ -535,7 +537,7 @@ public sealed class DashboardApi
         }
 
         if (update is { Llm: null, FallbackLlm: null, Asr: null, Tts: null, Vision: null,
-                PersonalityName: null, SystemPrompt: null, WakeWord: null })
+                PersonalityName: null, SystemPrompt: null, WakeWord: null, SpeakTypedReplies: null })
             return BadRequest("没有需要修改的字段");
 
         _settings.Update(update);
@@ -925,6 +927,8 @@ public sealed class DashboardApi
     private DashboardResponse Platforms()
     {
         // Built-in adapters are included so the catalogue matches what can actually be added.
+        // WebChat is implemented but config.json-only: listing it here put "网页内嵌对话" in the
+        // control centre's add-account dropdown, where it could only ever fail.
         var registry = new MessagingPlatformRegistry(new IMessagingAdapter[]
         {
             new TelegramAdapter(null),
@@ -932,32 +936,35 @@ public sealed class DashboardApi
             new QQOfficialAdapter(() => null, () => null),
             new WebChatAdapter()
         });
-        var platforms = registry.Platforms.Select(p => new
-        {
-            kind = p.Kind.ToString(),
-            name = p.DisplayName,
-            implemented = p.State == ImplementationState.Implemented,
-            requirement = p.Requirement,
-            fields = MessagingAccountService.RequiredFields(p.Kind).Select(f => new
+        var platforms = registry.Platforms
+            .Where(p => !MessagingAccountService.IsConfigOnly(p.Kind))
+            .Select(p => new
             {
-                key = f.Key,
-                label = f.Label,
-                secret = f.IsSecret
-            })
-        });
+                kind = p.Kind.ToString(),
+                name = p.DisplayName,
+                implemented = p.State == ImplementationState.Implemented,
+                requirement = p.Requirement,
+                fields = MessagingAccountService.RequiredFields(p.Kind).Select(f => new
+                {
+                    key = f.Key,
+                    label = f.Label,
+                    secret = f.IsSecret
+                })
+            });
         return DashboardResponse.Json(JsonSerializer.Serialize(new { platforms }, JsonOptions));
     }
 
     /// <summary>
-    /// Turns one account on or off. Enabling is what decides whether an account-bearing capability
-    /// runs at launch (the WebChat server is the first one that reads it), so this has to be
-    /// reachable from the control surface — otherwise the rule "an enabled account starts it" can
-    /// never be satisfied by a user.
+    /// Turns one account on or off. Some account-bearing capabilities read this at launch, so the
+    /// control surface has to be able to flip it for the platforms it manages. Config.json-only
+    /// accounts (WebChat) are refused: they are not managed here, and the enabled flag that starts
+    /// the WebSocket server is edited in config.json alone.
     /// </summary>
     private DashboardResponse SetAccountEnabled(string id, bool enabled)
     {
         if (_accounts is null) return Unavailable("账号存储不可用");
-        if (_accounts.Find(id) is null) return BadRequest("账号不存在。");
+        if (_accounts.Find(id) is not { } account) return BadRequest("账号不存在。");
+        if (MessagingAccountService.IsConfigOnly(account.Platform)) return ConfigOnlyAccount();
 
         var changed = _accounts.SetEnabled(id, enabled);
         var message = changed
@@ -972,17 +979,22 @@ public sealed class DashboardApi
     private DashboardResponse Accounts()
     {
         if (_accounts is null) return Unavailable("账号存储不可用");
-        var accounts = _accounts.List().Select(a => new
-        {
-            id = a.Id,
-            platform = a.Platform.ToString(),
-            platformName = a.PlatformName,
-            displayName = a.DisplayName,
-            enabled = a.Enabled,
-            filledFields = a.FilledFields,
-            missingFields = a.MissingFields,
-            implemented = a.Implemented
-        });
+        // Config.json-only accounts (WebChat) are deliberately invisible here: every action the
+        // page can take on an account is refused for them, so listing one would only offer dead
+        // buttons.
+        var accounts = _accounts.List()
+            .Where(a => !MessagingAccountService.IsConfigOnly(a.Platform))
+            .Select(a => new
+            {
+                id = a.Id,
+                platform = a.Platform.ToString(),
+                platformName = a.PlatformName,
+                displayName = a.DisplayName,
+                enabled = a.Enabled,
+                filledFields = a.FilledFields,
+                missingFields = a.MissingFields,
+                implemented = a.Implemented
+            });
         return DashboardResponse.Json(JsonSerializer.Serialize(new { accounts }, JsonOptions));
     }
 
@@ -1076,6 +1088,9 @@ public sealed class DashboardApi
 
     private async Task<DashboardResponse> ProbeAccountAsync(string accountId)
     {
+        // Refuse config-only accounts before looking at the service: a hidden account must look
+        // refused whether or not a probe service happens to be wired.
+        if (IsConfigOnlyAccount(accountId)) return ConfigOnlyAccount();
         if (_accountService is null) return Unavailable("账号服务不可用");
         var result = await _accountService.ProbeAsync(accountId).ConfigureAwait(false);
         return DashboardResponse.Json(JsonSerializer.Serialize(new
@@ -1089,9 +1104,26 @@ public sealed class DashboardApi
     private DashboardResponse RemoveAccount(string accountId)
     {
         if (_accounts is null) return Unavailable("账号存储不可用");
+        if (IsConfigOnlyAccount(accountId)) return ConfigOnlyAccount();
         var removed = _accounts.Remove(accountId);
         return Action(removed, "已删除账号", "账号不存在");
     }
+
+    /// <summary>
+    /// True when the account exists but is config.json-only. Checked through both stores so it
+    /// still holds when the API is constructed with only one of them.
+    /// </summary>
+    private bool IsConfigOnlyAccount(string accountId) =>
+        _accounts?.Find(accountId) is { } account
+            ? MessagingAccountService.IsConfigOnly(account.Platform)
+            : _accountService?.IsConfigOnlyAccount(accountId) == true;
+
+    /// <summary>
+    /// Refusal for any API action aimed at a config.json-only account. Deliberately the same
+    /// client error for probe/remove/enable/disable: none of them can be done from a browser.
+    /// </summary>
+    private static DashboardResponse ConfigOnlyAccount() =>
+        BadRequest("网页内嵌对话账号只支持在 config.json 里配置，不能通过界面或接口管理。");
 
     private DashboardResponse FairyCodeSessions()
     {
@@ -1123,6 +1155,75 @@ public sealed class DashboardApi
         }, JsonOptions));
     }
 
+    /// <summary>
+    /// Every coding agent this machine has, detected or not, with whether dispatch is allowed.
+    /// The list is the honest one: an engine marked undispatchable says why, instead of looking
+    /// like a missing feature.
+    /// </summary>
+    private DashboardResponse FairyCodeEngines()
+    {
+        if (_engines is null) return Unavailable("引擎注册表未启用");
+        var config = ConfigManager.Load().FairyCode;
+        var engines = _engines.Refresh().Select(e => new
+        {
+            id = e.Id,
+            name = e.DisplayName,
+            version = e.Version,
+            locator = e.Locator,
+            canDispatch = e.CanDispatch,
+            note = e.Note
+        });
+        var dispatch = _engines.DefaultDispatchable(config.Engine);
+        return DashboardResponse.Json(JsonSerializer.Serialize(new
+        {
+            engines,
+            workspace = config.Workspace,
+            dispatchEngine = dispatch?.Id,
+            dispatchName = dispatch?.DisplayName
+        }, JsonOptions));
+    }
+
+    /// <summary>
+    /// Saves the default workspace used when a coding task is dispatched from chat. Rejects a
+    /// path that does not exist: storing a wrong one would make every later dispatch fail with a
+    /// confusing message instead of failing now, where it can be corrected.
+    /// </summary>
+    private DashboardResponse ApplyFairyCodeWorkspace(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return BadRequest("缺少请求体");
+
+        string? workspace;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return BadRequest("请求体必须是对象");
+            workspace = ReadText(root, "workspace");
+        }
+        catch (JsonException)
+        {
+            return BadRequest("请求体不是合法 JSON");
+        }
+
+        var trimmed = (workspace ?? string.Empty).Trim();
+        if (trimmed.Length > 0 && !Directory.Exists(trimmed))
+        {
+            return DashboardResponse.Json(
+                JsonSerializer.Serialize(new { ok = false, message = $"目录不存在：{trimmed}" }, JsonOptions), 400);
+        }
+
+        var config = ConfigManager.Load();
+        config.FairyCode.Workspace = trimmed;
+        ConfigManager.Save(config);
+
+        return DashboardResponse.Json(JsonSerializer.Serialize(new
+        {
+            ok = true,
+            message = trimmed.Length == 0 ? "已清除默认工作区" : "已保存",
+            workspace = trimmed
+        }, JsonOptions));
+    }
+
     private async Task<DashboardResponse> StartFairyCodeAsync(string? body)
     {
         if (_fairyCode is null) return Unavailable("Fairy Code 未启用");
@@ -1149,87 +1250,6 @@ public sealed class DashboardApi
         return DashboardResponse.Json(
             JsonSerializer.Serialize(new { ok = result.Ok, message = result.Message, taskId = result.TaskId }, JsonOptions),
             result.Ok ? 200 : 409);
-    }
-
-    private DashboardResponse WebChatState()
-    {
-        if (_webChat is null) return Unavailable("WebChat 服务不可用");
-        var status = _webChat.Status();
-        return DashboardResponse.Json(JsonSerializer.Serialize(new
-        {
-            running = status.Running,
-            port = status.Port,
-            url = status.Url,
-            clients = status.Clients
-        }, JsonOptions));
-    }
-
-    private DashboardResponse ApplyWebChat(bool start, string? body)
-    {
-        if (_webChat is null) return Unavailable("WebChat 服务不可用");
-
-        int? port = null;
-        if (start && !string.IsNullOrWhiteSpace(body))
-        {
-            if (!TryReadPort(body, out port, out var portError)) return BadRequest(portError!);
-        }
-
-        var (ok, message) = start ? _webChat.Start(port) : _webChat.Stop();
-        if (!ok) return DashboardResponse.Json(JsonSerializer.Serialize(new { ok, message }, JsonOptions), 400);
-
-        var status = _webChat.Status();
-        return DashboardResponse.Json(JsonSerializer.Serialize(new
-        {
-            ok,
-            message,
-            running = status.Running,
-            port = status.Port
-        }, JsonOptions));
-    }
-
-    /// <summary>
-    /// Reads the optional <c>port</c> from a start request. Absent means "use the current port";
-    /// a present but unusable value is a client error rather than a silent fallback, because the
-    /// whole point of letting the caller choose is to escape a busy default port.
-    /// </summary>
-    private static bool TryReadPort(string body, out int? port, out string? error)
-    {
-        port = null;
-        error = null;
-
-        JsonDocument document;
-        try
-        {
-            document = JsonDocument.Parse(body);
-        }
-        catch (JsonException)
-        {
-            error = "请求体不是合法 JSON。";
-            return false;
-        }
-
-        using (document)
-        {
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return true;
-            if (!root.TryGetProperty("port", out var element)) return true;
-            if (element.ValueKind == JsonValueKind.Null) return true;
-
-            if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var value))
-            {
-                error = "port 必须是数字。";
-                return false;
-            }
-
-            if (value is < 1 or > 65535)
-            {
-                error = $"端口 {value} 不在 1-65535 范围内。";
-                return false;
-            }
-
-            port = value;
-            return true;
-        }
     }
 
     private DashboardResponse LocalSendState()

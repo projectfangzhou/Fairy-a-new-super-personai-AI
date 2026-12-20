@@ -1,10 +1,10 @@
 # 仙灵（FairyAI）
 
-一个 AI 语音助手，两端在同一个仓库里：
+一个本地优先的 AI 助手，两端在同一个仓库里：
 
 | 目录 | 是什么 | 技术栈 |
 |---|---|---|
-| `PC/` | Windows 桌面端（悬浮球 + 灵动岛） | .NET 8 WPF，Inno Setup 打包 |
+| `PC/` | Windows 桌面端（药丸 + 对话面板 / 全屏；面板里可直接处理待审批） | .NET 8 WPF，Inno Setup 打包 |
 | `Android/` | 手机端 | .NET MAUI（net10.0-android） |
 
 > 鸿蒙端不在这个仓库里。

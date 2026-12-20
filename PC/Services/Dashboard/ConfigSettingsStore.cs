@@ -17,7 +17,8 @@ public sealed class ConfigSettingsStore : ISettingsStore
             VisionEndpoint(config.Vision),
             config.Personality.Name,
             config.Personality.SystemPrompt,
-            config.WakeWord.WakeWord);
+            config.WakeWord.WakeWord,
+            config.Chat.SpeakTypedReplies);
     }
 
     public void Update(SettingsUpdate update)
@@ -34,12 +35,14 @@ public sealed class ConfigSettingsStore : ISettingsStore
         if (update.PersonalityName is not null) config.Personality.Name = update.PersonalityName;
         if (update.SystemPrompt is not null) config.Personality.SystemPrompt = update.SystemPrompt;
         if (update.WakeWord is not null) config.WakeWord.WakeWord = update.WakeWord;
+        if (update.SpeakTypedReplies is not null) config.Chat.SpeakTypedReplies = update.SpeakTypedReplies.Value;
 
         ConfigManager.Save(config);
     }
 
     private static EndpointSettings LlmEndpoint(LLMConfig c) =>
-        new(c.Provider, c.BaseUrl, c.Model, null, !string.IsNullOrEmpty(c.ApiKey));
+        new(c.Provider, c.BaseUrl, c.Model, null, !string.IsNullOrEmpty(c.ApiKey),
+            c.ApiKeyFromPiAuth ? EndpointSettings.PiAuthSource : null);
 
     private static EndpointSettings AsrEndpoint(ASRConfig c) =>
         new(c.Provider, c.BaseUrl, string.Empty, null, !string.IsNullOrEmpty(c.ApiKey));

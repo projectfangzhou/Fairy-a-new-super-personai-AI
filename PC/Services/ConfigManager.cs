@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MyAiAssistant.Services;
 
@@ -38,6 +39,40 @@ public class AppConfig
 
     /// <summary>Runtime preferences of the built-in web chat server.</summary>
     public WebChatConfig WebChat { get; set; } = new();
+
+    /// <summary>Fairy Code settings: which engine dispatches, and the default workspace.</summary>
+    public FairyCodeConfig FairyCode { get; set; } = new();
+
+    /// <summary>Desktop chat preferences.</summary>
+    public ChatConfig Chat { get; set; } = new();
+}
+
+/// <summary>
+/// 桌面聊天的偏好（决策 Q13/Q19）。只有全局开关，没有逐轮按钮：默认关——打字提问时你已经在
+/// 看答案，念出来是噪声；语音提问的回答始终朗读，不受这个开关影响。
+/// </summary>
+public class ChatConfig
+{
+    /// <summary>打字提问时是否朗读回答。默认关。</summary>
+    public bool SpeakTypedReplies { get; set; }
+}
+
+/// <summary>
+/// Fairy Code 的设置。工作区由用户配置（DESIGN 决策 Q23/Q27），不由模型猜：派发一个编码任务
+/// 需要明确的目标目录，猜错就是改错项目。
+/// </summary>
+public class FairyCodeConfig
+{
+    /// <summary>
+    /// 默认工作区。空表示未配置；此时 <c>fairy_code</c> 工具会拒绝派发并说明原因，而不是自己挑一个目录。
+    /// </summary>
+    public string Workspace { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 派发用的引擎。只认注册表里 <c>CanDispatch</c> 为真的引擎；其它值会被注册表拒绝并说明。
+    /// 默认 Pi Agent，因为它是唯一接上审批闸门的那一个。
+    /// </summary>
+    public string Engine { get; set; } = "pi";
 }
 
 /// <summary>
@@ -83,11 +118,42 @@ public class PersonalityConfig
 
 public class LLMConfig
 {
+    private string _apiKey = "";
+
     public string Provider { get; set; } = "Kimi";
-    public string ApiKey { get; set; } = "";
+
+    /// <summary>
+    /// The key used to talk to the provider. Setting it from outside always means the user (or the
+    /// wizard) supplied it, which clears <see cref="ApiKeyFromPiAuth"/> — otherwise a key typed in
+    /// the settings page could keep being treated as a Pi fallback and fail to be saved.
+    /// </summary>
+    public string ApiKey
+    {
+        get => _apiKey;
+        set
+        {
+            _apiKey = value ?? "";
+            ApiKeyFromPiAuth = false;
+        }
+    }
+
     public string BaseUrl { get; set; } = "https://api.moonshot.cn/v1/chat/completions";
     public string Model { get; set; } = "kimi-k2.6";
     public bool RequireModelName { get; set; } = true;
+
+    /// <summary>
+    /// True when <see cref="ApiKey"/> was filled from Pi's auth.json because config.json had no key.
+    /// Such a key is usable in memory but is never written back to config.json by <see cref="ConfigManager.Save"/>.
+    /// </summary>
+    [JsonIgnore]
+    public bool ApiKeyFromPiAuth { get; private set; }
+
+    /// <summary>Load-only: install a key read from Pi's auth store without marking it as user-supplied.</summary>
+    internal void SetApiKeyFromPiAuth(string key)
+    {
+        _apiKey = key;
+        ApiKeyFromPiAuth = true;
+    }
 }
 
 public class WakeWordConfig
@@ -115,9 +181,11 @@ public class PerformanceConfig
 
 public class IslandUIConfig
 {
+    /// <summary>
+    /// 药丸面板里是否显示文字输入框。默认显示；关掉之后面板只用语音。
+    /// （旧的「输入框位置」选项随着输入框搬进药丸面板一起删掉了——位置现在由面板决定。）
+    /// </summary>
     public bool ShowInputBox { get; set; } = true;
-    /// <summary>left-bottom / right-bottom / center-bottom</summary>
-    public string InputBoxPosition { get; set; } = "right-bottom";
 }
 
 public class ASRConfig
@@ -475,6 +543,16 @@ public static class ConfigManager
                 if (ApiKeyProtector.IsLocked() && hadStoredKey && string.IsNullOrEmpty(config.LLM.ApiKey))
                     failure = "凭据库因多次解密失败被暂时锁定，已保存的 API key 读不出来（约 30 分钟后自动解锁）。";
 
+                // Only a config that was saved without a key may borrow Pi's login. A stored key that
+                // failed to decrypt (locked vault, wrong ciphertext) is an error to report, not a
+                // gap to paper over: falling back there would silently replace the user's own key.
+                if (!hadStoredKey && string.IsNullOrEmpty(config.LLM.ApiKey))
+                {
+                    var piKey = PiAuthKeySource.GetApiKey(config.LLM.BaseUrl, config.LLM.Provider);
+                    if (!string.IsNullOrWhiteSpace(piKey))
+                        config.LLM.SetApiKeyFromPiAuth(piKey);
+                }
+
                 return config;
             }
             catch (Exception ex)
@@ -517,6 +595,13 @@ public static class ConfigManager
         // second Save would encrypt the ciphertext again, which no Load could undo.
         var stored = Snapshot(config);
 
+        // A key borrowed from Pi's auth store is not ours to persist: write it as empty so a later
+        // load falls back again instead of freezing a copy of Pi's credential into config.json.
+        // A key the user typed in the app has ApiKeyFromPiAuth cleared by the setter and is encrypted
+        // and written normally.
+        if (config.LLM.ApiKeyFromPiAuth)
+            stored.LLM.ApiKey = "";
+
         stored.LLM.ApiKey = ApiKeyProtector.Protect(stored.LLM.ApiKey);
         stored.FallbackLLM.ApiKey = ApiKeyProtector.Protect(stored.FallbackLLM.ApiKey);
         stored.ASR.ApiKey = ApiKeyProtector.Protect(stored.ASR.ApiKey);
@@ -540,8 +625,12 @@ public static class ConfigManager
 
     public static bool NeedsSetup()
     {
+        // Still a first run when there is no config.json at all: a Pi login only stands in for the
+        // main-model key of an existing config, it does not replace the initial setup itself.
         if (!File.Exists(ConfigPath)) return true;
         var config = Load();
+        // Load() injects the Pi fallback when the saved config has no key, so a working fallback
+        // counts as configured and the first-run wizard stays closed.
         return string.IsNullOrWhiteSpace(config.LLM.ApiKey);
     }
 

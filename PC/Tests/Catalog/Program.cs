@@ -46,6 +46,13 @@ internal static class Program
                 new WebChatAdapter()
             });
             Assert(registry.Platforms.Count == 17, "seven platforms declared");
+            Assert(registry.Platforms.Count(p => p.State == ImplementationState.Implemented) == 4,
+                "the registry still knows four implemented adapters");
+            Assert(registry.Platforms.Any(p => p.Kind == PlatformKind.WebChat &&
+                                               p.State == ImplementationState.Implemented),
+                "WebChat stays implemented in the registry even though it is config.json-only");
+            Assert(MessagingAccountService.IsConfigOnly(PlatformKind.WebChat),
+                "WebChat is marked config.json-only");
             Assert(registry.Platforms.All(p => !string.IsNullOrWhiteSpace(p.Requirement)), "every platform names its requirement");
             Assert(registry.Platforms.First(p => p.Kind == PlatformKind.QQ).Capabilities.GroupChat, "QQ supports group chat");
             Assert(registry.Platforms.First(p => p.Kind == PlatformKind.WeChat).State == ImplementationState.Planned,
@@ -76,12 +83,21 @@ internal static class Program
                 using (var doc = JsonDocument.Parse(api.Get("/api/platforms", token).Body))
                 {
                     var platforms = doc.RootElement.GetProperty("platforms");
-                    Assert(platforms.GetArrayLength() == 17, "platform catalogue exposed for the dropdown");
+                    Assert(platforms.GetArrayLength() == 16, "the dropdown catalogue hides config-only platforms");
+                    Assert(platforms.EnumerateArray().All(p => p.GetProperty("kind").GetString() != "WebChat"),
+                        "WebChat does not appear in the dropdown catalogue");
                     var implemented = platforms.EnumerateArray().Count(p => p.GetProperty("implemented").GetBoolean());
-                    Assert(implemented == 4, "only the four built platforms are selectable");
+                    Assert(implemented == 3, "only the three user-addable built platforms are selectable");
                 }
+                Assert(!api.Get("/api/platforms", token).Body.Contains("网页内嵌对话", StringComparison.Ordinal),
+                    "the hidden WebChat display name never reaches the dropdown");
 
                 Assert(api.Get("/api/accounts", token).StatusCode == 200, "accounts listed");
+
+                var refusedWebChat = api.Post("/api/accounts", token,
+                    "{\"platform\":\"WebChat\",\"displayName\":\"本机网页\",\"credentials\":{}}");
+                Assert(refusedWebChat.StatusCode == 409, "a WebChat account cannot be added through the API");
+                Assert(store.List().Count == 0, "the refused WebChat add stored nothing");
 
                 var added = api.Post("/api/accounts", token,
                     "{\"platform\":\"Telegram\",\"displayName\":\"主号\",\"token\":\"123:secret-token\"}");

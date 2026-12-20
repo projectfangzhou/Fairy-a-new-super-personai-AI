@@ -1,4 +1,4 @@
-﻿// 仙灵产品站 · 英文字案。
+// 仙灵产品站 · 英文字案。
 // 中文文案直接写在 index.html 里（无脚本时也是完整中文页）；这里只放英文。
 // 键集合必须与 index.html 中所有 data-i18n / data-i18n-aria 完全一致，check.mjs 会核对。
 
@@ -25,7 +25,7 @@ export const I18N = {
     'hero.lede': 'FairyAI is a desktop assistant that runs on your own Windows PC. You pick the model, keys stay on the machine, and every tool call passes an approval gate and leaves an audit record. It is free, with no subscription tier. The Android build is a companion to a paired PC — the heavy work still happens on the desktop.',
     'hero.cta1': 'Go to the release center',
     'hero.cta2': 'Account portal',
-    'hero.fine': 'The account portal is not live yet, and the release center domain is still being bound. Both addresses are on this page, and the badges state their real status.',
+    'hero.fine': 'Email authentication is connected. The release center domain is still being bound. Verification and password recovery callbacks require this site URL to be allowed in the project settings.',
     'spec.one': 'WINDOWS · .NET 10 WPF',
     'spec.two': 'ANDROID 7.0+ COMPANION',
     'spec.three': 'FREE · NO TIERS',
@@ -156,10 +156,18 @@ export const I18N = {
     'sb.safety.e': 'Windows activation and licensing are yours to handle; running an unactivated guest is allowed.',
 
     'ac.tag': 'Account and privacy',
-    'ac.h2': 'The account portal: the entry point is here, the status is not live.',
+    'ac.h2': 'Account portal: sign up and sign in with email.',
     'ac.p1': 'It will do five things only: sign-up, sign-in, email verification, password reset, and account management or deletion instructions. It will not browse or decrypt your conversations.',
-    'ac.p2': 'No auth service is connected yet, so following the link will not show a sign-up form. The entry point sits in plain sight so that “is there an account system” is answerable at a glance instead of buried in a footnote.',
-    'ac.cta': 'Account portal (not live)',
+    'ac.p2': 'Supabase Auth is connected. Email verification, password reset and deletion instructions are handled here; FairyAI does not browse or decrypt your conversations.',
+    'ac.email': 'Email',
+    'ac.password': 'Password',
+    'ac.signin': 'Sign in',
+    'ac.signup': 'Sign up',
+    'ac.reset': 'Request password reset',
+    'ac.signout': 'Sign out',
+    'ac.status': 'Checking the authentication service…',
+    'ac.delete': 'Account deletion: sign out first, then contact the maintainer through the sponsorship email. This static site does not call an Admin API or read/decrypt conversation content.',
+    
     'ac.pr.h': 'Privacy statement',
     'ac.pr.a': 'The website and the auth service process the account information they need (email address, sign-in state). It is used for identity and nothing else.',
     'ac.pr.b': 'Conversation content is stored by you. FairyAI does not host it and does not read it in plaintext; conversations, attachments, sync indexes and storage credentials are never written into the auth service.',

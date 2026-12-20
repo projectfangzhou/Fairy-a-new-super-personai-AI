@@ -1,8 +1,10 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MyAiAssistant.Services.AgentControl;
 using MyAiAssistant.Services.Dashboard;
 using MyAiAssistant.Services.FairyCode;
+using MyAiAssistant.Services.Http;
 using MyAiAssistant.Services.Permissions;
 
 var checks = 0;
@@ -48,8 +50,36 @@ try
         {
             ["path"] = existingFile
         }));
-        Assert(overwrite.Request.Category == RiskCategory.DeleteOrOverwriteData,
-            "overwriting an existing file needs approval");
+        // Q21：工作区内的写入自动放行，覆盖既有文件也算——打开一个项目就是「可以改它」的意思。
+        // 代价是提示注入也能在工作区内任意改文件；边界之外的写入仍然逐次确认，见下面几条。
+        Assert(overwrite.Request.Category == RiskCategory.None,
+            "overwriting a file inside the workspace is the requested work, not a separate consent");
+
+        // 覆盖工作区外的既有文件仍然要审批：那才是真正的「丢数据」风险。
+        var outsideExisting = Path.Combine(tempRoot, "outside-existing.txt");
+        File.WriteAllText(outsideExisting, "keep me");
+        var overwriteOutside = classifier.Classify(new EngineToolCall("write", new Dictionary<string, string>
+        {
+            ["path"] = outsideExisting
+        }));
+        Assert(overwriteOutside.Request.Category == RiskCategory.DeleteOrOverwriteData,
+            "overwriting an existing file outside the workspace still needs approval");
+
+        // 工作区内的凭据文件仍要审批：项目里合法的 .env 正是注入最想改的目标。
+        var envInside = classifier.Classify(new EngineToolCall("write", new Dictionary<string, string>
+        {
+            ["path"] = Path.Combine(workspace, ".env")
+        }));
+        Assert(envInside.Request.Category == RiskCategory.ReadWriteCredentials,
+            "a credential file inside the workspace is never auto-allowed");
+
+        // 用 .. 逃出工作区必须被拦住，而不是被当成工作区内路径。
+        var escape = classifier.Classify(new EngineToolCall("write", new Dictionary<string, string>
+        {
+            ["path"] = Path.Combine("..", "..", "escaped.txt")
+        }));
+        Assert(escape.Request.Category == RiskCategory.DeleteOrOverwriteData,
+            "a relative path that climbs out of the workspace needs approval");
 
         var outside = classifier.Classify(new EngineToolCall("write", new Dictionary<string, string>
         {
@@ -254,6 +284,13 @@ try
         Assert(PiRpcParser.Parse("{\"type\":\"agent_settled\"}").Kind == PiEventKind.Settled, "settling is recognised");
         Assert(PiRpcParser.Parse("{\"type\":\"extension_error\",\"error\":\"boom\"}").Kind == PiEventKind.Error,
             "extension errors are surfaced");
+        var failedMessage = PiRpcParser.Parse(
+            "{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"stopReason\":\"error\",\"errorMessage\":\"invalid api key\"}}");
+        Assert(failedMessage.Kind == PiEventKind.Error && failedMessage.Detail == "invalid api key",
+            "a failed model call is reported with its error instead of settling as an empty answer");
+        Assert(PiRpcParser.Parse(
+                   "{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"stopReason\":\"stop\",\"content\":[]}}").Kind
+               == PiEventKind.Other, "a normal assistant message end is not an error");
         Assert(PiRpcParser.Parse("not json").Kind == PiEventKind.Other, "a malformed line is ignored, not fatal");
         Assert(PiRpcParser.Parse("").Kind == PiEventKind.Other, "an empty line is ignored");
     }
@@ -286,6 +323,124 @@ try
         Assert(PiModelBindingFactory.Create(
             new EndpointSettings("DeepSeek", "https://api.deepseek.com", "", null, true), "k") is null,
             "a missing model name is refused");
+    }
+
+    // ---- 7b. Engine argv: approval extension + the catalog's global extension allow-list ----
+    {
+        var launch = new PiLaunchOptions(
+            "node", "cli.js", "fairy-approval.ts", "ws", "task", "http://127.0.0.1:1/", "token",
+            new PiModelBinding("deepseek", "deepseek-flash", new Dictionary<string, string>(),
+                "deepseek/deepseek-flash"));
+        var engineArgs = PiAgentProcess.BuildArguments(launch).ToList();
+        Assert(engineArgs[0] == "cli.js" && engineArgs.Contains("--mode") && engineArgs.Contains("rpc"),
+            "the engine starts in rpc mode");
+        Assert(engineArgs.Contains("--no-extensions"),
+            "Pi's own discovery is off: only the explicit allow-list is loaded");
+        var extensionFlag = engineArgs.IndexOf("-e");
+        Assert(extensionFlag >= 0 && engineArgs[extensionFlag + 1] == "fairy-approval.ts",
+            "the approval extension is loaded explicitly with -e");
+        Assert(engineArgs.Contains("--provider") && engineArgs.Contains("deepseek"), "the provider reaches the engine");
+        Assert(engineArgs.Contains("--model") && engineArgs.Contains("deepseek-flash"), "the model reaches the engine");
+
+        var withExtensions = PiAgentProcess.BuildArguments(launch with
+        {
+            UserExtensions = ["ext-a.ts", "ext-b.js"]
+        }).ToList();
+        var extensionArguments = Enumerable.Range(0, withExtensions.Count - 1)
+            .Where(index => withExtensions[index] == "-e")
+            .Select(index => withExtensions[index + 1])
+            .ToList();
+        Assert(extensionArguments.SequenceEqual(["fairy-approval.ts", "ext-a.ts", "ext-b.js"]),
+            "the approval extension and every catalog entry are passed explicitly, in order");
+
+        var unboundArgs = PiAgentProcess.BuildArguments(launch with
+        {
+            Model = new PiModelBinding(null, null, new Dictionary<string, string>(), "x")
+        }).ToList();
+        Assert(!unboundArgs.Contains("--provider") && !unboundArgs.Contains("--model"),
+            "an unbound engine gets no provider/model flags");
+    }
+
+    // ---- 7c. The global extension catalog: packages, settings paths, auto dir, filters ----
+    {
+        var catalogRoot = Path.Combine(tempRoot, "pi-catalog");
+        var alpha = Path.Combine(catalogRoot, "npm", "node_modules", "alpha");
+        var beta = Path.Combine(catalogRoot, "npm", "node_modules", "beta");
+        var localPkg = Path.Combine(catalogRoot, "pkg");
+        var autoDir = Path.Combine(catalogRoot, "extensions");
+        foreach (var dir in new[] { alpha, beta, localPkg, autoDir }) Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(Path.Combine(beta, "dist"));
+
+        File.WriteAllText(Path.Combine(alpha, "package.json"),
+            """{ "name": "alpha", "pi": { "extensions": ["./alpha-ext.ts"] } }""");
+        File.WriteAllText(Path.Combine(alpha, "alpha-ext.ts"), "export default function () {}");
+        File.WriteAllText(Path.Combine(beta, "package.json"),
+            """{ "name": "beta", "pi": { "extensions": ["./dist"] } }""");
+        File.WriteAllText(Path.Combine(beta, "dist", "index.js"), "export default function () {}");
+        File.WriteAllText(Path.Combine(localPkg, "package.json"),
+            """{ "name": "pkg", "pi": { "extensions": ["./entry.ts"] } }""");
+        File.WriteAllText(Path.Combine(localPkg, "entry.ts"), "export default function () {}");
+        File.WriteAllText(Path.Combine(autoDir, "auto.ts"), "export default function () {}");
+        File.WriteAllText(Path.Combine(autoDir, "disabled.ts"), "export default function () {}");
+        File.WriteAllText(Path.Combine(catalogRoot, "top.ts"), "export default function () {}");
+        File.WriteAllText(Path.Combine(catalogRoot, "settings.json"), """
+            {
+              "packages": ["npm:alpha", { "source": "npm:beta", "extensions": ["-dist/index.js"] }, "pkg", "npm:missing"],
+              "extensions": ["top.ts", "-extensions/disabled.ts"]
+            }
+            """);
+
+        var catalog = PiExtensionCatalog.Discover(catalogRoot);
+        var files = catalog.Entries.Select(entry => Path.GetFileName(entry.Path)).ToList();
+        Assert(files.SequenceEqual(["auto.ts", "top.ts", "alpha-ext.ts", "entry.ts"]),
+            "auto dir, top-level path and packages are all discovered, in conflict-priority order: " + string.Join(", ", files));
+        Assert(catalog.Entries.All(entry => entry.Path.Length > 0),
+            "every catalog entry is an absolute, existing path");
+        Assert(catalog.Entries.Single(entry => entry.Path.EndsWith("alpha-ext.ts", StringComparison.Ordinal)).Group == "package:npm:alpha",
+            "entries from one package share a drop group");
+        Assert(catalog.Warnings.Any(warning => warning.Contains("npm:missing", StringComparison.Ordinal)),
+            "a missing package is reported as a warning instead of silently vanishing");
+        Assert(!files.Contains("disabled.ts") && !files.Contains("index.js"),
+            "settings and package filters disable an auto entry and a package entry");
+
+        // The auto directory really is auto-discovered: an entry not in settings.json still loads.
+        Assert(catalog.Entries.Any(entry => entry.Label == "extensions/auto.ts"),
+            "a file in extensions/ is loaded even without a settings entry");
+        // A manifest entry that points at a directory resolves to that directory's index file.
+        File.WriteAllText(Path.Combine(catalogRoot, "settings.json"),
+            """{ "packages": ["npm:beta"], "extensions": ["-extensions/auto.ts", "-extensions/disabled.ts"] }""");
+        var betaOnly = PiExtensionCatalog.Discover(catalogRoot);
+        Assert(betaOnly.Entries.Count == 1 && betaOnly.Entries[0].Path.EndsWith(Path.Combine("dist", "index.js"), StringComparison.OrdinalIgnoreCase),
+            "a package manifest entry that is a directory resolves to its extension entry file");
+    }
+
+    // ---- 7d. Conflict parsing and resolution: the earlier owner is dropped ----
+    {
+        var parsed = PiExtensionFailureParser.TryParse(
+            "Error: Failed to load extension \"C:\\x\\pi-web-access\\dist\\index.js\": Tool \"web_search\" conflicts with C:\\x\\@ollama\\pi-web-search\\index.ts\r\nHint: Start without extensions using \"pi -ne\".",
+            out var conflict);
+        Assert(parsed && conflict is not null, "a conflict line from Pi is parsed");
+        Assert(conflict!.Kind == PiExtensionFailureKind.Conflict && conflict.ToolName == "web_search",
+            "the conflicting tool name is extracted");
+        Assert(conflict.OwnerPath!.EndsWith("pi-web-search\\index.ts", StringComparison.OrdinalIgnoreCase),
+            "the existing owner path is extracted");
+        Assert(PiExtensionFailureParser.TryParse(
+                "Error: Failed to load extension \"C:\\x\\broken.ts\": Error: boom", out var loadFailure) &&
+            loadFailure!.Kind == PiExtensionFailureKind.Load && loadFailure.Path.EndsWith("broken.ts", StringComparison.Ordinal),
+            "a non-conflict extension load failure is recognised too");
+
+        var owner = new PiExtensionEntry(@"C:\x\@ollama\pi-web-search\index.ts", "package:npm:@ollama/pi-web-search", "@ollama/pi-web-search");
+        var later = new PiExtensionEntry(@"C:\x\pi-web-access\dist\index.js", "package:npm:pi-web-access", "pi-web-access");
+        var entries = new List<PiExtensionEntry> { owner, later };
+        Assert(PiExtensionConflictResolver.TryResolveDrop(entries, conflict!, @"C:\x\fairy-approval.ts", out var dropped, out var kept),
+            "the resolver chooses a group to drop");
+        Assert(dropped!.Group == owner.Group, "the earlier owner is the one dropped");
+        Assert(kept!.Group == later.Group, "the later conflicting extension is kept");
+        Assert(PiExtensionConflictResolver.TryResolveDrop(entries,
+                conflict with { OwnerPath = @"C:\x\fairy-approval.ts" },
+                @"C:\x\fairy-approval.ts", out var approvalDropped, out var keptOverApproval) &&
+            approvalDropped!.Group == later.Group && keptOverApproval is null,
+            "the approval extension is never dropped: the conflicting user extension is skipped instead");
     }
 
     // ---- 8. Locator honesty ----
@@ -350,7 +505,11 @@ try
                 // Exercises the custom-provider registration path in the extension.
                 ["FAIRY_CUSTOM_BASE_URL"] = "https://example.invalid/v1",
                 ["FAIRY_CUSTOM_MODEL"] = "demo-model",
-                ["FAIRY_CUSTOM_KEY"] = "sk-not-a-real-key"
+                ["FAIRY_CUSTOM_KEY"] = "sk-not-a-real-key",
+                // Keep the test's engine off the user's real ~/.pi/agent: the sandbox cannot
+                // create lock files there, and the user's global extensions are not part of the
+                // system under test.
+                ["PI_CODING_AGENT_DIR"] = Path.Combine(tempRoot, "pi-agent-launch")
             }, "custom");
             var process = PiAgentProcess.Start(
                 new PiLaunchOptions(availability.NodePath!, availability.CliPath!, extension, workspace,
@@ -385,6 +544,92 @@ try
             {
                 process.Dispose();
                 bridge.Stop();
+            }
+        }
+    }
+
+    // ---- 10b. Real engine with global extensions: conflicts and broken extensions are skipped ----
+    {
+        var locator = new PiAgentLocator();
+        var availability = await locator.ProbeAsync();
+        var extension = FindAsset("Assets", "Pi", "fairy-approval.ts");
+        if (!availability.IsReady || extension is null)
+        {
+            Console.WriteLine($"  note: global-extension launch not exercised ({availability.State}: {availability.Detail})");
+        }
+        else
+        {
+            var previousAgentDir = Environment.GetEnvironmentVariable("PI_CODING_AGENT_DIR");
+            try
+            {
+                // 1) Two global extensions register the same tool. Pi exits before RPC; the manager
+                //    must drop the earlier owner, retry, and report the skip in the start result.
+                var conflictAgent = Path.Combine(tempRoot, "pi-agent-conflict");
+                var conflictExtensions = Path.Combine(conflictAgent, "extensions");
+                Directory.CreateDirectory(conflictExtensions);
+                const string duplicateTool = """
+                    export default function (pi) {
+                      pi.registerTool({
+                        name: "dup_tool", label: "Dup", description: "duplicate tool",
+                        parameters: { type: "object", properties: {} },
+                        async execute() { return { content: [{ type: "text", text: "ok" }] }; }
+                      });
+                    }
+                    """;
+                File.WriteAllText(Path.Combine(conflictExtensions, "one.ts"), duplicateTool);
+                File.WriteAllText(Path.Combine(conflictExtensions, "two.ts"), duplicateTool);
+
+                Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", conflictAgent);
+                var audit = new OperationAudit(Path.Combine(tempRoot, "audit-conflict"));
+                var gate = new ApprovalGate(new PermissionPolicy(), audit);
+                var center = new AgentControlCenter();
+                var manager = new FairyCodeSessionManager(center, gate, audit, new FakeModels(), locator, extension);
+                try
+                {
+                    var (result, session) = await manager.OpenAsync(workspace, null, "conflict test", interactive: false);
+                    Assert(result.Ok && session is not null,
+                        "the engine starts after skipping a conflicting global extension: " + result.Message);
+                    Assert(result.Note is not null &&
+                           result.Note.Contains("extensions/one.ts", StringComparison.Ordinal) &&
+                           result.Note.Contains("extensions/two.ts", StringComparison.Ordinal),
+                        "the skip names both the skipped and the kept extension: " + result.Note);
+                    Assert(session!.IsRunning, "the session is live after the conflict retry");
+                }
+                finally
+                {
+                    manager.Dispose();
+                }
+
+                // 2) A broken global extension must not take the coding task down either.
+                var brokenAgent = Path.Combine(tempRoot, "pi-agent-broken");
+                var brokenExtensions = Path.Combine(brokenAgent, "extensions");
+                Directory.CreateDirectory(brokenExtensions);
+                File.WriteAllText(Path.Combine(brokenExtensions, "broken.ts"),
+                    """export default function () { throw new Error("boom from broken extension"); }""");
+                File.WriteAllText(Path.Combine(brokenExtensions, "good.ts"),
+                    """export default function (pi) { pi.registerTool({ name: "good_tool", label: "Good", description: "good", parameters: { type: "object", properties: {} }, async execute() { return { content: [{ type: "text", text: "ok" }] }; } }); }""");
+
+                Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", brokenAgent);
+                var brokenAudit = new OperationAudit(Path.Combine(tempRoot, "audit-broken"));
+                var brokenGate = new ApprovalGate(new PermissionPolicy(), brokenAudit);
+                var brokenCenter = new AgentControlCenter();
+                var brokenManager = new FairyCodeSessionManager(
+                    brokenCenter, brokenGate, brokenAudit, new FakeModels(), locator, extension);
+                try
+                {
+                    var (result, _) = await brokenManager.OpenAsync(workspace, null, "broken extension test", interactive: false);
+                    Assert(result.Ok, "a broken global extension does not stop the engine: " + result.Message);
+                    Assert(result.Note is not null && result.Note.Contains("extensions/broken.ts", StringComparison.Ordinal),
+                        "the broken extension is reported as skipped: " + result.Note);
+                }
+                finally
+                {
+                    brokenManager.Dispose();
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", previousAgentDir);
             }
         }
     }
@@ -491,6 +736,10 @@ try
             "an oversized file is summarised instead of diffed line by line");
 
         // The prompt the user answers really contains the preview, through the same gate.
+        // This has to target a path OUTSIDE the workspace: Q21 auto-allows workspace writes, so
+        // an in-workspace write no longer opens a pending item to inspect.
+        var outsideTarget = Path.Combine(tempRoot, "preview-outside.txt");
+        File.WriteAllText(outsideTarget, "one\ntwo\nthree\n");
         var previewAudit = new OperationAudit(Path.Combine(tempRoot, "audit-preview"));
         var previewGate = new ApprovalGate(new PermissionPolicy(), previewAudit);
         var previewCenter = new AgentControlCenter();
@@ -501,7 +750,7 @@ try
             previewTask, previewGate, previewAudit, _ => { });
         var decision = previewSession.DecideAsync(new EngineToolCall("write", new Dictionary<string, string>
         {
-            ["path"] = target,
+            ["path"] = outsideTarget,
             ["content"] = "one\ntwo\nTHREE\n"
         }));
         await Task.Delay(300);
@@ -513,6 +762,167 @@ try
         var deniedPreview = await decision;
         Assert(!deniedPreview.Allowed, "denying the preview denies the write");
         previewSession.Dispose();
+    }
+
+    // ---- 13. Follow-ups while the agent is running (Q15): steer, not a bare prompt ----
+    // The engine rejects a `prompt` while it is processing unless streamingBehavior says what to
+    // do with it. This drives the real vendored Pi against a local OpenAI-compatible mock model:
+    // the first answer is held open, a follow-up is sent mid-run, and the mock must receive that
+    // follow-up in the next model request before the run settles.
+    {
+        var locator = new PiAgentLocator();
+        var availability = await locator.ProbeAsync();
+        var extension = FindAsset("Assets", "Pi", "fairy-approval.ts");
+        if (!availability.IsReady || extension is null)
+        {
+            Console.WriteLine($"  note: follow-up delivery not exercised ({availability.State}: {availability.Detail})");
+        }
+        else
+        {
+            var firstSeen = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseFirst = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var followUpSeen = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var requestBodies = new List<string>();
+            var requestLog = new List<string>();
+            var requestGate = new object();
+
+            static string Sse(string text)
+            {
+                static string Chunk(object payload) => "data: " + JsonSerializer.Serialize(payload) + "\n\n";
+                return Chunk(new
+                       {
+                           choices = new[]
+                           {
+                               new
+                               {
+                                   index = 0,
+                                   delta = new { role = "assistant", content = text },
+                                   finish_reason = (string?)null
+                               }
+                           }
+                       })
+                       + Chunk(new
+                       {
+                           choices = new[]
+                           {
+                               new { index = 0, delta = new { }, finish_reason = "stop" }
+                           }
+                       })
+                       + "data: [DONE]\n\n";
+            }
+
+            var provider = new LocalHttpServer(async request =>
+            {
+                lock (requestGate)
+                {
+                    requestLog.Add($"{request.Method} {request.Path} ({request.Body.Length}B)");
+                }
+                if (request.Method != "POST") return new HttpResponseData(200, "{\"data\":[]}", "application/json");
+                lock (requestGate) requestBodies.Add(request.Body);
+
+                if (request.Body.Contains("follow-up instruction", StringComparison.Ordinal))
+                {
+                    followUpSeen.TrySetResult(true);
+                    return new HttpResponseData(200, Sse("follow-up answer"), "text/event-stream");
+                }
+
+                if (!request.Body.Contains("initial question", StringComparison.Ordinal))
+                    return new HttpResponseData(200, Sse("noop"), "text/event-stream");
+
+                firstSeen.TrySetResult(true);
+                await releaseFirst.Task.ConfigureAwait(false);
+                return new HttpResponseData(200, Sse("initial answer"), "text/event-stream");
+            });
+            Assert(provider.Start(0, IPAddress.Loopback), "the mock model provider binds");
+
+            var oracle = new FakeOracle((_, _, _) => Task.FromResult((false, "测试环境一律拦截")));
+            var bridge = new FairyCodeBridgeServer(oracle);
+            Assert(bridge.Start(), "bridge for the follow-up test binds");
+
+            var binding = new PiModelBinding("fairy-endpoint", "mock-model", new Dictionary<string, string>
+            {
+                ["FAIRY_CUSTOM_BASE_URL"] = $"http://127.0.0.1:{provider.Port}/v1",
+                ["FAIRY_CUSTOM_MODEL"] = "mock-model",
+                ["FAIRY_CUSTOM_KEY"] = "sk-not-a-real-key",
+                ["PI_CODING_AGENT_DIR"] = Path.Combine(tempRoot, "pi-agent-followup")
+            }, "custom/mock-model");
+            var events = new List<PiEvent>();
+            var process = PiAgentProcess.Start(
+                new PiLaunchOptions(availability.NodePath!, availability.CliPath!, extension, workspace,
+                    "followup-test", bridge.Url!, bridge.Token, binding),
+                piEvent => { lock (events) events.Add(piEvent); },
+                line => { lock (events) events.Add(new PiEvent(PiEventKind.Other, Detail: "stderr: " + line)); });
+
+            async Task<bool> WaitUntil(Func<bool> condition, int timeoutMs = 30_000)
+            {
+                var deadline = Environment.TickCount64 + timeoutMs;
+                while (Environment.TickCount64 < deadline)
+                {
+                    if (condition()) return true;
+                    await Task.Delay(50);
+                }
+                return condition();
+            }
+
+            try
+            {
+                await process.SendPromptAsync("initial question");
+                if (!await WaitUntil(() => firstSeen.Task.IsCompleted))
+                {
+                    string diag;
+                    lock (events)
+                    {
+                        diag = string.Join(" || ", events
+                            .Where(e => e.Kind is not PiEventKind.ToolStart)
+                            .Select(e => $"{e.Kind}:{e.Detail}:{e.Text}").TakeLast(40));
+                    }
+                    string reqs;
+                    lock (requestGate) reqs = string.Join(" || ", requestLog.TakeLast(10));
+                    throw new Exception(
+                        $"FAILED: the agent reaches the model while the session is running. events=[{diag}] requests=[{reqs}]");
+                }
+
+                // The old follow-up path: a bare prompt while the agent is processing. Pi refuses
+                // it; the acknowledgement now turns that into an exception instead of a silent
+                // "sent" the user would never see handled.
+                var bareRefused = false;
+                try { await process.SendPromptAsync("bare follow-up"); }
+                catch (InvalidOperationException ex)
+                {
+                    bareRefused = ex.Message.Contains("already processing", StringComparison.OrdinalIgnoreCase);
+                }
+                Assert(bareRefused, "a prompt refused by the engine is reported to the caller");
+
+                await process.SendPromptAsync("follow-up instruction", streamingBehavior: "steer");
+                Assert(await WaitUntil(() =>
+                        events.Count(e => e.Kind == PiEventKind.Response && e.Detail == "prompt" && e.Text is null) >= 2),
+                    "Pi accepts the steered follow-up while streaming");
+
+                releaseFirst.TrySetResult(true);
+                Assert(await WaitUntil(() => followUpSeen.Task.IsCompleted),
+                    "the steered follow-up reaches the next model step");
+                Assert(await WaitUntil(() => events.Any(e => e.Kind == PiEventKind.Settled)),
+                    "the run settles only after processing the follow-up");
+                lock (requestGate)
+                {
+                    Assert(requestBodies.Any(b => b.Contains("follow-up instruction", StringComparison.Ordinal)),
+                        "the follow-up text is in the model request");
+                }
+                lock (events)
+                {
+                    Assert(events.Any(e => e.Kind == PiEventKind.Text && e.Text == "initial answer"),
+                        "the first answer is streamed");
+                    Assert(events.Any(e => e.Kind == PiEventKind.Text && e.Text == "follow-up answer"),
+                        "the follow-up's answer is streamed before the run settles");
+                }
+            }
+            finally
+            {
+                process.Dispose();
+                bridge.Stop();
+                provider.Stop();
+            }
+        }
     }
 
     Console.WriteLine($"All {checks} Fairy Code checks passed.");

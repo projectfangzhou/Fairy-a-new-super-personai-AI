@@ -37,6 +37,11 @@ public sealed class MessagingAccountStore
         if (string.IsNullOrWhiteSpace(displayName))
             return (false, "请填写账号名称。", null);
 
+        // WebChat is implemented, but only as a config.json-defined service: offering it in the
+        // add-account picker produced a "网页内嵌对话" entry that could only ever be a dead end.
+        if (MessagingAccountService.IsConfigOnly(platform))
+            return (false, "网页内嵌对话只支持在 config.json 里配置，不能通过界面或接口添加。", null);
+
         if (!MessagingAccountService.IsImplemented(platform))
             return (false, $"{platform} 尚未实现，暂时不能添加。接入前不会显示为可用。", null);
 
@@ -170,8 +175,19 @@ public sealed class MessagingAccountService
         _decrypt = decrypt;
     }
 
+    /// <summary>True when the account exists in config but is never managed through a UI/API.</summary>
+    public bool IsConfigOnlyAccount(string accountId) =>
+        _store.Find(accountId) is { } account && IsConfigOnly(account.Platform);
+
     public static bool IsImplemented(PlatformKind platform) =>
         platform is PlatformKind.Telegram or PlatformKind.QQ or PlatformKind.QQOfficial or PlatformKind.WebChat;
+
+    /// <summary>
+    /// Platforms that are built and probeable but deliberately absent from every UI/API
+    /// add-account path. Their accounts exist only in config.json, edited by hand; the adapter and
+    /// the launch rule still work for them.
+    /// </summary>
+    public static bool IsConfigOnly(PlatformKind platform) => platform == PlatformKind.WebChat;
 
     /// <summary>
     /// Credentials each platform needs. QQ through the OpenClaw plugin authenticates in its own

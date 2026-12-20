@@ -35,7 +35,9 @@ public partial class SetupWizardWindow : Window
         PlatformPicker.Items.Clear();
         foreach (var kind in Enum.GetValues<Services.Messaging.PlatformKind>())
         {
-            if (Services.Messaging.MessagingAccountService.IsImplemented(kind))
+            // WebChat is config.json-only: it must not appear in the setup wizard's picker.
+            if (Services.Messaging.MessagingAccountService.IsImplemented(kind) &&
+                !Services.Messaging.MessagingAccountService.IsConfigOnly(kind))
                 PlatformPicker.Items.Add(kind.ToString());
         }
         if (PlatformPicker.Items.Count > 0) PlatformPicker.SelectedIndex = 0;
@@ -105,7 +107,9 @@ public partial class SetupWizardWindow : Window
     {
         if (AccountListHost is null) return;
         AccountListHost.Children.Clear();
-        foreach (var account in _accountStore.List())
+        // Hand-configured WebChat accounts are not shown here either: the wizard never manages them.
+        foreach (var account in _accountStore.List()
+                     .Where(a => !Services.Messaging.MessagingAccountService.IsConfigOnly(a.Platform)))
         {
             AccountListHost.Children.Add(new System.Windows.Controls.TextBlock
             {
@@ -294,11 +298,22 @@ public partial class SetupWizardWindow : Window
     private bool _llmTestPassed;
     private bool _visionTestPassed;
 
+    /// <summary>
+    /// A blank main-model key still works at runtime when Pi is logged in; the wizard's test button
+    /// has to resolve the same fallback or it would report a failure the app would never hit.
+    /// </summary>
+    private static string ResolveLlmApiKey(string baseUrl, string provider, string typedKey)
+    {
+        var key = typedKey.Trim();
+        return key.Length > 0 ? key : PiAuthKeySource.GetApiKey(baseUrl, provider) ?? "";
+    }
+
     private async void OnTestLLM(object sender, RoutedEventArgs e)
     {
         var baseUrl = (LLMEndpointCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "";
+        var provider = (LLMProviderCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "";
         var model = LLMModelNameBox.Text.Trim();
-        var apiKey = LLMApiKeyBox.Text.Trim();
+        var apiKey = ResolveLlmApiKey(baseUrl, provider, LLMApiKeyBox.Text);
 
         ModelTestSummary.Text = "测试中...";
         ModelTestSummary.Foreground = System.Windows.Media.Brushes.Yellow;
@@ -325,7 +340,9 @@ public partial class SetupWizardWindow : Window
 
         // Test LLM
         var llmUrl = (LLMEndpointCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "";
-        var llmResult = await tester.TestLlmAsync(llmUrl, LLMModelNameBox.Text.Trim(), LLMApiKeyBox.Text.Trim());
+        var llmProvider = (LLMProviderCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "";
+        var llmResult = await tester.TestLlmAsync(llmUrl, LLMModelNameBox.Text.Trim(),
+            ResolveLlmApiKey(llmUrl, llmProvider, LLMApiKeyBox.Text));
         results.Add($"LLM: {(llmResult.Success ? "✓" : "✗")} {llmResult.Message}");
 
         // Test Vision
@@ -402,13 +419,13 @@ public partial class SetupWizardWindow : Window
         MessageBox.Show(
             "配置完成！\n\n" +
             "使用方式：\n" +
-            "1. 屏幕顶部中央有一个紫色圆球\n" +
-            "2. 点击圆球 → 展开灵动岛，开始语音对话\n" +
-            "3. 再次点击圆球 → 收回灵动岛\n" +
-            "4. 灵动岛内支持文字输入和语音交互\n" +
-            "5. AI 回复会自动语音播报\n" +
-            "6. 说\"看一下屏幕\"可让AI分析屏幕内容\n\n" +
-            "按 Alt+Q 可随时退出应用。",
+            "1. 屏幕顶部中央有一枚玻璃药丸\n" +
+            "2. 点药丸 → 展开对话面板，直接打字；或点「语音」说话\n" +
+            "3. 点面板右上角的 ✕ → 收回药丸\n" +
+            "4. 语音提问的回答会自动朗读；打字提问默认不朗读\n" +
+            "   （可在控制中心 → 设置 → 对话 里打开）\n" +
+            "5. 说\"看一下屏幕\"可让AI分析屏幕内容\n\n" +
+            "按 Alt+Space 可随时显示或收起；退出请从托盘图标菜单操作。",
             "Fairy AI — 使用指南",
             MessageBoxButton.OK, MessageBoxImage.Information);
 
@@ -541,12 +558,6 @@ public partial class SetupWizardWindow : Window
         // Wake word & UI
         config.WakeWord.WakeWord = WakeWordBox.Text.Trim();
         config.IslandUI.ShowInputBox = ShowInputBoxCheckBox.IsChecked ?? true;
-        config.IslandUI.InputBoxPosition = (InputBoxPositionCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() switch
-        {
-            "左下" => "left-bottom",
-            "中下" => "center-bottom",
-            _ => "right-bottom"
-        };
         config.Context.Enabled = EnableContextCompressionCheckBox.IsChecked ?? true;
         config.Performance.Mode = (PerformanceModeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString()?.ToLowerInvariant() ?? "balanced";
 

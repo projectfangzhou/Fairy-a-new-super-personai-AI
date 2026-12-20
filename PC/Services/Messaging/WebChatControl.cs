@@ -6,8 +6,9 @@ namespace MyAiAssistant.Services.Messaging;
 
 /// <summary>
 /// The desktop app's handle on the built-in web chat server: starts it, stops it, and reports its
-/// state to the control centre. The dashboard only ever sees <see cref="IWebChatControl"/>, which
-/// keeps the socket code out of the HTTP API's tests.
+/// state. The server exists only for a config.json-defined WebChat account; the control centre and
+/// the HTTP API have no entry for it. The launch rule sees this through
+/// <see cref="IWebChatControl"/>, which keeps the socket code out of the tests.
 /// </summary>
 public sealed class WebChatControl : IWebChatControl, IDisposable
 {

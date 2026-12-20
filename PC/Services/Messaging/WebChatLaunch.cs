@@ -7,8 +7,9 @@ namespace MyAiAssistant.Services.Messaging;
 /// be exercised without starting the desktop app.
 ///
 /// The rule itself is the security decision: the server answers with the user's model and key and
-/// listens on a loopback port any local process can reach, so it must only come up when the user
-/// deliberately enabled a WebChat account.
+/// listens on a loopback port any local process can reach, so it must only come up when config.json
+/// contains an enabled WebChat account. That file is the only supported way to enable it; there is
+/// no UI or HTTP API entry for WebChat accounts.
 /// </summary>
 public static class WebChatLaunch
 {

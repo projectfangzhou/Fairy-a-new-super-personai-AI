@@ -44,6 +44,13 @@ var baseUrl = $"http://127.0.0.1:{server.Port}";
 var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
 var backup = File.Exists(configPath) ? File.ReadAllBytes(configPath) : null;
 
+// Pi-auth fallback must never read the real ~/.pi/agent during tests. The fake provider binds on
+// loopback, so no host mapping would match anyway, but an explicit empty directory keeps this
+// suite independent of whatever the machine running it has logged into Pi.
+var piAgentDir = Path.Combine(Path.GetTempPath(), "fairyai-llm-pi-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(piAgentDir);
+Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", piAgentDir);
+
 void PointAt(string primaryPath, string? fallbackPath = null, string? fallbackKey = null)
 {
     var config = new AppConfig();
@@ -193,6 +200,8 @@ finally
         if (File.Exists(configPath)) File.Delete(configPath);
     }
     else File.WriteAllBytes(configPath, backup);
+    try { Directory.Delete(piAgentDir, true); } catch (IOException) { }
+    catch (UnauthorizedAccessException) { }
 }
 
 Console.WriteLine($"All {checks} LLM streaming checks passed.");

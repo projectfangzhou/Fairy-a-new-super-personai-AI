@@ -36,6 +36,24 @@ async Task WaitUntil(Func<bool> condition, string name, int timeoutMs = 2000)
 
 var directory = Path.Combine(Path.GetTempPath(), "fairyai-dashboard-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(directory);
+
+// Pi-auth fallback reads $PI_CODING_AGENT_DIR/auth.json. Point that at an empty temp directory so
+// a real ~/.pi/agent on the machine running the tests can never inject a key into the many checks
+// here that expect an unconfigured main model. Fallback-specific tests write their own auth.json
+// into this directory and remove it again.
+var piAgentDir = Path.Combine(directory, "pi-agent");
+Directory.CreateDirectory(piAgentDir);
+Environment.SetEnvironmentVariable("PI_CODING_AGENT_DIR", piAgentDir);
+void WritePiAuth(string? json)
+{
+    var path = Path.Combine(piAgentDir, "auth.json");
+    if (json is null)
+    {
+        if (File.Exists(path)) File.Delete(path);
+    }
+    else File.WriteAllText(path, json);
+}
+
 try
 {
     var center = new AgentControlCenter();
@@ -157,6 +175,7 @@ try
         var llm = doc.RootElement.GetProperty("llm");
         Assert(llm.GetProperty("baseUrl").GetString() == "https://api.moonshot.cn/v1/chat/completions", "base url exposed");
         Assert(llm.GetProperty("hasApiKey").GetBoolean(), "key presence exposed as a boolean");
+        Assert(llm.GetProperty("keySource").GetString() == "pi-auth", "the key source is exposed without the key");
         Assert(doc.RootElement.GetProperty("personalityName").GetString() == "Fairy", "personality exposed");
     }
     Assert(!settingsBody.Contains("\"apiKey\"", StringComparison.Ordinal), "settings never carry the key field");
@@ -183,6 +202,35 @@ try
         .LastOrDefault(r => r.ActionId == "settings.update");
     Assert(auditTail is not null && auditTail.Category == RiskCategory.ReadWriteCredentials, "credential write audited");
     Assert(!File.ReadAllText(audit.LogPath).Contains("sk-new-key", StringComparison.Ordinal), "credential never written to the audit log");
+
+    // 10g. 打字提问的朗读开关（决策 Q13/Q19）：默认关，可以单独保存，页面里有对应控件。
+    using (var doc = JsonDocument.Parse(settingsBody))
+    {
+        Assert(!doc.RootElement.GetProperty("speakTypedReplies").GetBoolean(),
+            "typed replies are quiet by default");
+    }
+    Assert(api.Post("/api/settings", token, "{\"speakTypedReplies\":true}").StatusCode == 200,
+        "the speak-typed switch is accepted on its own, without any endpoint fields");
+    Assert(store.Last!.SpeakTypedReplies == true, "the switch reaches the settings store");
+    Assert(api.Post("/api/settings", token, "{\"speakTypedReplies\":false}").StatusCode == 200,
+        "turning it back off is accepted too");
+    Assert(store.Last.SpeakTypedReplies == false, "the off value is forwarded as false, not dropped");
+    var controlPage = MyAiAssistant.Services.WebDashboardService.Page;
+    Assert(controlPage.Contains("id=\"speakTypedReplies\"", StringComparison.Ordinal),
+        "the control centre has a switch for typed replies");
+    Assert(controlPage.Contains("out.speakTypedReplies = $('speakTypedReplies').checked", StringComparison.Ordinal),
+        "and it is always sent, so unchecking it actually saves");
+
+    // 10h. 主模型 key 由 Pi 登录兜底：页面要说清楚来源与不落盘，且 placeholder 要区分来源。
+    Assert(controlPage.Contains("由 Pi 登录提供，留空则不修改", StringComparison.Ordinal),
+        "the main-model key placeholder names Pi login as the source");
+    Assert(controlPage.Contains("data.keySource === 'pi-auth'", StringComparison.Ordinal),
+        "the page keys the placeholder off the endpoint's key source");
+    Assert(controlPage.Contains(
+            "主模型 API Key 留空时，会自动从 Pi 的登录凭据（~/.pi/agent/auth.json）读取与当前服务商匹配的 key；不会写回 config.json。",
+            StringComparison.Ordinal),
+        "the page explains the Pi fallback and that it is never written back");
+
 
     // 11. Real HTTP round trip: the socket layer, the page and the token check over the wire.
     var httpTask = center.Enqueue("HTTP 往返");
@@ -663,7 +711,7 @@ try
         var account = new FakeAccountControl();
         var wallpaper = new FakeWallpaperControl();
         var graphApi = new DashboardApi(center, audit, token, store, null, null, null, null, null, null, null,
-            null, null, null, null, null, null, null, null, null, account, wallpaper);
+            null, null, null, null, null, null, null, null, account, wallpaper);
 
         Assert(graphApi.Get("/api/account", null).StatusCode == 401, "account state needs the token");
         Assert(graphApi.Get("/api/wallpaper", null).StatusCode == 401, "wallpaper state needs the token");
@@ -847,81 +895,36 @@ try
             Assert(!document.RootElement.GetProperty("connected").GetBoolean(), "and the tools are gone");
     }
 
-    // --- WebChat control surface ------------------------------------------
+    // --- WebChat control surface is gone -----------------------------------
+    // 决策 Q1/Q17：保留 WebSocket 服务本身（配置在 config.json 里），但控制中心的卡片和
+    // /api/webchat 系列接口都删掉。没有控制对象可注入，也没有接口可调用。
     {
-        // Without a control the feature reports itself unavailable instead of pretending.
         var withoutWebChat = new DashboardApi(center, audit, token, store);
-        Assert(withoutWebChat.Get("/api/webchat", token).StatusCode == 503, "webchat state says unavailable");
-        Assert((await withoutWebChat.PostAsync("/api/webchat/start", token, null)).StatusCode == 503,
-            "webchat start says unavailable");
-
-        var webChat = new DashboardTests.FakeWebChatControl();
-        var webChatApi = new DashboardApi(center, audit, token, store, null, null, null, null, null, null, null,
-            null, null, null, null, null, null, null, null, webChat);
-
-        Assert(webChatApi.Get("/api/webchat", null).StatusCode == 401, "webchat state needs the token");
-        Assert((await webChatApi.PostAsync("/api/webchat/start", null, null)).StatusCode == 401,
-            "webchat start needs the token");
-
-        using (var document = JsonDocument.Parse(webChatApi.Get("/api/webchat", token).Body))
-        {
-            var root = document.RootElement;
-            Assert(!root.GetProperty("running").GetBoolean(), "it starts stopped");
-            Assert(root.GetProperty("port").GetInt32() == 9881, "the default port is reported");
-            Assert(root.GetProperty("url").GetString() == "ws://127.0.0.1:9881/", "the url is reported");
-        }
-
-        var start = await webChatApi.PostAsync("/api/webchat/start", token, null);
-        Assert(start.StatusCode == 200, "starting is accepted");
-        Assert(webChat.StartCalls == 1, "the control really started");
-        using (var document = JsonDocument.Parse(webChatApi.Get("/api/webchat", token).Body))
-            Assert(document.RootElement.GetProperty("running").GetBoolean(), "the state now reports running");
-
-        Assert((await webChatApi.PostAsync("/api/webchat/stop", token, null)).StatusCode == 200, "stopping is accepted");
-        Assert(webChat.StopCalls == 1, "the control really stopped");
-        using (var document = JsonDocument.Parse(webChatApi.Get("/api/webchat", token).Body))
-            Assert(!document.RootElement.GetProperty("running").GetBoolean(), "and reports stopped again");
-
-        // A refusal to start (port taken) must surface as an error, not as success.
-        webChat.RefuseStart = true;
-        Assert((await webChatApi.PostAsync("/api/webchat/start", token, null)).StatusCode == 400,
-            "a refused start is an error");
-
-        // Port selection: the only way out of "the default port is taken".
-        webChat.RefuseStart = false;
-        var withPort = await webChatApi.PostAsync("/api/webchat/start", token, "{\"port\":9955}");
-        Assert(withPort.StatusCode == 200 && webChat.LastRequestedPort == 9955,
-            "an explicit port reaches the control");
-        using (var document = JsonDocument.Parse(webChatApi.Get("/api/webchat", token).Body))
-        {
-            var root = document.RootElement;
-            Assert(root.GetProperty("port").GetInt32() == 9955, "the state reports the chosen port");
-            Assert(root.GetProperty("url").GetString() == "ws://127.0.0.1:9955/", "the url follows the port");
-        }
-
-        Assert((await webChatApi.PostAsync("/api/webchat/start", token, "{\"port\":0}")).StatusCode == 400,
-            "port 0 is refused rather than treated as auto-assign");
-        Assert((await webChatApi.PostAsync("/api/webchat/start", token, "{\"port\":70000}")).StatusCode == 400,
-            "an out-of-range port is a client error");
-        Assert((await webChatApi.PostAsync("/api/webchat/start", token, "{\"port\":\"x\"}")).StatusCode == 400,
-            "a non-numeric port is a client error");
-        Assert((await webChatApi.PostAsync("/api/webchat/start", token, "not json")).StatusCode == 400,
-            "a malformed body is a client error");
-
-        await webChatApi.PostAsync("/api/webchat/stop", token, null);
-        Assert(webChat.LastRequestedPort == 9955, "stopping does not forget the chosen port");
+        Assert(withoutWebChat.Get("/api/webchat", token).StatusCode == 404,
+            "the webchat state endpoint is gone");
+        Assert((await withoutWebChat.PostAsync("/api/webchat/start", token, null)).StatusCode == 404,
+            "the webchat start endpoint is gone");
+        Assert((await withoutWebChat.PostAsync("/api/webchat/stop", token, null)).StatusCode == 404,
+            "the webchat stop endpoint is gone");
     }
 
     // --- 控制中心页面与它的脚本必须对得上 ----------------------------------
     {
         var page = WebDashboardService.Page;
 
-        Assert(page.Contains("id=\"wcStartBtn\"", StringComparison.Ordinal), "the chat card ships a start button");
-        Assert(page.Contains("id=\"wcStopBtn\"", StringComparison.Ordinal), "the chat card ships a stop button");
-        Assert(page.Contains("controlWebChat('start')", StringComparison.Ordinal), "the start button calls start");
-        Assert(page.Contains("controlWebChat('stop')", StringComparison.Ordinal), "the stop button calls stop");
-        Assert(page.Contains("/api/webchat/", StringComparison.Ordinal), "the card talks to the webchat endpoint");
-        Assert(page.Contains("loadWebChat();", StringComparison.Ordinal), "the card refreshes with the rest of the page");
+        // 网页对话卡片已按决策 Q1/Q17 移除：不再有按钮、不再轮询对应端点。
+        // 页面脚本若还留着对已删元素的 $('wc…') 引用，加载时就会抛错并静默失效，
+        // 所以下面「脚本引用的元素必须存在」那条检查会一并守住这件事。
+        Assert(!page.Contains("id=\"wcStartBtn\"", StringComparison.Ordinal),
+            "the removed web-chat card does not leave its start button behind");
+        Assert(!page.Contains("controlWebChat(", StringComparison.Ordinal),
+            "and its start/stop handler went with it");
+        Assert(!page.Contains("loadWebChat();", StringComparison.Ordinal),
+            "and it is no longer refreshed with the rest of the page");
+        Assert(!page.Contains("网页内嵌对话", StringComparison.Ordinal),
+            "the control-centre page cannot show the removed WebChat platform name");
+        Assert(!page.Contains("/api/webchat", StringComparison.Ordinal),
+            "and its script no longer reaches for the removed webchat endpoints");
 
         // Every element the script reaches for must exist in the markup: a handler bound to a
         // missing id throws at load and the page quietly stops working past that point.
@@ -934,53 +937,34 @@ try
         Assert(missing.Length == 0, "every element the script touches exists: " + string.Join(",", missing));
     }
 
-    // --- 对话页：结构与真实服务 ------------------------------------------
+    // --- 网页对话已移除：页面与入口都不再存在 ------------------------------
+    // 决策 Q1/Q17：浏览器对话页整个拿掉，本机 WebSocket 能力保留但不在 UI 出现。
+    // 这个块守住"移除是真的"，防止有人后来把页面又挂回来却不更新文档。
     {
-        var chat = MyAiAssistant.Services.Dashboard.WebChatPage.Html;
-
-        Assert(chat.Contains("ws://127.0.0.1:", StringComparison.Ordinal), "the page connects to the local socket");
-        Assert(chat.Contains("type:'message'", StringComparison.Ordinal), "it speaks the message frame");
-        Assert(chat.Contains("frame.type === 'delta'", StringComparison.Ordinal), "it renders streamed deltas");
-        Assert(chat.Contains("frame.type === 'done'", StringComparison.Ordinal), "it finishes a turn on done");
-        Assert(chat.Contains("frame.type === 'error'", StringComparison.Ordinal), "it reports errors, not silence");
-        Assert(chat.Contains("URLSearchParams(location.search).get('port')", StringComparison.Ordinal),
-            "the page follows the port it was opened with");
-
-        var referenced = System.Text.RegularExpressions.Regex
-            .Matches(chat, @"\$\('([A-Za-z0-9_]+)'\)")
-            .Select(match => match.Groups[1].Value)
-            .Distinct()
-            .ToArray();
-        var missing = referenced.Where(id => !chat.Contains($"id=\"{id}\"", StringComparison.Ordinal)).ToArray();
-        Assert(missing.Length == 0, "every element the chat script touches exists: " + string.Join(",", missing));
-
-        // Serve it for real: a page that is only a constant string is not a page until it is served.
         var port = 18000 + Random.Shared.Next(0, 2000);
         var dashboard = new WebDashboardService(center, audit, store, port: port);
         Assert(await dashboard.StartAsync(), "the dashboard binds a free port");
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var response = await http.GetAsync(dashboard.Url + "chat");
-            var body = await response.Content.ReadAsStringAsync();
-            Assert(response.StatusCode == System.Net.HttpStatusCode.OK, "GET /chat returns 200");
-            Assert(body.Contains("仙灵 · 本机对话", StringComparison.Ordinal), "the chat page is what comes back");
-            Assert(response.Content.Headers.ContentType?.MediaType == "text/html", "it is served as html");
 
-            // The control centre opens /chat?port=<the port it started on>. A query string must not
-            // stop the page from being served — the transport routes on the path only.
-            var withQuery = await http.GetAsync(dashboard.Url + "chat?port=9877");
-            Assert(withQuery.StatusCode == System.Net.HttpStatusCode.OK,
-                "a query string does not break routing");
-            Assert((await withQuery.Content.ReadAsStringAsync()).Contains("仙灵 · 本机对话", StringComparison.Ordinal),
-                "the same page comes back with a query string attached");
+            var chat = await http.GetAsync(dashboard.Url + "chat");
+            Assert(chat.StatusCode == System.Net.HttpStatusCode.NotFound,
+                "GET /chat is gone, not silently served");
 
-            // The control centre page must offer a way in.
+            var chatWithQuery = await http.GetAsync(dashboard.Url + "chat?port=9877");
+            Assert(chatWithQuery.StatusCode == System.Net.HttpStatusCode.NotFound,
+                "a query string does not resurrect the removed page");
+
             var index = await http.GetAsync(dashboard.Url.TrimEnd('/'));
             var indexBody = await index.Content.ReadAsStringAsync();
-            Assert(indexBody.Contains("wcOpenBtn", StringComparison.Ordinal), "the control centre links to the chat page");
-            Assert(indexBody.Contains("/chat?port=", StringComparison.Ordinal),
-                "the link carries the port the server was started on");
+            Assert(index.StatusCode == System.Net.HttpStatusCode.OK, "the control centre still serves");
+            Assert(!indexBody.Contains("网页对话", StringComparison.Ordinal),
+                "the control centre no longer advertises a web chat section");
+            Assert(!indexBody.Contains("网页内嵌对话", StringComparison.Ordinal),
+                "the served page never contains the removed WebChat platform name");
+            Assert(!indexBody.Contains("wcOpenBtn", StringComparison.Ordinal),
+                "and no longer offers a button into the removed page");
         }
         finally
         {
@@ -988,25 +972,81 @@ try
         }
     }
 
-    // --- 消息平台账号：添加、启用/停用、删除 --------------------------------
+    // --- 消息平台账号：添加、启用/停用、删除；WebChat 只存在于 config.json ------
     {
         var config = new AppConfig();
+        // A config.json-only WebChat account may exist in the file, but no UI/API surface may list
+        // or manage it. The dropdown used to show "网页内嵌对话" while this account could never be
+        // driven from the page.
+        const string hiddenId = "wc-config";
+        config.MessagingAccounts.Add(new MessagingAccount(hiddenId, PlatformKind.WebChat, "本机网页", true));
         var accounts = new MessagingAccountStore(() => config, saved => config = saved);
-        var accountsApi = new DashboardApi(center, audit, token, store, accounts);
+        var accountService = new MessagingAccountService(accounts);
+        var accountsApi = new DashboardApi(center, audit, token, store, accounts, accountService);
 
         Assert(accountsApi.Get("/api/accounts", null).StatusCode == 401, "the account list needs the token");
 
-        var added = accountsApi.Post("/api/accounts", token,
+        // The dropdown catalogue comes from /api/platforms: WebChat must not be offered there.
+        using (var document = JsonDocument.Parse(accountsApi.Get("/api/platforms", token).Body))
+        {
+            var platforms = document.RootElement.GetProperty("platforms");
+            Assert(platforms.GetArrayLength() == 16, "the dropdown catalogue hides config-only platforms");
+            Assert(platforms.EnumerateArray().All(p => p.GetProperty("kind").GetString() != "WebChat"),
+                "WebChat is absent from the dropdown catalogue");
+            Assert(platforms.EnumerateArray().Count(p => p.GetProperty("implemented").GetBoolean()) == 3,
+                "the three user-addable built platforms remain selectable");
+        }
+        Assert(!accountsApi.Get("/api/platforms", token).Body.Contains("网页内嵌对话", StringComparison.Ordinal),
+            "the hidden WebChat display name never reaches the dropdown");
+
+        // A hand-configured WebChat account is invisible in the account list.
+        using (var document = JsonDocument.Parse(accountsApi.Get("/api/accounts", token).Body))
+            Assert(document.RootElement.GetProperty("accounts").GetArrayLength() == 0,
+                "a config-defined WebChat account is hidden from /api/accounts");
+
+        // Adding one through the API is refused and stores nothing.
+        var refusedWebChat = accountsApi.Post("/api/accounts", token,
             "{\"platform\":\"WebChat\",\"displayName\":\"本机网页\",\"credentials\":{}}");
-        Assert(added.StatusCode == 200, "an account can be added");
-        var id = accounts.List().Single().Id;
+        Assert(refusedWebChat.StatusCode == 409, "adding a WebChat account through the API is refused");
+        Assert(!refusedWebChat.Body.Contains("\"ok\":true", StringComparison.Ordinal),
+            "the refused add does not claim success");
+        Assert(config.MessagingAccounts.Count == 1, "the refused add left the config-only account alone");
+
+        // Every account action on the hidden id is refused, and the stored account is untouched.
+        Assert((await accountsApi.PostAsync($"/api/accounts/{hiddenId}/probe", null, null)).StatusCode == 401,
+            "account actions still require the token");
+        Assert((await accountsApi.PostAsync($"/api/accounts/{hiddenId}/probe", token, null)).StatusCode == 400,
+            "probing a WebChat account through the API is refused");
+        var accountsOnlyApi = new DashboardApi(center, audit, token, store, accounts);
+        Assert((await accountsOnlyApi.PostAsync($"/api/accounts/{hiddenId}/probe", token, null)).StatusCode == 400,
+            "a hidden account is refused even when no probe service is wired");
+        Assert((await accountsApi.PostAsync($"/api/accounts/{hiddenId}/disable", token, null)).StatusCode == 400,
+            "disabling a WebChat account through the API is refused");
+        Assert((await accountsApi.PostAsync($"/api/accounts/{hiddenId}/enable", token, null)).StatusCode == 400,
+            "enabling a WebChat account through the API is refused");
+        Assert((await accountsApi.PostAsync($"/api/accounts/{hiddenId}/remove", token, null)).StatusCode == 400,
+            "removing a WebChat account through the API is refused");
+        Assert(accounts.Find(hiddenId) is { Enabled: true },
+            "the config-defined account keeps its enabled state");
+        Assert(accounts.List().Count == 1, "the hidden account was not removed");
+
+        // Normal accounts still work end to end; Telegram is the addable platform here.
+        var added = accountsApi.Post("/api/accounts", token,
+            "{\"platform\":\"Telegram\",\"displayName\":\"主号\",\"token\":\"123:secret-token\"}");
+        Assert(added.StatusCode == 200, "a Telegram account can be added");
+        var id = accounts.List().Single(a => a.Platform == PlatformKind.Telegram).Id;
 
         using (var document = JsonDocument.Parse(accountsApi.Get("/api/accounts", token).Body))
         {
-            var first = document.RootElement.GetProperty("accounts")[0];
-            Assert(first.GetProperty("displayName").GetString() == "本机网页", "the new account is listed");
+            var listed = document.RootElement.GetProperty("accounts");
+            Assert(listed.GetArrayLength() == 1, "only the Telegram account is listed");
+            var first = listed[0];
+            Assert(first.GetProperty("displayName").GetString() == "主号", "the new account is listed");
+            Assert(first.GetProperty("platform").GetString() == "Telegram", "the listed platform is Telegram");
             Assert(!first.GetProperty("enabled").GetBoolean(), "a new account starts disabled");
         }
+        Assert(!accountsApi.Get("/api/accounts", token).Body.Contains("本机网页", StringComparison.Ordinal),
+            "the hidden WebChat account never leaks into the listed accounts");
 
         // Enabling is what lets a capability run at launch, and until this endpoint existed the
         // control centre had no way to reach that state at all.
@@ -1035,7 +1075,9 @@ try
 
         Assert((await accountsApi.PostAsync($"/api/accounts/{id}/remove", token, null)).StatusCode == 200,
             "removing is accepted");
-        Assert(accounts.List().Count == 0, "the account is gone");
+        Assert(accounts.Find(id) is null, "the account is gone");
+        Assert(accounts.Find(hiddenId) is not null,
+            "only the config-defined WebChat account remains in the file");
     }
 
     // --- 配置落盘：密钥不能被就地改成密文，也不能重复加密 -----------------
@@ -1197,6 +1239,274 @@ try
         }
     }
 
+    // --- 主模型 key 为空时从 Pi 的 auth.json 兜底（方案 B） ---------------------
+    {
+        var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
+        var lockPath = Path.Combine(AppContext.BaseDirectory, "keylock.dat");
+        var backup = File.Exists(configPath) ? File.ReadAllBytes(configPath) : null;
+
+        void SaveEmptyKeyConfig(string provider, string baseUrl)
+        {
+            var c = new AppConfig();
+            c.LLM.Provider = provider;
+            c.LLM.BaseUrl = baseUrl;
+            c.LLM.Model = "test-model";
+            c.LLM.ApiKey = "";
+            ConfigManager.Save(c);
+        }
+
+        var authJson =
+            "{\"deepseek\":{\"type\":\"api_key\",\"key\":\"sk-pi-deepseek\"}," +
+            "\"moonshotai-cn\":{\"type\":\"api_key\",\"key\":\"sk-pi-moonshot-cn\"}," +
+            "\"moonshotai\":{\"type\":\"api_key\",\"key\":\"sk-pi-moonshot\"}," +
+            "\"xiaomi\":{\"type\":\"api_key\",\"key\":\"sk-pi-xiaomi\"}," +
+            "\"zai\":{\"type\":\"oauth\",\"access\":\"oauth-access\",\"refresh\":\"oauth-refresh\",\"expires\":1234567890}," +
+            "\"empty\":{\"type\":\"api_key\",\"key\":\"   \"}}";
+
+        try
+        {
+            // 纯解析/匹配：host 优先、oauth 忽略、空 key 忽略、自定义代理不猜。
+            var parsed = PiAuthKeySource.ParseAuthJson(authJson);
+            Assert(parsed.TryGetValue("deepseek", out var parsedDeepSeek) && parsedDeepSeek == "sk-pi-deepseek",
+                "api_key entries are parsed");
+            Assert(parsed.TryGetValue("moonshotai-cn", out var parsedMoonshotCn) && parsedMoonshotCn == "sk-pi-moonshot-cn",
+                "Kimi's moonshotai-cn entry is parsed");
+            Assert(parsed.TryGetValue("moonshotai", out var parsedMoonshot) && parsedMoonshot == "sk-pi-moonshot",
+                "Kimi's international moonshotai entry is parsed separately");
+            Assert(parsed.TryGetValue("xiaomi", out var parsedXiaomi) && parsedXiaomi == "sk-pi-xiaomi",
+                "MiMo's xiaomi entry is parsed");
+            Assert(!parsed.ContainsKey("zai"), "oauth entries are ignored");
+            Assert(!parsed.ContainsKey("empty"), "api_key entries with an empty key are ignored");
+
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.deepseek.com/v1/chat/completions", "Kimi", parsed)
+                   == "sk-pi-deepseek",
+                "DeepSeek endpoint matches deepseek by host, not by the app's provider label");
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.moonshot.cn/v1/chat/completions", "DeepSeek", parsed)
+                   == "sk-pi-moonshot-cn",
+                "the CN Kimi endpoint matches moonshotai-cn by host");
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.moonshot.ai/v1/chat/completions", "DeepSeek", parsed)
+                   == "sk-pi-moonshot",
+                "the international Kimi endpoint matches moonshotai by host");
+            Assert(PiAuthKeySource.MatchProviderKey(
+                       "https://api.moonshot.cn/v1/chat/completions", "Kimi",
+                       PiAuthKeySource.ParseAuthJson("{\"moonshotai\":{\"type\":\"api_key\",\"key\":\"sk-pi-intl\"}}"))
+                   is null,
+                "an international moonshotai key is never used against the CN endpoint");
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.xiaomimimo.com/v1/chat/completions", "Kimi", parsed)
+                   == "sk-pi-xiaomi",
+                "MiMo endpoint matches xiaomi by host");
+            Assert(PiAuthKeySource.MatchProviderKey("https://my-proxy.example.com/v1/chat/completions", "DeepSeek", parsed)
+                   is null,
+                "a custom proxy host is not guessed from the provider name");
+            Assert(PiAuthKeySource.MatchProviderKey("", "DeepSeek", parsed) == "sk-pi-deepseek",
+                "a missing BaseUrl falls back to the provider name");
+            Assert(PiAuthKeySource.MatchProviderKey("not a url", "DeepSeek", parsed) is null,
+                "an unparseable BaseUrl does not fall back to the provider name");
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.openai.com/v1/chat/completions", "OpenAI", parsed)
+                   is null,
+                "no matching auth entry yields null");
+
+            var bothKimi = PiAuthKeySource.ParseAuthJson(
+                "{\"moonshotai-cn\":{\"type\":\"api_key\",\"key\":\"sk-pi-cn\"}," +
+                "\"moonshotai\":{\"type\":\"api_key\",\"key\":\"sk-pi-intl\"}}");
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.moonshot.cn/v1/chat/completions", "Kimi", bothKimi)
+                   == "sk-pi-cn",
+                "the CN provider is used for api.moonshot.cn");
+            Assert(PiAuthKeySource.MatchProviderKey("https://api.moonshot.ai/v1/chat/completions", "Kimi", bothKimi)
+                   == "sk-pi-intl",
+                "the international provider is used for api.moonshot.ai");
+
+            Assert(PiAuthKeySource.ParseAuthJson("{ not json").Count == 0,
+                "malformed auth JSON parses to nothing, without throwing");
+            Assert(PiAuthKeySource.ParseAuthJson("[]").Count == 0,
+                "a non-object auth file parses to nothing");
+            Assert(PiAuthKeySource.GetAuthPath() == Path.Combine(piAgentDir, "auth.json"),
+                "PI_CODING_AGENT_DIR selects the auth file");
+
+            // 真实用户形态：Kimi 配置 + 空 key + Pi 的 moonshotai 登录。
+            WritePiAuth(authJson);
+            ConfigManager.Save(new AppConfig());
+            var kimiLoaded = ConfigManager.Load();
+            Assert(kimiLoaded.LLM.ApiKey == "sk-pi-moonshot-cn",
+                "an empty Kimi main-model key falls back to Pi's moonshotai-cn key");
+            Assert(kimiLoaded.LLM.ApiKeyFromPiAuth, "the fallback key is marked as coming from Pi");
+
+            SaveEmptyKeyConfig("DeepSeek", "https://api.deepseek.com/v1/chat/completions");
+            var deepSeekLoaded = ConfigManager.Load();
+            Assert(deepSeekLoaded.LLM.ApiKey == "sk-pi-deepseek" && deepSeekLoaded.LLM.ApiKeyFromPiAuth,
+                "a DeepSeek main-model config falls back to Pi's deepseek key");
+
+            SaveEmptyKeyConfig("MiMo", "https://api.xiaomimimo.com/v1/chat/completions");
+            var mimoLoaded = ConfigManager.Load();
+            Assert(mimoLoaded.LLM.ApiKey == "sk-pi-xiaomi" && mimoLoaded.LLM.ApiKeyFromPiAuth,
+                "a MiMo main-model config falls back to Pi's xiaomi key");
+
+            SaveEmptyKeyConfig("DeepSeek", "");
+            Assert(ConfigManager.Load().LLM.ApiKey == "sk-pi-deepseek",
+                "without a BaseUrl the provider name selects Pi's key");
+
+            // oauth 登录不能当 API key 用。
+            WritePiAuth("{\"moonshotai\":{\"type\":\"oauth\",\"access\":\"oauth-access\"," +
+                        "\"refresh\":\"oauth-refresh\",\"expires\":1234567890}}");
+            ConfigManager.Save(new AppConfig());
+            var oauthLoaded = ConfigManager.Load();
+            Assert(oauthLoaded.LLM.ApiKey == "" && !oauthLoaded.LLM.ApiKeyFromPiAuth,
+                "an oauth login is not used as an API-key fallback");
+
+            // 坏 JSON / 文件缺失：静默当作没有兜底，不抛异常。
+            WritePiAuth("{ this is not json");
+            ConfigManager.Save(new AppConfig());
+            var badAuthLoaded = ConfigManager.Load();
+            Assert(badAuthLoaded.LLM.ApiKey == "" && !badAuthLoaded.LLM.ApiKeyFromPiAuth,
+                "malformed auth.json is handled as no fallback, not an exception");
+
+            WritePiAuth(null);
+            ConfigManager.Save(new AppConfig());
+            var missingAuthLoaded = ConfigManager.Load();
+            Assert(missingAuthLoaded.LLM.ApiKey == "",
+                "a missing auth.json yields no fallback");
+
+            // 有 auth 但没有当前服务商的条目：不兜底。
+            WritePiAuth("{\"deepseek\":{\"type\":\"api_key\",\"key\":\"sk-pi-deepseek\"}}");
+            ConfigManager.Save(new AppConfig()); // Kimi -> api.moonshot.cn
+            var noMatchLoaded = ConfigManager.Load();
+            Assert(noMatchLoaded.LLM.ApiKey == "" && !noMatchLoaded.LLM.ApiKeyFromPiAuth,
+                "a config whose provider has no Pi entry stays unconfigured");
+
+            // 自定义代理 host 不能凭 Provider 名套用 Pi 的 key。
+            WritePiAuth("{\"deepseek\":{\"type\":\"api_key\",\"key\":\"sk-pi-deepseek\"}}");
+            SaveEmptyKeyConfig("DeepSeek", "https://my-proxy.example.com/v1/chat/completions");
+            var proxyLoaded = ConfigManager.Load();
+            Assert(proxyLoaded.LLM.ApiKey == "" && !proxyLoaded.LLM.ApiKeyFromPiAuth,
+                "a custom proxy host is never guessed into the Pi fallback");
+
+            // Save：兜底 key 绝不落盘，其它字段照常保存；重新 Load 再次兜底。
+            WritePiAuth(authJson);
+            ConfigManager.Save(new AppConfig());
+            var fallbackConfig = ConfigManager.Load();
+            Assert(fallbackConfig.LLM.ApiKey == "sk-pi-moonshot-cn", "precondition: fallback is active before saving");
+            fallbackConfig.Personality.Name = "PiFallbackName";
+            ConfigManager.Save(fallbackConfig);
+            var savedRaw = File.ReadAllText(configPath);
+            Assert(!savedRaw.Contains("sk-pi-moonshot-cn", StringComparison.Ordinal),
+                "the Pi fallback key is never written to config.json");
+            using (var doc = JsonDocument.Parse(savedRaw))
+            {
+                Assert(doc.RootElement.GetProperty("LLM").GetProperty("ApiKey").GetString() == "",
+                    "the main-model key is saved as an empty string");
+            }
+            Assert(savedRaw.Contains("PiFallbackName", StringComparison.Ordinal), "non-key settings still save");
+            Assert(fallbackConfig.LLM.ApiKey == "sk-pi-moonshot-cn",
+                "saving leaves the caller's fallback key usable in memory");
+            var reloadedFallback = ConfigManager.Load();
+            Assert(reloadedFallback.LLM.ApiKey == "sk-pi-moonshot-cn" && reloadedFallback.LLM.ApiKeyFromPiAuth,
+                "a later load falls back again instead of freezing the key into the file");
+
+            // 用户手动填写 key：清掉 Pi 标记，正常加密落盘，并压过 Pi 兜底。
+            var manualConfig = ConfigManager.Load();
+            manualConfig.LLM.ApiKey = "sk-manual-override";
+            Assert(!manualConfig.LLM.ApiKeyFromPiAuth, "setting the key by hand clears the Pi-auth marker");
+            ConfigManager.Save(manualConfig);
+            var manualRaw = File.ReadAllText(configPath);
+            Assert(!manualRaw.Contains("sk-manual-override", StringComparison.Ordinal),
+                "a manually entered key is still encrypted at rest");
+            using (var doc = JsonDocument.Parse(manualRaw))
+            {
+                var storedManualKey = doc.RootElement.GetProperty("LLM").GetProperty("ApiKey").GetString() ?? "";
+                Assert(storedManualKey.Length > 0 && storedManualKey != "sk-manual-override",
+                    "the manual key is stored as ciphertext, not plaintext");
+            }
+            var manualLoaded = ConfigManager.Load();
+            Assert(manualLoaded.LLM.ApiKey == "sk-manual-override" && !manualLoaded.LLM.ApiKeyFromPiAuth,
+                "a stored manual key wins over the Pi fallback and loads back");
+
+            // 已存 key 解密失败：即使 Pi 有匹配 key 也不能悄悄替换。
+            WritePiAuth(authJson);
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+            var wrongCipher = Convert.ToBase64String(new byte[80]);
+            File.WriteAllText(configPath, JsonSerializer.Serialize(new
+            {
+                LLM = new
+                {
+                    Provider = "Kimi",
+                    BaseUrl = "https://api.moonshot.cn/v1/chat/completions",
+                    Model = "kimi-k2.6",
+                    ApiKey = wrongCipher
+                }
+            }));
+            var undecryptable = ConfigManager.Load();
+            Assert(undecryptable.LLM.ApiKey == "" && !undecryptable.LLM.ApiKeyFromPiAuth,
+                "a stored key that cannot be decrypted is not replaced by the Pi fallback");
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+
+            // 凭据库锁定：不兜底，并继续报告锁定原因。
+            ConfigManager.Save(new AppConfig { LLM = new LLMConfig { ApiKey = "sk-stored-key" } });
+            WritePiAuth(authJson);
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+            for (var i = 0; i < 5; i++) ApiKeyProtector.Unprotect(wrongCipher);
+            Assert(ApiKeyProtector.IsLocked(), "precondition: the vault is locked");
+            var lockedLoaded = ConfigManager.Load(out var lockedFailure);
+            Assert(lockedLoaded.LLM.ApiKey == "" && !lockedLoaded.LLM.ApiKeyFromPiAuth,
+                "a locked vault does not silently fall back to Pi and replace the stored key");
+            Assert(lockedFailure is not null && lockedFailure.Contains("锁定", StringComparison.Ordinal),
+                "the locked-vault explanation is still reported: " + lockedFailure);
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+
+            // NeedsSetup：config 存在且兜底生效时不再弹首次向导；没有 config 仍然要向导。
+            WritePiAuth(authJson);
+            ConfigManager.Save(new AppConfig());
+            Assert(!ConfigManager.NeedsSetup(),
+                "an existing config served by the Pi fallback skips the first-run wizard");
+            WritePiAuth(null);
+            Assert(ConfigManager.NeedsSetup(),
+                "without a fallback and without a stored key the wizard is still needed");
+            WritePiAuth(authJson);
+            if (File.Exists(configPath)) File.Delete(configPath);
+            Assert(ConfigManager.NeedsSetup(),
+                "no config.json still means first-run setup even when Pi is logged in");
+
+            // 真正的设置存储：快照暴露来源但不暴露 key；保存其它字段不落盘兜底 key。
+            WritePiAuth(authJson);
+            ConfigManager.Save(new AppConfig());
+            var realStore = new ConfigSettingsStore();
+            var snapshot = realStore.Read();
+            Assert(snapshot.Llm.HasApiKey && snapshot.Llm.KeySource == EndpointSettings.PiAuthSource,
+                "the settings snapshot reports a fallback key as present and Pi-provided");
+            Assert(snapshot.FallbackLlm.KeySource is null && snapshot.Asr.KeySource is null &&
+                   snapshot.Tts.KeySource is null && snapshot.Vision.KeySource is null,
+                "only the main model carries a Pi-auth key source");
+            Assert(!JsonSerializer.Serialize(snapshot).Contains("sk-pi-", StringComparison.Ordinal),
+                "the settings snapshot never carries the key itself");
+
+            realStore.Update(new SettingsUpdate(Llm: new EndpointUpdate(Model: "kimi-k2.6")));
+            using (var doc = JsonDocument.Parse(File.ReadAllText(configPath)))
+            {
+                Assert(doc.RootElement.GetProperty("LLM").GetProperty("ApiKey").GetString() == "",
+                    "saving another setting through the dashboard leaves the Pi fallback out of config.json");
+            }
+
+            realStore.Update(new SettingsUpdate(Llm: new EndpointUpdate(ApiKey: "sk-dashboard-manual")));
+            var storeManualRaw = File.ReadAllText(configPath);
+            Assert(!storeManualRaw.Contains("sk-dashboard-manual", StringComparison.Ordinal),
+                "a key typed in the dashboard is encrypted at rest");
+            var afterManual = realStore.Read();
+            Assert(afterManual.Llm.HasApiKey && afterManual.Llm.KeySource is null,
+                "a key typed in the dashboard is owned by config.json, not Pi");
+            Assert(ConfigManager.Load().LLM.ApiKey == "sk-dashboard-manual",
+                "the dashboard-typed key loads back");
+        }
+        finally
+        {
+            WritePiAuth(null);
+            if (File.Exists(lockPath)) File.Delete(lockPath);
+            if (backup is null)
+            {
+                if (File.Exists(configPath)) File.Delete(configPath);
+            }
+            else File.WriteAllBytes(configPath, backup);
+        }
+    }
+
     Console.WriteLine($"All {checks} dashboard checks passed.");
 }
 finally
@@ -1209,7 +1519,8 @@ sealed class FakeSettingsStore : ISettingsStore
     public SettingsUpdate? Last { get; private set; }
 
     public SettingsSnapshot Read() => new(
-        new EndpointSettings("Kimi", "https://api.moonshot.cn/v1/chat/completions", "kimi-k2.6", null, true),
+        new EndpointSettings("Kimi", "https://api.moonshot.cn/v1/chat/completions", "kimi-k2.6", null, true,
+            EndpointSettings.PiAuthSource),
         new EndpointSettings("", "", "", null, false),
         new EndpointSettings("MiMo", "https://api.xiaomimimo.com/v1/audio/transcriptions", "", null, false),
         new EndpointSettings("MiMo", "https://api.xiaomimimo.com/v1/audio/speech", "mi-tts-v2.5", "茉莉", true),

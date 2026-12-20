@@ -104,11 +104,9 @@ if (centerHtml && releaseUrl) {
   check(releaseUrl.origin === 'https://projectark-fairy.de5.net', '域名取自项目自有 zone', releaseUrl.origin);
 }
 
-const accountLinks = [...new Set([...html.matchAll(/data-account-portal[^>]*href="([^"]+)"/g)].map((m) => m[1]))];
-check(accountLinks.length === 1, '只有一个账号门户入口', accountLinks[0] || '(无)');
-const portalBadges = (html.match(/data-account-portal[\s\S]{0,400}?data-i18n="status\.(shipped|experimental|planned)"/g) || []).length;
-check(portalBadges >= 1, '账号门户带状态标注', `${portalBadges} 处`);
-check(/账号门户：入口在这里，状态是未启用/.test(html) && /account portal: the entry point is here, the status is not live/i.test(i18nSrc), '账号门户状态写明“未启用”');
+check(/id="auth-form"/.test(html), '账号门户包含认证表单', 'auth-form');
+check(/data-auth-action="(signin|signup|reset|signout)"/g.test(html), '账号门户包含登录操作', 'signin/signup/reset/signout');
+check(/Supabase Auth|认证服务/.test(html + i18nSrc), '账号门户说明认证服务已接入');
 
 /* ------------------------------------------------------------------ */
 info('\n== 3. 赞助邮箱与付款关键字 ==');

@@ -667,6 +667,13 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); }
 }
 .privacy .bullets { gap: 13px; }
 .privacy .bullets li { font-size: 13.5px; }
+.auth-form { display: grid; gap: 14px; margin-top: 24px; }
+.auth-form label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.auth-form input { width: 100%; padding: 10px 12px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: inherit; }
+.auth-form .actions { margin-top: 0; }
+.auth-form .cta { cursor: pointer; }
+.text-button { border: 0; padding: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
+.auth-status { margin: 0; font-size: 13px; color: var(--muted); }
 
 /* ---------- 赞助 ---------- */
 

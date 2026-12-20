@@ -239,6 +239,9 @@ public partial class FairyCodeWindow : Window
             case FairyCodeUiEventKind.Stopped:
                 AppendSystem(uiEvent.Text);
                 break;
+            case FairyCodeUiEventKind.Notice:
+                AppendSystem(uiEvent.Text);
+                break;
             case FairyCodeUiEventKind.PromptSent:
             case FairyCodeUiEventKind.Opened:
                 break;

@@ -10,8 +10,8 @@
     <StartupObject>WebChatHarness.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The dashboard service and the chat server live in the app assembly; the harness only starts
-         them so a real browser can drive the real page. -->
+    <!-- The dashboard service and the chat server live in the app assembly; the harness starts both
+         so a script can drive the socket directly. The dashboard no longer serves a chat page. -->
     <ProjectReference Include="..\..\MyAiAssistant.csproj" />
   </ItemGroup>
 </Project>

@@ -11,7 +11,11 @@ public interface IFairyCodeModelSource
     (EndpointSettings Endpoint, string? ApiKey)? Read();
 }
 
-public sealed record FairyCodeStartResult(bool Ok, string Message, string? TaskId = null);
+public sealed record FairyCodeStartResult(
+    bool Ok,
+    string Message,
+    string? TaskId = null,
+    string? Note = null);
 
 /// <summary>
 /// Owns the Fairy Code sessions. It is the single oracle the engine's approval bridge asks,
@@ -26,6 +30,7 @@ public sealed class FairyCodeSessionManager : IToolOracle, IFairyCodeSessionRegi
     private readonly OperationAudit _audit;
     private readonly IFairyCodeModelSource _models;
     private readonly IEngineLocator _locator;
+    private readonly Func<PiExtensionCatalogResult> _extensionCatalog;
     private readonly string _extensionPath;
     private readonly object _sync = new();
     private readonly Dictionary<string, FairyCodeSession> _sessions = new(StringComparer.Ordinal);
@@ -36,13 +41,15 @@ public sealed class FairyCodeSessionManager : IToolOracle, IFairyCodeSessionRegi
         OperationAudit audit,
         IFairyCodeModelSource models,
         IEngineLocator? locator = null,
-        string? extensionPath = null)
+        string? extensionPath = null,
+        Func<PiExtensionCatalogResult>? extensionCatalog = null)
     {
         _center = center ?? throw new ArgumentNullException(nameof(center));
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
         _models = models ?? throw new ArgumentNullException(nameof(models));
         _locator = locator ?? new PiAgentLocator();
+        _extensionCatalog = extensionCatalog ?? (() => PiExtensionCatalog.Discover());
         _extensionPath = extensionPath ?? Path.Combine(
             AppContext.BaseDirectory, "Assets", "Pi", "fairy-approval.ts");
     }
@@ -113,40 +120,106 @@ public sealed class FairyCodeSessionManager : IToolOracle, IFairyCodeSessionRegi
         lock (_sync) _sessions[task.Id] = session;
 
         task.Start();
-        try
+
+        var catalog = _extensionCatalog();
+        foreach (var warning in catalog.Warnings)
+            Log?.Invoke($"Fairy Code 全局扩展：{warning}");
+        var extensions = catalog.Entries.ToList();
+        var skipped = new List<string>();
+
+        const int maxAttempts = 6;
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
         {
-            var process = PiAgentProcess.Start(
-                new PiLaunchOptions(
-                    availability.NodePath!,
-                    availability.CliPath!,
-                    _extensionPath,
-                    Path.GetFullPath(root),
-                    task.Id,
-                    bridge.Url!,
-                    bridge.Token,
-                    binding),
-                piEvent => Dispatch(session, piEvent),
-                stderr => Log?.Invoke($"Fairy Code 引擎输出：{Trim(stderr, 200)}"));
-
-            session.Attach(process);
-
-            _ = Task.Run(async () =>
+            PiAgentProcess process;
+            try
             {
-                await WaitForExitAsync(process).ConfigureAwait(false);
+                process = PiAgentProcess.Start(
+                    new PiLaunchOptions(
+                        availability.NodePath!,
+                        availability.CliPath!,
+                        _extensionPath,
+                        Path.GetFullPath(root),
+                        task.Id,
+                        bridge.Url!,
+                        bridge.Token,
+                        binding,
+                        extensions.Select(entry => entry.Path).ToArray()),
+                    piEvent => Dispatch(session, piEvent),
+                    stderr => Log?.Invoke($"Fairy Code 引擎输出：{Trim(stderr, 200)}"));
+            }
+            catch (Exception ex)
+            {
                 bridge.Stop();
-                var snapshot = task.Snapshot();
-                if (!snapshot.IsTerminal)
-                    session.Fail($"引擎进程已退出（退出码 {process.ExitCode?.ToString() ?? "未知"}）");
-            });
+                session.Fail($"启动引擎失败：{ex.GetType().Name}");
+                return (new FairyCodeStartResult(false, $"启动引擎失败：{ex.Message}", task.Id), session);
+            }
 
-            return (new FairyCodeStartResult(true, "会话已就绪", task.Id), session);
-        }
-        catch (Exception ex)
-        {
+            var ready = await process.WaitForReadyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (ready.Ready)
+            {
+                session.Attach(process);
+                _ = Task.Run(async () =>
+                {
+                    await WaitForExitAsync(process).ConfigureAwait(false);
+                    bridge.Stop();
+                    var snapshot = task.Snapshot();
+                    if (!snapshot.IsTerminal)
+                        session.Fail($"引擎进程已退出（退出码 {process.ExitCode?.ToString() ?? "未知"}）");
+                });
+
+                var loadedLabels = extensions.Select(entry => entry.Label)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                if (loadedLabels.Length > 0)
+                    Log?.Invoke($"Fairy Code 已加载全局 Pi 扩展：{string.Join("、", loadedLabels)}");
+                var note = BuildExtensionNote(extensions, skipped);
+                if (note is not null)
+                {
+                    session.Note(note);
+                    Log?.Invoke(note);
+                }
+                return (new FairyCodeStartResult(true, "会话已就绪", task.Id, note), session);
+            }
+
+            var stderr = process.StderrText;
+            process.Dispose();
+
+            // A global extension that conflicts with another one, or cannot load at all, must not
+            // take the coding task down with it. Drop the offending group and try again; only
+            // when the failure cannot be attributed to an extension do we report a real failure.
+            if (PiExtensionFailureParser.TryParse(stderr, out var failure) && failure is not null &&
+                PiExtensionConflictResolver.TryResolveDrop(
+                    extensions, failure, _extensionPath, out var dropped, out var kept) &&
+                dropped is not null)
+            {
+                extensions.RemoveAll(entry => string.Equals(entry.Group, dropped.Group, StringComparison.Ordinal));
+                var reason = failure.Kind == PiExtensionFailureKind.Conflict && failure.ToolName is not null
+                    ? $"{failure.ToolName} 冲突"
+                    : "加载失败";
+                var keptText = kept is not null ? $"保留 {kept.Label}" : "已跳过";
+                skipped.Add($"{dropped.Label}（{reason}，{keptText}）");
+                Log?.Invoke($"Fairy Code 全局 Pi 扩展跳过 {dropped.Label}：{reason}（{keptText}）");
+                continue;
+            }
+
             bridge.Stop();
-            session.Fail($"启动引擎失败：{ex.GetType().Name}");
-            return (new FairyCodeStartResult(false, $"启动引擎失败：{ex.Message}", task.Id), session);
+            var detail = ready.Error ?? "引擎未能启动";
+            session.Fail($"引擎启动失败：{detail}");
+            Log?.Invoke($"Fairy Code 引擎启动失败：{stderr}");
+            return (new FairyCodeStartResult(false, $"引擎启动失败：{detail}", task.Id), session);
         }
+
+        bridge.Stop();
+        var tooMany = "全局 Pi 扩展冲突过多，无法启动引擎";
+        session.Fail(tooMany);
+        return (new FairyCodeStartResult(false, tooMany, task.Id), session);
+    }
+
+    private static string? BuildExtensionNote(IReadOnlyList<PiExtensionEntry> loaded, IReadOnlyList<string> skipped)
+    {
+        if (skipped.Count == 0) return null;
+        var kept = loaded.Select(entry => entry.Label).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var keptText = kept.Length == 0 ? "无" : string.Join("、", kept);
+        return $"全局 Pi 扩展：已加载 {keptText}；因冲突/加载失败跳过 {string.Join("；", skipped)}";
     }
 
     public async Task<FairyCodeStartResult> StartAsync(
