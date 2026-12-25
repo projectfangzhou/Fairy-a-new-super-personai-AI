@@ -29,9 +29,9 @@
 ### 部署与维护
 
 - [ ] 建立与发布中心相互独立的 Cloudflare Pages 项目、构建与回滚流程。
-- [ ] 将 `projectark-fairy.de5.net` 绑定为产品站域名；若暂时无法绑定，先用 Pages 预览域名。
+- [x] 将 `projectark-fairy.de5.net` 绑定为产品站域名；若暂时无法绑定，先用 Pages 预览域名。（2026-12-25：Pages 自定义域名 active，CNAME @ → fairyai-site.pages.dev，HTTPS 200；见 site/DEPLOYMENT.md）
 - [x] 页面内容随代码版本维护，通过代码审查发布；不引入 CMS 或支付。账号认证由独立 Supabase Auth 提供。（网站无 CMS/支付；客户端已接 Supabase Auth，服务本身未部署）
-- [ ] 验证 HTTPS、域名解析、双语导航、发布中心链接及 Pages 预览/正式部署。
+- [ ] 验证 HTTPS、域名解析、双语导航、发布中心链接及 Pages 预览/正式部署。（2026-12-25：HTTPS、域名解析、双语自检与 Pages 预览/正式部署已验证；发布中心尚未上线，链接暂回落首页，故未勾选））
 
 ## 2. 账号系统与用户自有存储同步
 
