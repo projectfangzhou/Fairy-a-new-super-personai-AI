@@ -14,7 +14,7 @@ npx wrangler pages deploy dist --project-name fairyai-site --branch main
 - 构建复制 26 个公开资源：`index.html`、`site.css`、`app.js`、`auth.js`、`i18n.js`、`site.webmanifest`、`favicon.ico`、`favicon-32.png`、`favicon-16.png`、`apple-touch-icon.png`、`icon-192.png`、`icon-512.png`、`og-image.png`、`_headers`、`_redirects`、`update-manifest.json`、`release/index.html`、`login/index.html`、`login/login.js`、`login/login.css`、`docs/index.html`、`docs/docs.css`、`docs/privacy.html`、`docs/account-sync.html`、`docs/updates.html`、`docs/platforms.html`；`node check.mjs` 全部通过。
 - 线上地址：<https://projectark-fairy.de5.net/>（自定义域名，2026-12-25 激活）
 - Pages 默认域名：<https://fairyai-site.pages.dev/>
-- 2026-12-26 本轮部署：<https://f29ef925.fairyai-site.pages.dev>（首屏轨道构图、下载区三平台、发布中心 `/release/`、签名更新清单 sequence 3、新的 Windows 安装包；源码见本轮提交 `5aabbb5` 之后的修复提交）
+- 2026-12-26 本轮部署：<https://5a2ce11a.fairyai-site.pages.dev>（新增 `/docs/` 文档中心、隐私说明与独立 `/login/`；含 26 个公开资源、`_redirects`、`/auth.js`；源码提交 `c057098`，基于 `fccf82e` 的 Windows release workflow 提交之上）。上一轮部署：<https://f29ef925.fairyai-site.pages.dev>（首屏轨道构图、下载区三平台、发布中心 `/release/`、签名更新清单 sequence 3、新的 Windows 安装包）。
 - 回滚：Cloudflare Pages 项目 `fairyai-site` 的 Deployments 历史里选择旧部署回滚；用 `npx wrangler pages deployment list --project-name fairyai-site` 查看记录。
 - 缓存：`_headers` 让 `/index.html`、`/site.css`、`/app.js`、`/auth.js`、`/i18n.js`、`/update-manifest.json`、`/release/index.html`、`/login/*`、`/docs/*` 返回 `Cache-Control: public, max-age=0, must-revalidate`；CSS/JS 链接带 `?v=20261226-1`。页面源码里品牌图标写 `width/height="26"`、首屏图标写 `280`，即使旧 CSS 被缓存也不至于把图标放大成整屏——本次“界面突兀”的根因就是新 HTML 配到了旧 CSS。
 - 路由：`_redirects` 把 `/login`、`/docs`、`/release` 规范化到目录页（301）；页面内链接统一写 `/login/`、`docs/`、`release/`。
@@ -82,7 +82,7 @@ npx wrangler pages deploy dist --project-name fairyai-site --branch main
 - 隐私说明：以用户草稿为基础，按 `.tmp/privacy-audit.md` 的实际实现核查后重写，覆盖本机数据与密钥保护边界、云端模型/视觉/语音/搜索、账号与 localStorage、同步只写用户自有存储、Windows 更新检查、Android/Linux 边界、审批门现状与缺口、`fairy.log`、Fairy Code 会话审批，以及第三方（Supabase/GitHub/Cloudflare/模型/搜索/消息平台/Home Assistant/ngrok）。
 - 关键事实修正：不再写“每次工具调用都需批准/都进审计”；写清风险类别需批准、低风险按规则放行、硬拒绝目标不可绕过，以及**主对话栏部分内置工具当前未接入审批门/审计**（`delete_note`、`take_screenshot` 等直接执行，参数/结果写入 `fairy.log`），作为 alpha 已知缺口披露；账号注销仅邮件人工处理、无自助、无时限、只删身份；Android 无 WebRTC/WebDAV，文件走 LocalSend 局域网 HTTP，WebRTC 仅 Windows 桌面端；同步 UI 尚未接出开启/停用入口；训练承诺限定为“仙灵自己的模型”；新增数据保留、`fairy.log`、本机删除方式与第三方清单缺口。
 - 自检：`site/check.mjs` 新增文档中心、隐私披露、登录页、站内链接/锚点、`_redirects`、`_headers` 与构建清单断言；`node check.mjs` 全部通过（266 个双语键、~322 个本地链接/锚点）。页面截图与结构检查见 `.tmp/ui-docs/`。
-- 部署：`<https://projectark-fairy.de5.net/docs/>`、`/docs/privacy.html`、`/login/` 与 `/docs/account-sync.html` 等上线后需复验 200 与标题；`www` 别名下 `/docs/`、`/login/` 同样可用。部署后回填实际 deployment URL。
+- 部署与公网已验证（2026-12-26，deployment `5a2ce11a`）：`https://projectark-fairy.de5.net/`、`/login`（301 → `/login/`）、`/login/`、`/docs`（301 → `/docs/`）、`/docs/`、`/docs/privacy.html`（308 → `/docs/privacy`）、`/docs/account-sync`、`/docs/updates`、`/docs/platforms`、`/release/` 均 200；`/auth.js`、`/app.js`、`/docs/docs.css` 200；`_headers` 在 `/docs/privacy` 与 `/login/` 上返回 `Cache-Control: public, max-age=0, must-revalidate` 与 nosniff/referrer/permissions 头。真实浏览器（msedge headless，1440 与 390）验证：首页零认证请求、无内嵌表单；`/login/` 真实请求 Supabase `GET /auth/v1/settings` → 200，状态显示“认证服务可用。邮箱注册已启用；注册后请完成邮箱验证。”，中英切换正常；文档四页 200 且无横向溢出；`/login` 与 `/docs` 的 301 最终落到尾斜杠 URL。`www.projectark-fairy.de5.net` 的 `/login/`、`/docs/privacy.html` 实测 200；`www` 偶发连接超时（本机网络抖动，非 404）。`/docs/privacy.html` 的 308 是 Cloudflare Pages 的 pretty URL 行为，站内链接仍可正常到达；规范地址以 `/docs/privacy` 为准。
 
 ## Supabase 免费版保活
 
