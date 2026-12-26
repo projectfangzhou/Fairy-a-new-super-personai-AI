@@ -14,7 +14,7 @@ npx wrangler pages deploy dist --project-name fairyai-site --branch main
 - 构建复制 12 个公开资源：`index.html`、`site.css`、`app.js`、`i18n.js`、`site.webmanifest`、`favicon.ico`、`favicon-32.png`、`favicon-16.png`、`apple-touch-icon.png`、`icon-192.png`、`icon-512.png`、`og-image.png`；`node check.mjs` 全部通过。
 - 线上地址：<https://projectark-fairy.de5.net/>（自定义域名，2026-12-25 激活）
 - Pages 默认域名：<https://fairyai-site.pages.dev/>
-- 2026-12-26 部署：<https://ec67870c.fairyai-site.pages.dev>（本轮优化：个人 AI 文案、应用图标、下载区、账号门户与端点联动）
+- 2026-12-26 部署：<https://ec67870c.fairyai-site.pages.dev>（源码提交 `eccea7b`；本轮优化：个人 AI 文案、应用图标、下载区、账号门户与端点联动）
 - 回滚：Cloudflare Pages 项目 `fairyai-site` 的 Deployments 历史里选择旧部署回滚；用 `npx wrangler pages deployment list --project-name fairyai-site` 查看记录。
 
 2026-12-26 公网验证：`https://projectark-fairy.de5.net/` 与 `https://fairyai-site.pages.dev/` 均返回 200，标题为「仙灵 FairyAI · 只属于你的个人 AI」；`/icon-512.png`、`/og-image.png`、`/site.webmanifest`、`/app.js` 均为 200。
@@ -32,7 +32,8 @@ npx wrangler pages deploy dist --project-name fairyai-site --branch main
 
 产品站现在自带「下载」区，不再链接尚未上线的发布中心 `/release/`。安装包由 GitHub Releases 托管，页面直接给出平台、版本、体积、构建日期、SHA-256 与发布页：
 
-- 发布页：<https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.1>
+- 发布页：<https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.1>（标签 `v3.0.0-alpha.1` 指向 `eccea7b`；2026-12-11 的旧 alpha.1 打包标签此前没有 Release 资产，本次前移到 2026-12-26 构建）
+- 2026-12-26 发布验证：Release 页 200；两个资产的 API `digest` 与上表 SHA-256 一致；两个下载地址经 `github.com` 302 后均返回 200，`Content-Length` 分别为 108623354 / 62551834 字节。`site/check.mjs` 的版本/地址/哈希断言与页面一致。
 - Windows 安装包：`v3.0.0-alpha.1 / FairyAI_Setup_3.0.0-alpha.1.exe`，103.6 MB，SHA-256 `c2b98d3a15d3eed745e5c15a855409518a6c4ee076c06c8b1ef99081b464651a`
 - Android APK：`v3.0.0-alpha.1 / FairyAI-Android-3.0.0-alpha.1.apk`，59.7 MB，SHA-256 `0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01`
 - Windows 构建：`dotnet build PC/MyAiAssistant.csproj -c Release`，再用 Inno Setup 7 编译 `PC/Installer/FairyAI_Setup.iss`；安装包当前 **没有** 数字代码签名（`Get-AuthenticodeSignature` 为 `NotSigned`），系统可能提示未知发布者。
