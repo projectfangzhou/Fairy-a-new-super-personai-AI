@@ -97,10 +97,27 @@ using (var canonicalDocument = JsonDocument.Parse("{\"z\":\"汉字<&/\",\"a\":1}
     Assert(Encoding.UTF8.GetString(SignedUpdateManifest.Canonical(canonicalDocument.RootElement)) == "{\"a\":1,\"z\":\"汉字<&/\"}", "JS-compatible string canonicalization");
 Assert(SignedUpdateService.IsNewer("2.0.0", "2.0.0.0") == false, "normalized version equality");
 Assert(SignedUpdateService.IsNewer("2.1.0", "2.0.0.0") == true, "newer version");
-Assert(SignedUpdateService.IsNewer("2.1.0-preview", "2.0") is null, "unsupported version fails closed");
+Assert(SignedUpdateService.IsNewer("2.1.0-preview", "2.0") == true, "prerelease compares by its core version");
+Assert(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0-alpha.1") == true, "alpha.2 is newer than alpha.1");
+Assert(SignedUpdateService.IsNewer("3.0.0-alpha.10", "3.0.0-alpha.2") == true, "numeric prerelease identifiers compare numerically");
+Assert(SignedUpdateService.IsNewer("3.0.0-beta.1", "3.0.0-alpha.9") == true, "beta is newer than alpha");
+Assert(SignedUpdateService.IsNewer("3.0.0", "3.0.0-rc.1") == true, "stable is newer than its prerelease");
+Assert(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0") == false, "prerelease is older than stable");
+Assert(SignedUpdateService.IsNewer("3.0.0-alpha.01", "3.0.0-alpha.1") is null, "numeric prerelease leading zero fails closed");
+Assert(SignedUpdateService.IsNewer("3.0.0-alpha.1", "3.0.0-alpha.1") == false, "same prerelease is not newer");
+Assert(SignedUpdateService.IsNewer("3.0.0-alpha.1", "3.0.0.0") == false, "manifest alpha.1 is not newer than the assembly's 3.0.0.0");
 Assert(SignedUpdateService.CheckInterval == TimeSpan.FromHours(6), "six-hour interval");
+// PC and Android must trust the same release key, and it must be a P-256 point (65 bytes).
+// The old value here was the retired 32-byte Ed25519 key, which silently could never verify.
+Assert(Convert.FromBase64String(PinnedUpdateKey.Base64).Length == SignedUpdateManifest.PublicKeyBytes,
+    "pinned key is a 65-byte P-256 public point");
+Assert(PinnedUpdateKey.Base64 == "BOC16NmPzF7hwqzYd/N3zuLxxZ73WgnXg9jRhXfNJaKJRgtoqbXnDn2Qsfd3UXB43UAXjrdra8fviS8VAV8LMG4=",
+    "pinned key matches the Android pin and the release signing key");
 var directory = Path.Combine(Path.GetTempPath(), "fairyai-updates-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(directory);
+// The fallback test below writes this next to the test binaries; never inherit a stale copy.
+var bundledConfig = Path.Combine(AppContext.BaseDirectory, "updates.json");
+if (File.Exists(bundledConfig)) File.Delete(bundledConfig);
 try
 {
     var handler = new FakeHandler { Body = Bytes(Envelope()) };
@@ -177,6 +194,28 @@ try
         canceled.Dispose();
         try { await pending; throw new Exception("cancellation ignored"); }
         catch (OperationCanceledException) { checks++; }
+    }
+
+    // The installer puts updates.json next to the exe; AppData is only an optional override.
+    // No AppData config must fall back to the bundled config and still reach the network.
+    var fallbackDirectory = Path.Combine(Path.GetTempPath(), "fairyai-updates-fallback-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(fallbackDirectory);
+    try
+    {
+        var bundledHandler = new FakeHandler { Body = Bytes(Envelope(sequence: 1)) };
+        await File.WriteAllTextAsync(bundledConfig, JsonSerializer.Serialize(new
+        {
+            manifest_url = "https://updates.fairyai.com/api/releases", public_key = publicKey
+        }));
+        using var fallback = new SignedUpdateService("2.0.0", fallbackDirectory, bundledHandler, publicKey);
+        await fallback.CheckOnceAsync();
+        Assert(fallback.Status == "available" && bundledHandler.Requests == 1, "bundled config is read when AppData has none");
+        Assert(File.Exists(Path.Combine(fallbackDirectory, "updates-state.json")), "fallback still writes rollback state to AppData");
+    }
+    finally
+    {
+        if (File.Exists(bundledConfig)) File.Delete(bundledConfig);
+        Directory.Delete(fallbackDirectory, true);
     }
 
     // Anyone able to write updates.json must not be able to swap the trust anchor.

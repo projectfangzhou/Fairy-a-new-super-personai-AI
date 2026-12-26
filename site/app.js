@@ -2,7 +2,7 @@
 // 中文是 index.html 里的原文，脚本先把它们抓成快照，再按需换成英文；切回中文时还原快照。
 // 选择存在 localStorage，首次访问跟随浏览器语言。
 
-import { I18N } from './i18n.js';
+import { I18N } from './i18n.js?v=20261226-1';
 
 const STORAGE_KEY = 'fairyai-site-lang';
 const TEXT_SELECTOR = '[data-i18n]';

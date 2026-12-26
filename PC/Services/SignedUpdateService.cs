@@ -2,6 +2,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -59,8 +60,17 @@ public sealed class SignedUpdateService : IDisposable
         try
         {
             linked.CancelAfter(TimeSpan.FromSeconds(15));
+            // The installer bundles the config next to the exe so installing never has to write
+            // into the user's AppData (security software may block an unsigned installer there).
+            // A user-writable copy in %APPDATA%\FairyAI still wins when present; the pinned key is
+            // compiled into the build, so moving the config file does not weaken the trust anchor.
             var configPath = Path.Combine(_directory, "updates.json");
-            if (!File.Exists(configPath)) { Status = "disabled"; return; }
+            if (!File.Exists(configPath))
+            {
+                var bundled = Path.Combine(AppContext.BaseDirectory, "updates.json");
+                if (!File.Exists(bundled)) { Status = "disabled"; return; }
+                configPath = bundled;
+            }
             using var config = SignedUpdateManifest.Parse(await ReadFileAsync(configPath, token).ConfigureAwait(false));
             var root = config.RootElement;
             SignedUpdateManifest.Exact(root, "manifest_url", "public_key");
@@ -97,16 +107,79 @@ public sealed class SignedUpdateService : IDisposable
         finally { _checkLock.Release(); }
     }
 
+    // SemVer-shaped: 2-4 numeric parts, optional -prerelease. Build metadata is not part of
+    // the comparison and is rejected here so the manifest stays canonical.
+    private static readonly Regex VersionPattern = new(
+        @"\A(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?(?:\.(?<revision>\d+))?(?:-(?<pre>[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\z",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Compares a manifest version with the running app. Numeric parts compare like Version;
+    /// when they are equal, 3.0.0-alpha.1 &lt; 3.0.0-alpha.2 &lt; 3.0.0-beta.1 &lt; 3.0.0.
+    /// Returns null for anything not understood, so new/odd version schemes fail closed.
+    /// </summary>
     public static bool? IsNewer(string candidate, string current)
     {
-        static Version? ParseVersion(string text)
+        if (!TryParseVersion(candidate, out var leftCore, out var leftPre) ||
+            !TryParseVersion(current, out var rightCore, out var rightPre)) return null;
+        var byCore = leftCore.CompareTo(rightCore);
+        if (byCore != 0) return byCore > 0;
+        if (leftPre is null) return rightPre is not null;      // stable > prerelease
+        if (rightPre is null) return false;                    // prerelease < stable
+        return ComparePrerelease(leftPre, rightPre) > 0;
+    }
+
+    private static bool TryParseVersion(string text, out Version core, out string[]? prerelease)
+    {
+        core = new Version(0, 0, 0, 0);
+        prerelease = null;
+        var match = VersionPattern.Match(text);
+        if (!match.Success) return false;
+        if (!TryPart(match.Groups["major"].Value, out var major) ||
+            !TryPart(match.Groups["minor"].Value, out var minor) ||
+            !TryPart(match.Groups["patch"].Value, out var patch) ||
+            !TryPart(match.Groups["revision"].Value, out var revision)) return false;
+        core = new Version(major, minor, patch, revision);
+        if (!match.Groups["pre"].Success) return true;
+        var identifiers = match.Groups["pre"].Value.Split('.');
+        foreach (var identifier in identifiers)
         {
-            if (!Regex.IsMatch(text, @"\A\d+(?:\.\d+){1,3}\z") || !Version.TryParse(text, out var version)) return null;
-            return new Version(version.Major, version.Minor, Math.Max(0, version.Build), Math.Max(0, version.Revision));
+            // SemVer forbids leading zeroes in numeric identifiers; reject rather than guess.
+            if (identifier.Length == 0 || identifier.All(char.IsDigit) && identifier.Length > 1 && identifier[0] == '0')
+                return false;
         }
-        var left = ParseVersion(candidate);
-        var right = ParseVersion(current);
-        return left is null || right is null ? null : left > right;
+        prerelease = identifiers;
+        return true;
+    }
+
+    private static bool TryPart(string text, out int value)
+    {
+        if (text.Length == 0) { value = 0; return true; }
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+    }
+
+    private static int ComparePrerelease(string[] left, string[] right)
+    {
+        for (var i = 0; i < Math.Max(left.Length, right.Length); i++)
+        {
+            if (i >= left.Length) return -1;
+            if (i >= right.Length) return 1;
+            var a = left[i];
+            var b = right[i];
+            var aNumeric = a.All(char.IsDigit);
+            var bNumeric = b.All(char.IsDigit);
+            int compared;
+            if (aNumeric && bNumeric)
+            {
+                // Leading zeroes are rejected above, so length then ordinal is numeric order.
+                compared = a.Length.CompareTo(b.Length);
+                if (compared == 0) compared = Math.Sign(string.CompareOrdinal(a, b));
+            }
+            else if (aNumeric != bNumeric) compared = aNumeric ? -1 : 1; // numeric < alphanumeric
+            else compared = Math.Sign(string.CompareOrdinal(a, b));
+            if (compared != 0) return compared;
+        }
+        return 0;
     }
 
     private void Remember(VerifiedUpdateManifest manifest, string publicKey, CancellationToken token)

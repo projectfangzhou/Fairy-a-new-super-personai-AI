@@ -8,5 +8,5 @@ namespace MyAiAssistant.Services;
 /// </summary>
 public static class PinnedUpdateKey
 {
-    public const string Base64 = "0snQR62Xm9aELYB5ohj9nmg8BeqFz3UO899sHZjzGI8=";
+    public const string Base64 = "BOC16NmPzF7hwqzYd/N3zuLxxZ73WgnXg9jRhXfNJaKJRgtoqbXnDn2Qsfd3UXB43UAXjrdra8fviS8VAV8LMG4=";
 }

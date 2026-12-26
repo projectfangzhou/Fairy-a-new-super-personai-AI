@@ -523,8 +523,12 @@ public partial class App : Application
             _dock.Show();
             Log("Desktop dock shown");
 
-            _signedUpdates = new SignedUpdateService(
-                typeof(App).Assembly.GetName().Version?.ToString() ?? "0.0.0.0");
+            // Compare the release version, not AssemblyVersion (3.0.0.0): the manifest is
+            // written as 3.0.0-alpha.N, and only the informational version can order alphas.
+            var updateVersion = typeof(App).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
+                ?? typeof(App).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
+            _signedUpdates = new SignedUpdateService(updateVersion);
             // An update is an ordinary notification, not a task event: it goes through the same
             // contract as everything else, so it lands in the app's history and in the OS
             // notification only when the user allows system notifications.

@@ -9,6 +9,13 @@
 #define MyAppVersion "3.0.0-alpha.1"
 #define MyAppPublisher "仙灵"
 #define MyAppExeName "MyAiAssistant.exe"
+; /DVERIFY_BUILD 只用于本机验证：跳过 Add/Remove 卸载注册表项（火绒会拦截未签名安装器写 HKCU）。
+; 正式发布包不加这个 define，行为不变。
+#ifdef VERIFY_BUILD
+  #define BuildSuffix "-verify"
+#else
+  #define BuildSuffix ""
+#endif
 
 [Setup]
 AppId={{F8A3B2C1-D4E5-6F78-9A0B-C1D2E3F4A5B6}
@@ -18,8 +25,9 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 OutputDir=Output
-OutputBaseFilename=FairyAI_Setup_{#MyAppVersion}
-Compression=lzma2/ultra64
+OutputBaseFilename=FairyAI_Setup_{#MyAppVersion}{#BuildSuffix}
+; 构建机 8 GB，ultra64 在浏览器/模拟器并行时会 OOM；fast 让打包可稳定重复。
+Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
@@ -29,6 +37,10 @@ DisableProgramGroupPage=yes
 DisableDirPage=no
 SetupIconFile=..\Assets\appicon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
+#ifdef VERIFY_BUILD
+; 仅验证包：不写 HKCU 卸载项，避免本机火绒拦截未签名安装器。
+CreateUninstallRegKey=no
+#endif
 
 [Files]
 Source: "..\bin\Release\net10.0-windows\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -39,6 +51,10 @@ Source: "deploy_blender_addon.bat"; DestDir: "{app}\BlenderAddon"; Flags: ignore
 Source: "skills\*.md"; DestDir: "{app}\skills"; Flags: ignoreversion
 Source: "deploy_skills.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Bots\*"; DestDir: "{app}\Bots"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 签名更新检查的客户端配置。放在应用目录，安装器不写 %APPDATA%：
+; 未签名安装器写用户 AppData 可能被安全软件拦截；应用从 exe 同目录读取，
+; 用户仍可用 %APPDATA%\FairyAI\updates.json 覆盖。信任锚是编进 exe 的公钥。
+Source: "updates.json"; DestDir: "{app}"; Flags: ignoreversion
 
 [Run]
 ; 没有 .NET 10 桌面运行时就先装（约 55 MB，静默）
@@ -66,7 +82,11 @@ function IsDotNet10DesktopInstalled(): Boolean;
 var
   ResultCode: Integer;
 begin
-  Result := Exec('cmd.exe', '/c dotnet --list-runtimes | findstr /C:"Microsoft.WindowsDesktop.App 10."', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+  { 机器级的 .NET 10 在 Program Files 下；PATH 里的用户级 dotnet 可能只列 8.x，
+    直接问 PATH 会让安装器误以为没装而联网下载。优先查 Program Files。 }
+  Result := Exec('cmd.exe', '/c ""%ProgramFiles%\dotnet\dotnet.exe" --list-runtimes 2>nul | findstr /C:"Microsoft.WindowsDesktop.App 10."', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+  if not Result then
+    Result := Exec('cmd.exe', '/c dotnet --list-runtimes 2>nul | findstr /C:"Microsoft.WindowsDesktop.App 10."', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
 end;
 
 function IsWebView2Installed(): Boolean;

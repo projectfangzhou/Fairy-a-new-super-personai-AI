@@ -49,6 +49,6 @@
 
 ## 不在这份文件里
 
-- 发布中心：独立 Worker 与域名仍未上线；产品站现在自带下载区，安装包托管在 GitHub Releases，不再链接 `/release/`。
+- 发布中心：产品站已有 `/release/` 静态发布中心页（同一 Pages 项目，不是独立 Worker/域名），下载区、顶栏与页脚都链接到它；安装包仍托管在 GitHub Releases。`www.projectark-fairy.de5.net` 已加入 Pages 自定义域名，但还差一条 DNS CNAME（当前 OAuth 令牌无 DNS 写权限）。
 - Sandbox E：本机无 VirtualBox，只有宿主探测。
 - 账号与云同步：Supabase Auth 公共项目已上线（网站账号门户与 Windows 桌面端「控制中心 → 账号与同步」共用同一邮箱身份；publishable key 是公开值）。云端同步仍只在用户自有存储上实验；Android 端是配对伴侣端，不单独登录网页账号。

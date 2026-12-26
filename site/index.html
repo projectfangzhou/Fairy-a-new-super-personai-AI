@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="仙灵 FairyAI · 只属于你的个人 AI">
 <meta name="twitter:description" content="运行在你自己电脑上的个人 AI。模型由你选，密钥留在本机，每次工具调用都要过审批。">
 <meta name="twitter:image" content="https://projectark-fairy.de5.net/og-image.png">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=20261226-1">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">跳到主内容</a>
@@ -34,7 +34,7 @@
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="#top" aria-label="仙灵 FairyAI 首页" data-i18n-aria="brand.label">
-      <img class="brand-icon" src="icon-192.png" width="192" height="192" alt="">
+      <img class="brand-icon" src="icon-192.png" width="26" height="26" alt="">
       <span class="brand-name" data-i18n="brand.name">仙灵</span>
       <span class="brand-sub mono" data-i18n="brand.sub">FairyAI</span>
     </a>
@@ -49,6 +49,7 @@
       <a href="#sponsor" data-i18n="nav.sponsor">赞助</a>
     </nav>
     <div class="tools">
+      <a class="tools-link topbar-center" href="release/" data-i18n="nav.center">发布中心</a>
       <a class="tools-link topbar-download" href="#download" data-i18n="nav.download">下载</a>
       <div class="lang" role="group" aria-label="语言切换" data-i18n-aria="lang.label">
         <button type="button" data-lang="zh" aria-pressed="true" lang="zh-CN">中文</button>
@@ -72,10 +73,10 @@
           <a class="cta" href="#download"><span data-i18n="hero.cta1">下载 Windows 版</span><span class="arrow" aria-hidden="true">↓</span></a>
           <a class="cta ghost" href="#account"><span data-i18n="hero.cta2">登录账号</span></a>
         </div>
-        <p class="fine" data-i18n="hero.fine">Windows 安装包与 Android APK 由 GitHub Releases 托管；账号由 Supabase Auth 提供，网页与桌面端共用同一个邮箱身份。</p>
+        <p class="fine" data-i18n="hero.fine">Windows、Android 与 Linux 预览包由 GitHub Releases 托管；账号由 Supabase Auth 提供，网页与桌面端共用同一个邮箱身份。</p>
       </div>
       <aside class="hero-art">
-        <img class="hero-icon" src="icon-512.png" width="512" height="512" alt="仙灵 FairyAI 应用图标：深色底上的蓝紫色圆环与青色星芒">
+        <img class="hero-icon" src="icon-512.png" width="280" height="280" alt="仙灵 FairyAI 应用图标：深色底上的蓝紫色圆环与青色星芒">
       </aside>
     </div>
     <div class="wrap">
@@ -182,7 +183,7 @@
           <span class="idx mono">06</span>
           <div class="row-main">
             <h3 data-i18n="cap06.h">签名更新</h3>
-            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；Android 端用 BouncyCastle 验签，有独立测试套件。安装包不从页面自动执行。</p>
+            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。Windows 安装包已内置更新清单配置；安装包不从页面自动执行。</p>
           </div>
           <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
         </li>
@@ -290,13 +291,13 @@
           </div>
           <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
         </li>
-        <li class="row" data-entry data-status="planned">
+        <li class="row" data-entry data-status="experimental">
           <span class="idx mono">20</span>
           <div class="row-main">
             <h3 data-i18n="cap20.h">Linux 桌面端</h3>
-            <p data-i18n="cap20.p">已在本仓库里：独立的 Avalonia 外壳，与桌面端同一套纸与墨、同一个更新签名公钥，带本地控制台。目标发行版 Ubuntu 22.04/24.04 与 Debian 12，但还没在真机上跑过；屏幕操作在这之前一律禁用。</p>
+            <p data-i18n="cap20.p">Avalonia 独立外壳已能交叉发布为 x64 预览包（见下载区），与桌面端共用同一套更新验签公钥；目前只有文本对话与设置，更新检查尚未接通，屏幕操作一律禁用。还没在 Ubuntu/Debian 真机验收，也没有安装器、托盘、自启动或账号入口。</p>
           </div>
-          <span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span>
+          <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
       </ol>
     </div>
@@ -368,7 +369,7 @@
 
       <div class="notes">
         <p><b data-i18n="plat.n1.k">版本</b><span data-i18n="plat.n1.t">Windows 端为 .NET 10 WPF 应用；Android 端最低 Android 7.0（API 24）。当前版本、构建日期与校验和写在本页「下载」区，安装包按平台分别发布。</span></p>
-        <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows、Android 与 Linux 三端（Linux 为独立外壳，尚未在真机验证）；鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
+        <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows、Android 与 Linux 三端：Linux 是独立 Avalonia 外壳，已提供实验性 x64 预览包，尚未在目标发行版真机验收；鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
         <p><b data-i18n="plat.n3.k">Android 的定位</b><span data-i18n="plat.n3.t">它是已配对电脑的伴侣端：读摘要、回答待审批、收发文件、用手机麦克风和摄像头。不在手机上跑虚拟机，也不在手机上跑重模型。</span></p>
       </div>
     </div>
@@ -380,9 +381,12 @@
       <div class="sec-head dl-head">
         <div>
           <h2><span data-i18n="dl.h2a">下载仙灵，把个人 AI</span><br><span data-i18n="dl.h2b">装进自己的设备。</span></h2>
-          <p class="intro" data-i18n="dl.intro">Windows 安装包与 Android APK 由 GitHub Releases 托管。Windows 是完整桌面端，Android 是已配对电脑的伴侣端。</p>
+          <p class="intro" data-i18n="dl.intro">Windows 安装包、Android APK 与 Linux 预览包由 GitHub Releases 托管。Windows 是完整桌面端，Android 是已配对电脑的伴侣端，Linux 是尚未在真机验收的实验性预览。</p>
         </div>
-        <a class="text-link" data-release-page href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.1" rel="noopener" data-i18n="dl.release">在 GitHub 查看这一版</a>
+        <div class="dl-links">
+          <a class="text-link" data-release-center href="release/" data-i18n="dl.center">发布中心</a>
+          <a class="text-link" data-release-page href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.1" rel="noopener" data-i18n="dl.release">在 GitHub 查看这一版</a>
+        </div>
       </div>
 
       <div class="downloads">
@@ -393,13 +397,13 @@
           </div>
           <h3 data-i18n="dl.win.title">Windows 10 / 11 · x64</h3>
           <p class="download-desc" data-i18n="dl.win.desc">完整功能：本机对话、模型自配、工具审批、屏幕操作、Fairy Code、控制中心与账号面板。</p>
-          <p class="download-meta mono"><span data-release-version>v3.0.0-alpha.1</span><span aria-hidden="true">·</span><span data-release-size>103.6 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-26" data-release-date>2026-12-26</time></p>
+          <p class="download-meta mono"><span data-release-version>v3.0.0-alpha.1</span><span aria-hidden="true">·</span><span data-release-size>115.8 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-26" data-release-date>2026-12-26</time></p>
           <div class="download-actions">
             <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI_Setup_3.0.0-alpha.1.exe" download><span data-i18n="dl.win.cta">下载 Windows 安装包</span><span class="arrow" aria-hidden="true">↓</span></a>
             <button class="text-button" type="button" data-copy-target="sha-win"><span data-i18n="dl.copy">复制 SHA-256</span></button>
             <span class="copy-status" data-copy-status role="status" aria-live="polite"></span>
           </div>
-          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-win" class="mono hash-value" data-release-hash>c2b98d3a15d3eed745e5c15a855409518a6c4ee076c06c8b1ef99081b464651a</code></p>
+          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-win" class="mono hash-value" data-release-hash>d8a9abf3539b69c10e06133d0582ddbf416532f73a10193332957e7996b18e91</code></p>
           <p class="fine" data-i18n="dl.win.req">需要 .NET 10 桌面运行时与 WebView2；安装器会检查并按需安装。Windows 10 / 11 x64。</p>
         </article>
 
@@ -419,6 +423,23 @@
           <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-android" class="mono hash-value" data-release-hash>0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01</code></p>
           <p class="fine" data-i18n="dl.android.req">最低 Android 7.0（API 24）。安装包使用发布密钥签名；系统可能要求允许安装未知来源应用。</p>
         </article>
+
+        <article class="download download-linux" data-platform="linux">
+          <div class="download-top">
+            <p class="mono download-os" data-i18n="dl.linux.os">LINUX 预览包</p>
+            <span class="download-flag" data-i18n="dl.linux.flag">实验性</span>
+          </div>
+          <h3 data-i18n="dl.linux.title">Ubuntu 22.04 / 24.04 · Debian 12 · x64</h3>
+          <p class="download-desc" data-i18n="dl.linux.desc">Avalonia 独立外壳，目前只有文本对话与设置；屏幕操作、账号、配对与 Fairy Code 尚未接入。未在目标发行版真机验收。</p>
+          <p class="download-meta mono"><span data-release-version>v3.0.0-alpha.1</span><span aria-hidden="true">·</span><span data-release-size>38.7 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-26" data-release-date>2026-12-26</time></p>
+          <div class="download-actions">
+            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz" download><span data-i18n="dl.linux.cta">下载 Linux 预览包</span><span class="arrow" aria-hidden="true">↓</span></a>
+            <button class="text-button" type="button" data-copy-target="sha-linux"><span data-i18n="dl.copy">复制 SHA-256</span></button>
+            <span class="copy-status" data-copy-status role="status" aria-live="polite"></span>
+          </div>
+          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-linux" class="mono hash-value" data-release-hash>960f973b1129ff0621d4123e7fa6768ebf776a272a8f405527de9c3ef668037c</code></p>
+          <p class="fine" data-i18n="dl.linux.req">解压后运行 ./fairyai.sh；需要 X11/XWayland 与 fontconfig、ICU、OpenSSL 等系统库。没有安装器、托盘与自启动；仅建议愿意承担实验风险的测试者。</p>
+        </article>
       </div>
 
       <div class="download-after">
@@ -431,8 +452,9 @@
       </div>
 
       <div class="dl-notes">
-        <p class="fine" data-i18n="dl.caveat">Windows 安装包当前没有数字代码签名，系统可能提示“未知发布者”；Android 安装包使用发布密钥签名。下载后请对照上面的 SHA-256。页面不会自动下载、安装或执行安装包；更新请回到本页下载新版本（安装包内的签名更新检查需另行配置，当前没有启用）。</p>
-        <p class="fine" data-i18n="dl.linux">Linux 桌面端尚未发布：仓库里有独立的 Avalonia 外壳，但还没有在目标发行版验收，也没有安装包。</p>
+        <p class="fine" data-i18n="dl.caveat">Windows 安装包没有数字代码签名，系统可能提示“未知发布者”；Android APK 使用发布密钥签名；Linux 预览包未签名。页面不会自动下载、安装或执行安装包；下载后请对照上面的 SHA-256。</p>
+        <p class="fine" data-i18n="dl.update">Windows 安装包已内置签名更新检查：应用每 6 小时读取本站的 update-manifest.json，清单与产物哈希由 ECDSA P-256 签名、防回滚，有效期 90 天；只提示新版本，不自动下载或安装。Android 与 Linux 的更新清单配置尚未内置，更新请回到本页。</p>
+        <p class="fine" data-i18n="dl.linux.note">Linux 预览包在 Windows 上交叉发布，未在 Ubuntu/Debian 真机启动过；没有安装器、托盘、自启动与账号入口。它只适合愿意承担实验风险的测试者。</p>
       </div>
     </div>
   </section>
@@ -624,11 +646,11 @@
         </details>
         <details>
           <summary data-i18n="faq.q5">支持 Linux 或鸿蒙吗？</summary>
-          <p data-i18n="faq.a5">Linux 桌面端已在仓库里，但还没在目标发行版验收，也没有安装包；鸿蒙端不在这个仓库里。Linux 上的屏幕操作按“未在目标发行版验证”直接禁用——宁可禁用并说明原因，也不假装能用。</p>
+          <p data-i18n="faq.a5">Linux 桌面端在仓库里，已有实验性 x64 预览包（见下载区），但还没在 Ubuntu/Debian 真机验收，也没有安装器和托盘。Linux 上的屏幕操作按“未在目标发行版验证”直接禁用——宁可禁用并说明原因，也不假装能用。鸿蒙端不在这个仓库里。</p>
         </details>
         <details>
           <summary data-i18n="faq.q6">怎么下载和更新？</summary>
-          <p data-i18n="faq.a6">在「下载」区选择 Windows 安装包或 Android APK，文件托管在 GitHub Releases，SHA-256 列在卡片下方。页面不会自动运行安装包；新版本请回到本页重新下载。安装包内的签名更新检查需另行配置，当前没有启用。</p>
+          <p data-i18n="faq.a6">在「下载」区选择对应平台的安装包；文件托管在 GitHub Releases，SHA-256 列在卡片下方。Windows 安装包已内置签名更新检查（每 6 小时读取本站 update-manifest.json，只提示、不自动安装）；Android 与 Linux 的更新清单配置尚未内置，新版本请回到本页下载。页面不会自动运行安装包。</p>
         </details>
         <details>
           <summary data-i18n="faq.q7">可以退款吗？</summary>
@@ -647,11 +669,12 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <p class="foot-brand"><img class="brand-icon small" src="icon-192.png" width="192" height="192" alt=""><span data-i18n="foot.brand">仙灵 FairyAI</span></p>
+      <p class="foot-brand"><img class="brand-icon small" src="icon-192.png" width="22" height="22" alt=""><span data-i18n="foot.brand">仙灵 FairyAI</span></p>
       <p class="fine" data-i18n="foot.note">本页内容随代码版本维护，能力状态以仓库实测为准。产品保持免费。</p>
     </div>
     <nav class="foot-nav" aria-label="页脚链接" data-i18n-aria="foot.nav">
-      <a href="#download" data-i18n="foot.release">下载 · Windows 与 Android</a>
+      <a href="#download" data-i18n="foot.release">下载 · Windows / Android / Linux</a>
+      <a href="release/" data-i18n="foot.center">发布中心</a>
       <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener" data-i18n="foot.github">GitHub Releases</a>
       <a href="#account" data-i18n="foot.account">账号门户</a>
       <a href="mailto:projectark-xingyan@outlook.com" data-i18n="foot.mail">赞助咨询邮箱</a>
@@ -660,6 +683,6 @@
   </div>
 </footer>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=20261226-1"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 // 用法： node check.mjs   （在 site/ 目录下运行，退出码 0 表示全部通过）
 
 import { access, readFile } from 'node:fs/promises';
+import { createPublicKey, verify as verifySignature } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -26,6 +27,8 @@ const html = await read('index.html');
 const css = await read('site.css');
 const app = await read('app.js');
 const i18nSrc = await read('i18n.js');
+const releaseHtml = await read('release/index.html');
+const updateManifestSrc = await read('update-manifest.json');
 
 // i18n.js 是 ESM，用 data: URL 直接导入，避免写临时文件
 const i18nModule = await import('data:text/javascript;base64,' + Buffer.from(i18nSrc, 'utf8').toString('base64'));
@@ -73,16 +76,19 @@ const brokenAnchors = anchors.filter((a) => !ids.has(a));
 info(`  页内 id ${ids.size} 个，页内锚点 ${anchors.length} 个：${anchors.map((a) => '#' + a).join(' ')}`);
 check(brokenAnchors.length === 0, '所有 #锚点都有对应 id', brokenAnchors.join(', ') || 'n/a');
 
-// 发布中心没有上线，产品站现在自己给出下载界面。安装包由 GitHub Releases 托管；
-// 页面必须给出真实可下载的地址、体积、SHA-256 与对应发布页，不能回到死链或占位文字。
-check(!/data-release-center/.test(html), '不再指向未上线的发布中心路径');
+// 独立发布中心已经上线；产品站下载区必须同时通向发布中心与 GitHub 发布页。
+// 三个平台的包由 GitHub Releases 托管；页面必须给出真实可下载的地址、体积与 SHA-256。
+check(/data-release-center[^>]*href="release\/"/.test(html), '产品站下载区指向独立的发布中心');
+check((html.match(/href="release\/"/g) || []).length >= 2, '顶栏与页脚都能到达发布中心');
+check(releaseHtml.includes('发布中心') && releaseHtml.includes('v3.0.0-alpha.1'), '发布中心页面存在且对应当前版本');
 const downloadLinks = [...new Set([...html.matchAll(/data-download[^>]*href="([^"]+)"/g)].map((m) => m[1]))];
 const downloadCount = [...html.matchAll(/data-download/g)].length;
-check(downloadCount === 2 && downloadLinks.length === 2, '下载区有 Windows 与 Android 两个真实安装包链接', downloadLinks.length ? `${downloadCount} 处 / ${downloadLinks.length} 个地址` : '(无)');
+check(downloadCount === 3 && downloadLinks.length === 3, '下载区有 Windows、Android 与 Linux 三个真实安装包链接', downloadLinks.length ? `${downloadCount} 处 / ${downloadLinks.length} 个地址` : '(无)');
 const parsedDownloads = downloadLinks.map((u) => { try { return new URL(u); } catch { return null; } });
-check(parsedDownloads.length === 2 && parsedDownloads.every((u) => u && u.protocol === 'https:' && u.hostname === 'github.com'), '安装包由 GitHub Releases 的 https 地址托管');
+check(parsedDownloads.length === 3 && parsedDownloads.every((u) => u && u.protocol === 'https:' && u.hostname === 'github.com'), '安装包由 GitHub Releases 的 https 地址托管');
 check(parsedDownloads.filter((u) => u && /\.exe$/i.test(u.pathname)).length === 1
-  && parsedDownloads.filter((u) => u && /\.apk$/i.test(u.pathname)).length === 1, '一个 Windows 安装包 + 一个 Android APK');
+  && parsedDownloads.filter((u) => u && /\.apk$/i.test(u.pathname)).length === 1
+  && parsedDownloads.filter((u) => u && /\.tar\.gz$/i.test(u.pathname)).length === 1, '一个 Windows 安装包 + 一个 Android APK + 一个 Linux tar.gz');
 
 const releasePage = /data-release-page[^>]*href="([^"]+)"/.exec(html)?.[1] || '';
 let releasePageUrl = null;
@@ -96,12 +102,62 @@ check(/^v\d/.test(releaseVersion) && !!releasePageUrl && releasePageUrl.pathname
   '下载地址、发布页与页面版本一致', releaseVersion || '(无)');
 
 const releaseSizes = [...html.matchAll(/data-release-size>([^<]+)</g)].map((m) => m[1]);
-check(releaseSizes.length === 2 && releaseSizes.every((s) => /^\d+(\.\d+)? MB$/.test(s)), '两个安装包都标注了体积', releaseSizes.join(' / ') || '(无)');
+check(releaseSizes.length === 3 && releaseSizes.every((s) => /^\d+(\.\d+)? MB$/.test(s)), '三个安装包都标注了体积', releaseSizes.join(' / ') || '(无)');
 
 const hashes = [...html.matchAll(/data-release-hash>([^<]+)</g)].map((m) => m[1]);
-check(hashes.length === 2 && hashes.every((h) => /^[a-f0-9]{64}$/.test(h)), '两个 SHA-256 都是 64 位小写十六进制', hashes.map((h) => h.slice(0, 12) + '…').join(' / ') || '(无)');
+check(hashes.length === 3 && hashes.every((h) => /^[a-f0-9]{64}$/.test(h)), '三个 SHA-256 都是 64 位小写十六进制', hashes.map((h) => h.slice(0, 12) + '…').join(' / ') || '(无)');
 const copyTargets = [...html.matchAll(/data-copy-target="([^"]+)"/g)].map((m) => m[1]);
-check(copyTargets.length === 2 && copyTargets.every((id) => ids.has(id)), '复制按钮各自指向真实的 SHA-256 节点', copyTargets.join(', ') || '(无)');
+check(copyTargets.length === 3 && copyTargets.every((id) => ids.has(id)), '复制按钮各自指向真实的 SHA-256 节点', copyTargets.join(', ') || '(无)');
+
+check(parsedDownloads.every((u) => releaseHtml.includes(u.href)) && hashes.every((h) => releaseHtml.includes(h)),
+  '发布中心列出三个真实下载地址与各自的 SHA-256');
+
+// 签名更新清单：克隆客户端的规范 JSON（键按 UTF-16 序、去空白、原文非 ASCII）并独立验签。
+// 公钥必须与桌面端/Android 端 PinnedUpdateKey 一致；私钥从不进入仓库或站点。
+const PINNED_UPDATE_KEY = 'BOC16NmPzF7hwqzYd/N3zuLxxZ73WgnXg9jRhXfNJaKJRgtoqbXnDn2Qsfd3UXB43UAXjrdra8fviS8VAV8LMG4=';
+const canonicalJson = (value, omit) => {
+  if (Array.isArray(value)) return '[' + value.map((item) => canonicalJson(item)).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).filter((key) => key !== omit).sort()
+      .map((key) => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+};
+let envelope = null;
+try { envelope = JSON.parse(updateManifestSrc); } catch { /* 由下面的断言报出 */ }
+const updateManifest = envelope?.manifest || {};
+const releases = Array.isArray(updateManifest.releases) ? updateManifest.releases : [];
+check(updateManifest.schemaVersion === 1 && updateManifest.sequence >= 1 && releases.length === 3,
+  '签名更新清单含 Windows / Android / Ubuntu 三个平台条目', `sequence=${updateManifest.sequence} releases=${releases.length}`);
+let manifestKey = null;
+let manifestKeyError = '';
+try {
+  manifestKey = createPublicKey({
+    key: Buffer.concat([
+      Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex'),
+      Buffer.from(PINNED_UPDATE_KEY, 'base64')
+    ]),
+    format: 'der', type: 'spki'
+  });
+} catch (error) { manifestKeyError = String(error); }
+const signatureOk = (signature, value, omit) => {
+  if (!manifestKey || typeof signature !== 'string') return false;
+  try {
+    return verifySignature('sha256', Buffer.from(canonicalJson(value, omit), 'utf8'),
+      { key: manifestKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64'));
+  } catch { return false; }
+};
+check(manifestKey !== null, '更新公钥可构造为 P-256 公钥', manifestKeyError || 'P-256 SPKI');
+check(signatureOk(envelope?.signature, updateManifest), '更新清单外层签名可由编译进客户端的公钥验证');
+check(releases.every((release) => signatureOk(release.signature, release, 'signature')), '三个平台条目的签名都可验证');
+const manifestByPlatform = Object.fromEntries(releases.map((release) => [release.platform, release]));
+check(manifestByPlatform.windows?.sha256 === hashes[0] && manifestByPlatform.android?.sha256 === hashes[1]
+  && manifestByPlatform.ubuntu?.sha256 === hashes[2], '清单哈希与页面三个包的 SHA-256 一致');
+check(new Set(releases.map((release) => release.url)).size === 3
+  && releases.every((release) => downloadLinks.includes(release.url)), '清单地址与页面三个下载地址一致');
+check(releases.every((release) => 'v' + release.version === releaseVersion), '清单条目版本与页面版本一致', releaseVersion);
+check(releaseHtml.includes('update-manifest.json') && releaseHtml.includes('签名'), '发布中心说明签名更新与清单地址');
+check(Date.parse(updateManifest.expiresAt) > Date.now(), '更新清单尚未过期', updateManifest.expiresAt || '(无)');
 
 // 图标、分享图与清单是真实文件，也会被 build.mjs 发布；否则 Pages 上会 404。
 const assetList = ['favicon.ico', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'og-image.png', 'site.webmanifest'];
@@ -113,6 +169,11 @@ check(missingAssets.length === 0, '图标、分享图与 manifest 文件齐全',
 const buildSrc = await read('build.mjs');
 const unpublished = assetList.filter((name) => !buildSrc.includes(name));
 check(unpublished.length === 0, 'build.mjs 会发布全部图标与分享资源', unpublished.join(', ') || 'n/a');
+const requiredPublic = ['_headers', 'update-manifest.json', 'release/index.html'];
+const missingPublic = requiredPublic.filter((name) => !buildSrc.includes(name));
+check(missingPublic.length === 0, 'build.mjs 会发布缓存规则、更新清单与发布中心', missingPublic.join(', ') || requiredPublic.join(', '));
+check(/_headers/.test(buildSrc) && /max-age=0, must-revalidate/.test(await read('_headers')) && /\/release\/index\.html/.test(await read('_headers')),
+  '缓存规则让 HTML/CSS/JS/清单在部署后立即重新校验');
 const manifest = JSON.parse(await read('site.webmanifest'));
 check(Array.isArray(manifest.icons) && manifest.icons.length === 2
   && manifest.icons.every((icon) => /\.png$/.test(icon.src) && icon.sizes), 'webmanifest 声明了 192 与 512 图标');
@@ -135,7 +196,7 @@ check(/localStorage\.getItem\(SESSION_KEY\)/.test(app) && /sessionStorage\.getIt
 /* ------------------------------------------------------------------ */
 info('\n== 3. 赞助邮箱与付款关键字 ==');
 
-const siteFiles = { 'index.html': html, 'site.css': css, 'app.js': app, 'i18n.js': i18nSrc };
+const siteFiles = { 'index.html': html, 'site.css': css, 'app.js': app, 'i18n.js': i18nSrc, 'release/index.html': releaseHtml };
 const email = 'projectark-xingyan@outlook.com';
 const emailHits = Object.fromEntries(Object.entries(siteFiles).map(([name, body]) => [name, body.split(email).length - 1]));
 check(emailHits['index.html'] > 0, '赞助邮箱出现在页面上', `${emailHits['index.html']} 处`);

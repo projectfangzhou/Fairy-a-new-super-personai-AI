@@ -36,11 +36,20 @@ Windows 客户端是 WPF 应用，业务层与 `Application`/`Window` 深度耦�
 
 Linux 工程本身在 Windows 上编译通过（Avalonia 跨平台）。
 
+## 实验性预览包（2026-12-26）
+
+- 发布物：`FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz`（38.7 MB，SHA-256 `960f973b1129ff0621d4123e7fa6768ebf776a272a8f405527de9c3ef668037c`），在 Windows 上用 `dotnet publish Linux/Linux.csproj -c Release -r linux-x64 --self-contained true` 交叉发布；归档含 216 个文件（自包含 .NET 8.0.31，Avalonia/Skia 原生库，`fairyai` apphost 与 `fairyai.sh`）。
+- 下载：<https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz>；产品站下载区与发布中心 `/release/` 标注为「实验性」。
+- 启动：解压后 `./fairyai.sh`；无 `DISPLAY` / `WAYLAND_DISPLAY` 时以退出码 2 结束并说明原因；需要 X11/XWayland 与 fontconfig、ICU、OpenSSL 等系统库。
+- 静态检查：ELF 均为 x86-64、glibc ≥ 2.17；归档与原发布目录逐文件哈希一致。**没有在 Ubuntu/Debian 真机启动过**；窗口、字体/中文、输入法、Wayland、TLS、托盘均未运行期验证。
+- 更新检查没有接通：Linux 端没有传 `updates.json` 目录，`Update.ManifestUrl` 未被引用；服务只比较 `WindowsVersion`，且默认配置目录与 Linux 的配置路径不同。不要对外说 Linux 更新已启用。
+
 ## 没有做 / 没有验证
 
 - **没有在 Ubuntu/Debian 真机上跑过。** 窗口渲染、字体、托盘、系统通知、Wayland 下的窗口行为都没实测。
-- **没有 `.deb` 与 AppImage 打包**，没有自启动、没有托盘常驻。
+- **没有 `.deb`、AppImage 与安装器**，没有 `.desktop`、自启动、托盘常驻；预览包是 tar.gz。
 - **屏幕操作没有实现**：`LinuxPlatform.ScreenAutomationRefusal` 只回答"能不能开放"，X11 下的实际注入没有写。
-- **配对、LocalSend、Home Assistant、Fairy Code、主题包导入**在 Linux 端都还没有。
-- **气泡/看板入口**：本地控制台服务已实现，窗口里还没有打开它的按钮。
+- **配对、LocalSend、Home Assistant、Fairy Code、主题包导入、账号入口**在 Linux 端都还没有。
+- **气泡/看板入口**：本地控制台服务已实现，窗口里还没有打开它的按钮；`MainWindow` 的 `_dashboard` 字段未使用（编译警告）。
 - 只验证了 OpenAI 兼容的文本对话；没有视觉、语音、本地模型。
+- 版本口径：`Linux.csproj` 的 `<Version>` 是 `3.0.0`，归档按发布版本命名 `3.0.0-alpha.1`；后续发布前应统一。

@@ -7,7 +7,7 @@
 | `PC/` | Windows 桌面端（药丸 + 对话面板 / 全屏；面板里可直接处理待审批） | .NET 10 WPF，Inno Setup 打包 |
 | `Android/` | 手机端 | .NET MAUI（net10.0-android） |
 
-产品站：<https://projectark-fairy.de5.net/>。Windows 安装包与 Android APK 在站内「下载」区，文件托管在 GitHub Releases。
+产品站：<https://projectark-fairy.de5.net/>；发布中心：<https://projectark-fairy.de5.net/release/>。Windows 安装包、Android APK 与 Linux 实验预览包在下载区，文件托管在 GitHub Releases。
 
 > 鸿蒙端不在这个仓库里。
 

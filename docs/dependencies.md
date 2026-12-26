@@ -19,6 +19,8 @@
 重新生成用 `PC/Tools/UpdateSigner genkey <目录>`；引脚位置是 `Android/Services/PinnedUpdateKey.cs` 与 PC 的同名常量，
 换密钥必须同时改两处并重签所有清单。
 
+2026-12-26 修正：检查发现 `PC/Services/PinnedUpdateKey.cs` 仍留着旧的 32 字节 Ed25519 值（`0snQR6...`），而 Android 与文档已是上面的 P-256 公钥；桌面端因此永远验不过更新清单。已把 PC 引脚改回 `BOC16Nm...`，并在 `PC/Tests/SignedUpdates` 加断言锁住 65 字节长度与同一公钥。另：`UpdateSigner` 的命令 `Sign` 与签名辅助函数重名，项目此前无法编译；辅助函数已改名 `SignBytes`。
+
 ## 保留的第三方（及原因）
 
 | 包 | 许可 | 为什么留着 |

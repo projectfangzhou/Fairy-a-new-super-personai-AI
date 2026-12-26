@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -79,7 +79,7 @@ static byte[] PublicKeyBlob(ECDsa key)
     return blob;
 }
 
-static byte[] Sign(ECDsa key, byte[] message) =>
+static byte[] SignBytes(ECDsa key, byte[] message) =>
     key.SignData(message, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
 
 static int GenKey(string[] args)
@@ -187,13 +187,13 @@ static int Sign(string[] args)
             ["url"] = url,
             ["sha256"] = sha256
         };
-        release["signature"] = Convert.ToBase64String(Sign(key, Canonical(release)));
+        release["signature"] = Convert.ToBase64String(SignBytes(key, Canonical(release)));
         ((JsonArray)manifest["releases"]!).Add(release);
         Console.WriteLine($"{platform}: {version} sha256={sha256}");
     }
 
     var envelope = new JsonObject { ["manifest"] = manifest };
-    envelope["signature"] = Convert.ToBase64String(Sign(key, Canonical(manifest)));
+    envelope["signature"] = Convert.ToBase64String(SignBytes(key, Canonical(manifest)));
 
     var bytes = Encoding.UTF8.GetBytes(envelope.ToJsonString(IndentedOptions()));
     // Self-verify so the tool can never emit an envelope the client would reject.
