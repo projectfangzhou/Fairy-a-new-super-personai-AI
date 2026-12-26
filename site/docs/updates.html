@@ -126,7 +126,7 @@
         <ul>
           <li><strong>何时检查</strong>：应用启动后检查一次，之后每 6 小时一次；单次请求超时 15 秒，只接受 <code>200</code> 且内容类型为 <code>application/json</code> 的响应。</li>
           <li><strong>先验签再接受</strong>：使用 <strong>ECDSA P-256 + SHA-256（IEEE P1363）</strong>，公钥固定在客户端。清单本身、每个平台条目与产物 SHA-256 都在签名范围内；验签失败不会提示更新。</li>
-          <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 3</strong>。</li>
+          <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 4</strong>。</li>
           <li><strong>有效期</strong>：本次清单签发于 2026-12-26，到期日为 2027-03-26（有效期 90 天）；过期清单会被拒绝。</li>
           <li><strong>版本比较</strong>：按 SemVer 形状比较（<code>3.0.0-alpha.1</code> &lt; <code>3.0.0-alpha.2</code> &lt; <code>3.0.0-beta.1</code> &lt; <code>3.0.0</code>）；看不懂的版本号按“不提示更新”处理，不会猜。</li>
         </ul>
@@ -142,8 +142,8 @@
             <tbody>
               <tr>
                 <td data-label="平台">Windows</td>
-                <td data-label="安装包与体积"><code>FairyAI_Setup_3.0.0-alpha.1.exe</code><br>115.8 MB（121,401,023 B）</td>
-                <td data-label="SHA-256"><code>d9ee829e216205d6de69f82d4365b01bfa718c1d7e9bdbbfcf35c3e64e5041eb</code></td>
+                <td data-label="安装包与体积"><code>FairyAI_Setup_3.0.0-alpha.1.exe</code><br>115.8 MB（121,404,554 B）</td>
+                <td data-label="SHA-256"><code>5ab6eca164a45d731dff321a4d83a68eb0c0d0c4d320f8ef52183a6656f9bfda</code></td>
               </tr>
               <tr>
                 <td data-label="平台">Android</td>
@@ -158,7 +158,7 @@
             </tbody>
           </table>
         </div>
-        <p>下载地址、体积与 SHA-256 以<a href="../release/">发布中心</a>和 GitHub Releases 为准；签名清单（sequence 3）、发布中心与上表三处哈希一致。各平台的能力与安装步骤见<a href="platforms.html">平台支持</a>。</p>
+        <p>下载地址、体积与 SHA-256 以<a href="../release/">发布中心</a>和 GitHub Releases 为准；签名清单（sequence 4）、发布中心与上表三处哈希一致。各平台的能力与安装步骤见<a href="platforms.html">平台支持</a>。</p>
 
         <h2 id="verify-download">如何核对下载</h2>
         <p><a href="../release/">发布中心</a>与 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a> 是权威来源。下载后先核对 SHA-256；<strong>如果哈希不符，不要运行安装包</strong>，删掉它并从发布中心重新下载。</p>

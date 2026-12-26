@@ -351,7 +351,7 @@ check(/账号注销当前需要发邮件联系，不能自助完成/.test(privac
 check(/AES-256-GCM/.test(accountSyncHtml) && /PBKDF2-SHA256/.test(accountSyncHtml) && /WebDAV/.test(accountSyncHtml)
   && /没有可用的自助注销按钮/.test(accountSyncHtml) && /真实邮箱链路未验收/.test(accountSyncHtml),
   '账号与同步文档覆盖加密、WebDAV、真实边界与注销方式');
-check(/update-manifest\.json/.test(updatesHtml) && /sequence 3/.test(updatesHtml) && /ECDSA P-256/.test(updatesHtml)
+check(/update-manifest\.json/.test(updatesHtml) && /sequence 4/.test(updatesHtml) && /ECDSA P-256/.test(updatesHtml)
   && /SmartScreen/.test(updatesHtml) && /2027-03-26/.test(updatesHtml) && /同一 sequence/.test(updatesHtml),
   '更新与签名文档覆盖清单、序列、验签、有效期与安装包未签名');
 check(updatesHtml.includes(hashes[0]) && updatesHtml.includes(hashes[1]) && updatesHtml.includes(hashes[2]),
