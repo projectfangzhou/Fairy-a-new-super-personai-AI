@@ -239,6 +239,9 @@ check(/access_token/.test(auth) && /error_description/.test(auth) && /recovery/.
 check(/data-lang="zh"/.test(loginHtml) && /data-lang="en"/.test(loginHtml), '登录页保留中英切换');
 check(/href="\.\.\/docs\/"/.test(loginHtml) && /href="\.\.\/docs\/privacy\.html"/.test(loginHtml)
   && /href="\.\.\/docs\/account-sync\.html"/.test(loginHtml), '登录页链接文档中心、隐私说明与账号同步');
+check(/href="\.\.\/docs\/guide\.html"/.test(loginHtml)
+  && /href="https:\/\/github\.com\/projectfangzhou\/Fairy-a-new-super-personai-AI"/.test(loginHtml),
+  '登录页也有使用指南与 GitHub 仓库入口');
 check(/href="\.\.\/docs\/"/.test(releaseHtml) && /href="\.\.\/docs\/privacy\.html"/.test(releaseHtml)
   && /href="\.\.\/login\/"/.test(releaseHtml), '发布中心接入文档中心、隐私说明与独立登录页');
 
@@ -441,8 +444,9 @@ check(docsHub.includes('href="guide.html"') && (guideHtml.includes('href="./"') 
 
 // GitHub 仓库首页入口（不是 Releases）：真实 anchor + rel="noopener"；原有 Releases 链接保留。
 const repoHomePattern = new RegExp(`<a[^>]*href="${REPO_HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*rel="noopener"`);
-check(repoHomePattern.test(html) && repoHomePattern.test(releaseHtml) && repoHomePattern.test(docsHub) && repoHomePattern.test(guideHtml),
-  '首页、发布中心、文档中心与使用指南都有指向 GitHub 仓库首页的真实链接（rel="noopener"）');
+check(repoHomePattern.test(html) && repoHomePattern.test(releaseHtml) && repoHomePattern.test(docsHub)
+  && repoHomePattern.test(guideHtml) && repoHomePattern.test(loginHtml),
+  '首页、发布中心、文档中心、使用指南与登录页都有指向 GitHub 仓库首页的真实链接（rel="noopener"）');
 check(html.includes(REPO_RELEASES) && releaseHtml.includes(REPO_RELEASES), 'GitHub Releases 链接保留（未被仓库首页替换）');
 check(/class="tools-gh"[\s\S]{0,700}?<svg class="gh-mark"[^>]*aria-hidden="true"/.test(html)
   && /class="tools-gh"[\s\S]{0,700}?<svg class="gh-mark"[^>]*aria-hidden="true"/.test(releaseHtml)
