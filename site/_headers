@@ -12,7 +12,16 @@
 /app.js
   Cache-Control: public, max-age=0, must-revalidate
 
+/auth.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /i18n.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/login/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/docs/*
   Cache-Control: public, max-age=0, must-revalidate
 
 /update-manifest.json

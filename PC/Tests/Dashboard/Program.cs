@@ -926,6 +926,20 @@ try
         Assert(!page.Contains("/api/webchat", StringComparison.Ordinal),
             "and its script no longer reaches for the removed webchat endpoints");
 
+        // Account/wallpaper actions used to call showResult(...) with no definition, and the
+        // refresh loop never loaded those two sections; the real window stayed on "读取中…".
+        Assert(page.Contains("function showResult(el, status, body)", StringComparison.Ordinal),
+            "the shared action-result helper is actually defined");
+        var refreshMatch = System.Text.RegularExpressions.Regex.Match(page, @"function refresh\(\)\{([^}]*)\}");
+        Assert(refreshMatch.Success
+            && refreshMatch.Groups[1].Value.Contains("loadAccount();", StringComparison.Ordinal)
+            && refreshMatch.Groups[1].Value.Contains("loadWallpaper();", StringComparison.Ordinal),
+            "the periodic refresh loads the account and wallpaper panels");
+        Assert(page.Contains("showResult($('accountState')", StringComparison.Ordinal)
+            && page.Contains("accountMessageUntil", StringComparison.Ordinal)
+            && page.Contains("wallpaperMessageUntil", StringComparison.Ordinal),
+            "account/wallpaper action results stay readable across the next poll");
+
         // Every element the script reaches for must exist in the markup: a handler bound to a
         // missing id throws at load and the page quietly stops working past that point.
         var referenced = System.Text.RegularExpressions.Regex

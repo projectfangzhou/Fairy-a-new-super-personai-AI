@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平台支持 · 仙灵 FairyAI 文档</title>
+<meta name="description" content="仙灵 FairyAI 平台支持与安装说明：Windows 完整桌面端、Android 伴侣端、Linux 实验预览；各平台包的体积、SHA-256、运行要求、安装步骤与当前 alpha 已知边界。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14211d">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../site.css?v=20261226-1">
+<link rel="stylesheet" href="./docs.css?v=20261226-1">
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="../index.html" aria-label="仙灵 FairyAI 产品站">
+      <img class="brand-icon" src="../icon-192.png" width="26" height="26" alt="">
+      <span class="brand-name">仙灵</span>
+      <span class="brand-sub mono">FairyAI</span>
+    </a>
+    <nav class="nav" aria-label="文档导航">
+      <a href="./">文档中心</a>
+      <a href="privacy.html">隐私说明</a>
+      <a href="account-sync.html">账号与同步</a>
+      <a href="updates.html">更新与签名</a>
+      <a href="platforms.html" aria-current="page">平台支持</a>
+    </nav>
+    <div class="tools">
+      <a class="tools-link" href="../release/">发布中心</a>
+      <a class="tools-link" href="../login/">登录</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap docs-layout">
+    <aside class="docs-side">
+      <p class="mono docs-side-label">文档中心</p>
+      <nav class="docs-nav" aria-label="文档目录">
+        <a href="./">总览</a>
+        <a href="privacy.html">隐私说明</a>
+        <a href="account-sync.html">账号与同步</a>
+        <a href="updates.html">更新与签名</a>
+        <a href="platforms.html" aria-current="page">平台支持</a>
+      </nav>
+      <nav class="docs-toc" aria-label="本页目录">
+        <p>本页目录</p>
+        <a href="#overview">01 平台一览</a>
+        <a href="#windows">02 Windows 桌面端</a>
+        <a href="#android">03 Android 伴侣端</a>
+        <a href="#linux">04 Linux 实验预览</a>
+        <a href="#account">05 安装之后：账号怎么接</a>
+        <a href="#download">06 下载与校验</a>
+        <a href="#limits">07 alpha 已知边界</a>
+      </nav>
+      <div class="docs-side-foot">
+        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.1</span><br>最后更新 2026-12-26</p>
+        <a class="text-link" href="../release/">发布中心 <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="../login/">登录 / 注册 <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <article class="doc-main">
+      <header class="doc-head">
+        <p class="mono doc-kicker">§ 03 · 平台与安装</p>
+        <h1>平台支持</h1>
+        <p class="doc-lede">三个平台，三种状态：Windows 是完整桌面端，Android 是已配对电脑的伴侣端，Linux 是尚未在真机验收的实验预览。下载、体积与 SHA-256 以发布中心为准。</p>
+        <p class="doc-meta mono">最后更新 2026-12-26 · 适用于 v3.0.0-alpha.1 · 阅读约 6 分钟</p>
+      </header>
+
+      <div class="doc-body">
+        <div class="doc-callout">
+          <b>先看结论</b>
+          <p>Windows 10 / 11 x64 是完整桌面端，包未签名，可能触发 SmartScreen，需要 .NET 10 桌面运行时与 WebView2；Android 7.0+ 是已配对电脑的伴侣端，不跑重模型或虚拟机，不单独登录网页账号；Linux 是实验预览，只有文本对话与设置，更新未接通。三个平台的包都托管在 GitHub Releases，下载后请先核对 SHA-256。</p>
+        </div>
+
+        <h2 id="overview">一览：三个平台，三种状态</h2>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr><th scope="col">平台</th><th scope="col">定位与系统</th><th scope="col">安装包</th><th scope="col">当前状态</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="平台">Windows</td>
+                <td data-label="定位与系统">完整桌面端 · Windows 10 / 11 · x64</td>
+                <td data-label="安装包"><code>.exe</code> · 115.8 MB</td>
+                <td data-label="当前状态">完整功能；未签名，可能触发 SmartScreen；需要 .NET 10 桌面运行时与 WebView2。</td>
+              </tr>
+              <tr>
+                <td data-label="平台">Android</td>
+                <td data-label="定位与系统">已配对电脑的伴侣 · Android 7.0+（API 24）</td>
+                <td data-label="安装包"><code>.apk</code> · 59.7 MB</td>
+                <td data-label="当前状态">发布密钥签名；不跑重模型或虚拟机；不单独登录网页账号；更新配置未内置。</td>
+              </tr>
+              <tr>
+                <td data-label="平台">Linux</td>
+                <td data-label="定位与系统">实验预览 · Ubuntu 22.04 / 24.04、Debian 12 · x64</td>
+                <td data-label="安装包"><code>.tar.gz</code> · 38.7 MB</td>
+                <td data-label="当前状态">仅文本对话与设置；未在真机验收；没有安装器；更新未接通。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>下载、体积、SHA-256 与最新状态以<a href="../release/">发布中心</a>和<a href="../index.html#download">产品站下载区</a>为准。页面不会自动下载、安装或执行安装包；下载后请先核对 SHA-256。账号如何接入见<a href="account-sync.html">账号与同步</a>，更新检查与签名边界见<a href="updates.html">更新与签名</a>。</p>
+
+        <h2 id="windows">Windows 桌面端（完整版）</h2>
+        <p>Windows 10 / 11 · x64，基于 .NET 10 WPF。这是三个平台里唯一具备完整功能的版本：本机对话、模型自配、工具审批、屏幕操作、Fairy Code、控制中心与账号面板；与 Android 配对时，由电脑端发起一次性邀请码并持有执行能力。其中屏幕操作的真实桌面端到端仍在验收，能力状态以<a href="../index.html#capabilities">能力台账</a>为准。</p>
+        <p>工具审批按风险分级，不是“所有操作都要点允许”：屏幕操作、Fairy Code 写入、MCP 与 Home Assistant 等入口会进审批门，低风险操作按规则放行，风险类别必须经你批准；EFI、启动目录、系统配置库、驱动目录、Secure Boot 配置与物理磁盘的直接写入由策略硬拒绝，没有“用户同意即可”的路径。主对话栏中部分内置工具（如删除笔记、截图并送视觉分析）尚未统一接入审批门，属于 alpha 已知缺口，详见<a href="privacy.html#control">隐私说明 · 工具审批与审计</a>。</p>
+        <p>运行需要 <strong>.NET 10 桌面运行时与 WebView2</strong>；安装器会检查并按需安装。当前安装包的信息：</p>
+        <ul>
+          <li><strong>安装包</strong>：<code>FairyAI_Setup_3.0.0-alpha.1.exe</code></li>
+          <li><strong>体积</strong>：115.8 MB（121,401,023 B）</li>
+          <li><strong>SHA-256</strong>：<code>d9ee829e216205d6de69f82d4365b01bfa718c1d7e9bdbbfcf35c3e64e5041eb</code></li>
+          <li><strong>签名</strong>：没有数字代码签名；系统可能提示“未知发布者”，也可能触发 SmartScreen。</li>
+        </ul>
+        <ol>
+          <li>从<a href="../release/">发布中心</a>下载安装包，并对照页面上的 SHA-256 核对文件（命令见<a href="updates.html#verify-download">如何核对下载</a>）。</li>
+          <li>运行安装包。若 Windows 弹出 SmartScreen“未知发布者”，只有在你确认来源与哈希后才选择“更多信息 → 仍要运行”。</li>
+          <li>按安装向导完成；安装器会检查并按需安装 .NET 10 桌面运行时与 WebView2。</li>
+          <li>打开仙灵。需要账号时，进入「控制中心 → 账号与同步」，用网页注册的同一邮箱和密码登录；见<a href="account-sync.html">账号与同步</a>。</li>
+        </ol>
+        <p class="fine">正式安装包在当前测试环境里的安装验收限制，见文末<a href="#limits">alpha 已知边界</a>；安装包未签名，不要把它当作已通过 SmartScreen 或杀毒软件验证。</p>
+
+        <h2 id="android">Android 伴侣端（Android 7.0+）</h2>
+        <p>Android 端是<strong>已配对电脑的伴侣端</strong>，不是独立跑模型或虚拟机的手机端。配对一台运行仙灵的电脑后，它可以读取任务摘要、回答待审批、与电脑互传文件（LocalSend），并使用手机的麦克风与摄像头；重活仍在电脑上做。</p>
+        <ul>
+          <li><strong>账号</strong>：不单独登录网页账号，通过配对与电脑协作；不在手机上保存 Supabase 账号令牌。</li>
+          <li><strong>不做什么</strong>：不在手机上跑重模型，不在手机上跑虚拟机；跨应用自动操作（无障碍 / Shizuku）链路目前是空的，不宣称手机能自己操作 App。</li>
+          <li><strong>更新</strong>：<code>updates.json</code> 未随 APK 内置，当前不会自动检查更新；新版本回<a href="../release/">发布中心</a>手动下载。</li>
+          <li><strong>签名</strong>：APK 使用发布密钥签名；系统可能要求允许安装未知来源应用。</li>
+          <li><strong>当前包</strong>：<code>FairyAI-Android-3.0.0-alpha.1.apk</code>，59.7 MB（62,551,834 B），SHA-256 <code>0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01</code>。</li>
+        </ul>
+        <ol>
+          <li>从发布中心下载 APK 并核对 SHA-256。</li>
+          <li>在系统设置里允许当前浏览器或文件管理器“安装未知应用”，然后安装 APK；不同厂商的入口名称可能不同。</li>
+          <li>打开仙灵，按应用内提示与运行仙灵的电脑完成配对（一次性配对码 + 每设备令牌）；配对材料只保存在本机。</li>
+          <li>不需要登录网页账号；需要桌面端账号时，按<a href="account-sync.html">账号与同步</a>在电脑上登录。</li>
+        </ol>
+        <div class="doc-callout">
+          <b>目前的验证范围</b>
+          <p>Android 端只在 API 34 模拟器上核实了新应用图标、深色启动页与首次启动向导可以进入（向导停在第 1/13 步，未走完全流程）；没有做真机验收。模拟器验证的是图标、启动页与首次启动路径，不代表全部功能已在手机上验收。</p>
+        </div>
+
+        <h2 id="linux">Linux 实验预览（Ubuntu / Debian x64）</h2>
+        <p>Linux 端是独立的 Avalonia 外壳，与 Windows 共用同一套主题规则和同一个更新验签公钥；它是同一产品的第三个平台，不是另一个程序。目前只提供<strong>文本对话与设置</strong>（含纸 / 墨切换），并且只在静态层面做过检查——没有在 Ubuntu / Debian 真机启动过。</p>
+        <ul>
+          <li><strong>支持范围</strong>：Ubuntu 22.04 / 24.04、Debian 12 · x64；尚未在目标发行版真机验收。</li>
+          <li><strong>已有</strong>：OpenAI 兼容的文本对话、设置、纸 / 墨切换、配置与密钥的本机加密存储。</li>
+          <li><strong>没有</strong>：安装器（没有 .deb、AppImage 或 .desktop 入口）、托盘、自启动、账号入口、配对、LocalSend、Home Assistant、Fairy Code、主题包导入、屏幕操作、视觉 / 语音 / 本地模型。</li>
+          <li><strong>屏幕操作</strong>：Linux 上一律禁用并说明原因；X11 下的实际注入没有实现。</li>
+          <li><strong>更新</strong>：更新检查未接通，不要期待自动更新；新版本回<a href="../release/">发布中心</a>手动下载。</li>
+          <li><strong>运行条件</strong>：解压后运行 <code>./fairyai.sh</code>；需要 X11 / XWayland 与 fontconfig、ICU、OpenSSL 等系统库。没有图形会话（<code>DISPLAY</code> / <code>WAYLAND_DISPLAY</code> 都没有）时，程序会说明原因并以退出码 2 结束。</li>
+          <li><strong>签名</strong>：预览包未签名。</li>
+          <li><strong>当前包</strong>：<code>FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz</code>，38.7 MB（40,582,903 B），SHA-256 <code>960f973b1129ff0621d4123e7fa6768ebf776a272a8f405527de9c3ef668037c</code>；在 Windows 上交叉发布，归档自包含运行时与 Avalonia 原生库，共 216 个文件。</li>
+        </ul>
+        <ol>
+          <li>从<a href="../release/">发布中心</a>下载 tar.gz 并核对 SHA-256。</li>
+          <li>解压到一个目录，进入该目录后运行 <code>./fairyai.sh</code>。</li>
+          <li>确认系统有 X11 / XWayland 与 fontconfig、ICU、OpenSSL 等系统库；没有图形会话时程序会说明原因并退出。</li>
+        </ol>
+        <div class="doc-callout">
+          <b>目前只做过静态检查</b>
+          <p>发布前只核对了 ELF 为 x86-64、glibc ≥ 2.17、归档逐文件哈希，并在 Windows 上编译通过；窗口渲染、字体与中文、输入法、Wayland、TLS、托盘都没有在运行期验证。它只适合愿意承担实验风险的测试者。</p>
+        </div>
+
+        <h2 id="account">安装之后：账号怎么接</h2>
+        <p>网页与 Windows 桌面端共用同一个 Supabase 身份，但登录状态各自保存：</p>
+        <ol>
+          <li>在网页<a href="../login/">/login/</a>注册或登录；注册后按页面提示完成邮箱验证。</li>
+          <li>打开 Windows 版 →「控制中心 → 账号与同步」→ 用同一邮箱和密码再登录一次。</li>
+          <li>两端不会自动同步登录状态；网页登录不会把令牌交给桌面端。</li>
+        </ol>
+        <p>Android 不单独登录网页账号，通过配对与电脑协作；Linux 预览端暂无账号入口。账号可选，不登录也能用本机核心功能；邮箱验证门禁、加密同步与注销方式见<a href="account-sync.html">账号与同步</a>。</p>
+
+        <h2 id="download">下载与校验</h2>
+        <p><a href="../release/">发布中心</a>与 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a> 是权威来源；<a href="../index.html#download">产品站下载区</a>给出同样的三个包与哈希。页面不会自动下载、安装或执行安装包，也不会自动运行下载的文件。</p>
+        <ul>
+          <li><strong>当前版本</strong>：v3.0.0-alpha.1，构建日期 2026-12-26；三个包的体积与 SHA-256 与签名清单（sequence 3）一致。</li>
+          <li><strong>核对哈希</strong>：下载后先核对 SHA-256；<strong>哈希不符不要运行</strong>。核对命令与签名机制的边界见<a href="updates.html#verify-download">更新与签名 · 如何核对下载</a>。</li>
+          <li><strong>哈希值</strong>：三个平台的 SHA-256 已列在上面的平台小节；完整值也列在<a href="updates.html#current">更新与签名 · 当前版本与三个包</a>和<a href="../release/">发布中心</a>。</li>
+        </ul>
+
+        <h2 id="limits">alpha 已知边界</h2>
+        <div class="doc-callout">
+          <b>alpha 已知边界：Windows 安装验收与签名</b>
+          <p>维护者的 Windows 11 测试机上装有火绒安全软件。正式安装包（未签名）在静默安装时，全部文件都已复制成功，但最后写入当前用户（HKCU）卸载注册表项被拦截，安装失败并自动回滚。换用去掉该注册表写入的临时验证包后，安装成功并完成了真实窗口验收；验证包只用于验收，不对外发布。正式发布包尚未在安全软件放行或没有拦截的环境里完成整包安装。</p>
+          <p>交互式安装可能会弹出安全软件的允许框；如果你的安装被拦截，请按安全软件提示处理，或换一台机器重试。安装包没有数字代码签名，不要把它当作已通过 SmartScreen 或杀毒软件验证；请先核对 SHA-256 再运行。</p>
+        </div>
+        <ul>
+          <li><strong>Windows</strong>：正式包尚未在放行环境完成整包安装；安装包无数字代码签名，SmartScreen 与杀毒软件验证均未验收。</li>
+          <li><strong>Android</strong>：只在 API 34 模拟器上核实了图标、启动页与首次启动向导，未做真机验收；不单独登录网页账号；更新配置未内置。</li>
+          <li><strong>Linux</strong>：未在 Ubuntu / Debian 真机启动过；只有文本对话与设置；没有安装器、托盘、自启动、账号、配对与 Fairy Code；更新未接通。</li>
+          <li><strong>账号与同步</strong>：真实邮箱链路与真实 WebDAV 未验收，保险库解锁与存储连接的设置入口尚未接出；详见<a href="account-sync.html#limits">账号与同步 · alpha 已知边界</a>。</li>
+        </ul>
+        <p>这是 alpha 预发布，不代表稳定版承诺。版本、下载与三个包的 SHA-256 以<a href="../release/">发布中心</a>和仓库实测为准；本页随代码版本更新。</p>
+      </div>
+
+      <nav class="doc-prevnext" aria-label="相邻文档">
+        <a class="doc-prev" href="updates.html"><span class="mono">← 上一篇</span><b>更新与签名</b></a>
+        <a class="doc-next" href="./"><span class="mono">回到目录 →</span><b>文档中心 · 总览</b></a>
+      </nav>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-brand"><img class="brand-icon small" src="../icon-192.png" width="22" height="22" alt=""><span>仙灵 FairyAI</span></p>
+      <p class="fine">本页内容随代码版本维护，能力状态以发布中心与仓库实测为准。文档目前以中文提供。产品保持免费。</p>
+    </div>
+    <nav class="foot-nav" aria-label="页脚链接">
+      <a href="./">文档中心</a>
+      <a href="privacy.html">隐私说明</a>
+      <a href="../release/">发布中心</a>
+      <a href="../login/">登录 / 注册</a>
+      <a href="../index.html#faq">常见问题</a>
+      <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

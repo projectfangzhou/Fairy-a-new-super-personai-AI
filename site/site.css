@@ -157,6 +157,8 @@ a { color: inherit; }
 .tools-link:hover { border-bottom-color: var(--accent); }
 .topbar-download { display: none; }
 .topbar-center { display: inline; }
+/* 文档入口不挂 .topbar-center：小屏隐藏发布中心时，文档仍可从顶栏到达。 */
+.topbar-docs { display: inline; }
 
 .lang {
   display: inline-flex;
@@ -259,6 +261,16 @@ a { color: inherit; }
   margin-top: 4px;
 }
 .cta.dark:hover { border-color: var(--accent); color: var(--accent); }
+.cta.fill {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.cta.fill:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
 .arrow { font-size: 13px; opacity: .75; }
 
 .pill {
@@ -899,6 +911,16 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); text-wrap: pretty; }
   color: var(--accent);
   text-underline-offset: .2em;
 }
+/* 首页账号区：已改成登录入口（认证表单在独立 /login/ 页）。 */
+.ac-actions { margin-top: 26px; gap: 12px 22px; }
+.ac-actions .cta.fill { margin-top: 0; }
+.ac-delete { margin: 18px 0 0; max-width: 62ch; }
+.privacy-more {
+  margin: 0;
+  padding: 14px 0 8px;
+  border-top: 1px solid var(--rule);
+}
+.privacy-more .text-link { font-size: 13px; }
 
 .auth-form { display: grid; gap: 14px; margin-top: 22px; }
 .auth-fields { display: grid; gap: 14px; }
@@ -1202,7 +1224,10 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); text-wrap: pretty; }
   .auth-signed { padding: 16px; }
   .auth-form .actions .cta { flex: 1 1 100%; justify-content: center; }
   .auth-form .auth-links { gap: 0 16px; }
+  .ac-actions { gap: 10px 18px; }
+  .ac-actions .cta { flex: 1 1 100%; justify-content: space-between; }
   .privacy { padding: 20px 18px 8px; }
+  .privacy-more { padding-bottom: 10px; }
   .mail { padding: 18px; }
   .qa summary { font-size: 14.5px; }
   .qa details p { padding-right: 0; }

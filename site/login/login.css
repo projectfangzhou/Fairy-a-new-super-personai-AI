@@ -1,0 +1,221 @@
+/* 仙灵 FairyAI · 独立登录页（/login/）
+   纸墨设计系统与首页共用 ../site.css；这里只放登录页的版式：
+   一块深色「账号带」+ 纸面登录卡，沿用首页 hero 的深松绿与纸墨 token。
+   不新增配色：只用 --paper / --surface / --ink / --muted / --accent / --rule /
+   --band / --band-ink / --band-muted / --bright / --focus / --focus-band。 */
+
+/* ---------- 深色账号带 ---------- */
+
+.login-band {
+  display: flex;
+  align-items: center;
+  min-height: calc(100svh - 62px);
+  padding: 56px 0 64px;
+}
+.login-band > .wrap { width: 100%; }
+
+.login-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-areas:
+    "intro card"
+    "more card";
+  column-gap: 64px;
+  row-gap: 30px;
+  align-items: start;
+}
+
+.login-intro { grid-area: intro; min-width: 0; }
+.login-more { grid-area: more; min-width: 0; }
+.login-card { grid-area: card; align-self: start; min-width: 0; }
+
+.login-intro .sectag {
+  color: var(--bright);
+  margin-bottom: 20px;
+}
+.login-intro h1 {
+  margin: 0 0 22px;
+  max-width: none;
+  font-size: clamp(2.05rem, 4vw, 3.3rem);
+  line-height: 1.08;
+  letter-spacing: -.024em;
+  font-weight: 700;
+  color: var(--band-ink);
+  text-wrap: balance;
+}
+html[lang="en"] .login-intro h1 {
+  font-size: clamp(1.95rem, 3.55vw, 2.9rem);
+  letter-spacing: -.018em;
+}
+.login-em { color: var(--bright); }
+.login-intro .lede {
+  max-width: 46ch;
+  margin: 0;
+}
+
+/* ---------- 纸面登录卡 ---------- */
+
+.login-card {
+  position: relative;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--accent);
+  padding: 28px 30px 24px;
+  box-shadow: 0 36px 70px -46px rgba(0, 0, 0, .9);
+}
+.login-card-kicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: var(--accent);
+}
+.login-card h2 {
+  margin: 0 0 10px;
+  max-width: none;
+  font-size: clamp(1.35rem, 2.2vw, 1.6rem);
+  line-height: 1.25;
+  letter-spacing: -.012em;
+}
+.login-card-help {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+/* 卡片在深色带里，焦点环改用纸面版本的深松绿（.band :focus-visible 会把它换成浅色）。 */
+.login-card :focus-visible { outline-color: var(--focus); }
+
+.login-card .auth-form { margin-top: 0; gap: 14px; }
+.login-card .auth-signed { background: var(--paper); }
+.login-card .auth-form .actions { gap: 12px; }
+.login-card .auth-form .cta.dark { border-color: var(--ink); }
+.login-card #auth-signin {
+  background: var(--ink);
+  color: var(--paper);
+}
+.login-card #auth-signin:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.login-card #auth-signup {
+  background: transparent;
+  color: var(--ink);
+}
+.login-card #auth-signup:hover {
+  background: transparent;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.login-card .auth-links { margin-top: 0; gap: 0 18px; }
+.login-card .auth-status {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+.login-card .auth-status[data-tone="error"] { color: var(--error); }
+.login-card .auth-status[data-tone="warn"] { color: var(--warning); }
+.login-card-foot {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+/* ---------- 左侧下半：这一页能做什么 + 文档链接 ---------- */
+
+.login-points-label {
+  margin: 0 0 10px;
+  color: var(--bright);
+}
+.login-points {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  border-top: 1px solid color-mix(in srgb, var(--band-ink) 16%, transparent);
+}
+.login-points li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--band-ink) 12%, transparent);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--band-ink);
+}
+.login-points .idx {
+  flex: none;
+  width: 2.1rem;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--bright);
+}
+
+.login-docs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  margin: 0 0 14px;
+}
+.login-docs .text-link {
+  color: var(--bright);
+  border-bottom-color: color-mix(in srgb, var(--bright) 50%, transparent);
+}
+.login-docs .text-link:hover {
+  color: #ffffff;
+  border-bottom-color: #ffffff;
+}
+.login-optional {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--band-muted);
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 980px) {
+  .login-band {
+    min-height: 0;
+    padding: 44px 0 60px;
+  }
+  .login-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "intro"
+      "card"
+      "more";
+    row-gap: 30px;
+  }
+  .login-intro h1 { font-size: clamp(2rem, 5.6vw, 3rem); }
+  html[lang="en"] .login-intro h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); }
+  .login-intro .lede { max-width: 58ch; }
+  .login-more { margin-top: 2px; }
+}
+
+@media (max-width: 620px) {
+  .login-band { padding: 32px 0 44px; }
+  .login-grid { row-gap: 26px; }
+  .login-intro .sectag { margin-bottom: 14px; }
+  .login-intro h1 {
+    margin-bottom: 16px;
+    font-size: clamp(1.9rem, 9vw, 2.45rem);
+  }
+  html[lang="en"] .login-intro h1 { font-size: clamp(1.75rem, 8vw, 2.2rem); }
+  .login-intro .lede {
+    font-size: .95rem;
+    line-height: 1.72;
+  }
+  .login-card { padding: 22px 18px 20px; }
+  .login-card h2 { font-size: 1.35rem; }
+  /* 登录/注册两个短按钮并排，不各占一整行；已登录区的「下载桌面端」仍整行。 */
+  .login-card .auth-fields .actions .cta { flex: 1 1 0; min-width: 0; }
+  .login-card .auth-links { gap: 0 16px; }
+  .login-card-foot { margin-top: 16px; }
+  .login-points li {
+    font-size: 13.5px;
+    padding: 9px 0;
+  }
+}

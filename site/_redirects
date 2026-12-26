@@ -1,0 +1,4 @@
+# 目录页用尾斜杠访问；直接输入 /login、/docs 或 /release 时先规范化。
+/login /login/ 301
+/docs /docs/ 301
+/release /release/ 301

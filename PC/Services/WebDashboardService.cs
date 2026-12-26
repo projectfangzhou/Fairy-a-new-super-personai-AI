@@ -915,6 +915,16 @@ async function post(path, payload){
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
+// Shared result line for the buttons that used to call a helper that was never defined.
+// Keep the element's own classes (mono/sub) and only add the status colour; an undefined helper
+// made account/wallpaper actions throw before their refresh call, so the panel stayed "读取中…".
+function showResult(el, status, body){
+  if (!el) return;
+  el.classList.remove('ok', 'err');
+  el.classList.add(status === 200 ? 'ok' : 'err');
+  el.textContent = (body && body.message) || (status === 200 ? '已完成' : '失败（' + status + '）');
+}
+
 function showApp(){
   $('login').hidden = true;
   $('app').hidden = false;
@@ -1769,12 +1779,25 @@ async function mcpAction(path){
   loadMcp();
 }
 
+// A button result ("已退出", "邮箱或密码不对") must survive the next 2 s poll; the poll still
+// refreshes sync/vault fields, just not the message line until it has been readable for 8 s.
+let accountMessageUntil = 0;
+
 async function loadAccount(){
   const { status, body } = await api('/api/account');
   const state = $('accountState');
-  if (status !== 200) { state.textContent = body.message || '账号功能不可用'; return; }
+  if (status !== 200) {
+    if (Date.now() >= accountMessageUntil) {
+      state.classList.remove('ok', 'err');
+      state.textContent = body.message || '账号功能不可用';
+    }
+    return;
+  }
 
-  state.textContent = (body.signedIn ? body.email + ' · ' : '') + body.statusLine;
+  if (Date.now() >= accountMessageUntil) {
+    state.classList.remove('ok', 'err');
+    state.textContent = (body.signedIn ? body.email + ' · ' : '') + body.statusLine;
+  }
   $('accountSync').textContent = [
     '同步：' + body.syncStatus,
     body.maySync ? '' : '（' + (body.syncBlockedReason || '未开启') + '）',
@@ -1787,8 +1810,11 @@ async function loadAccount(){
 async function accountAction(path, payload){
   const { status, body } = await post(path, payload || {});
   showResult($('accountState'), status, body);
+  accountMessageUntil = Date.now() + 8000;
   loadAccount();
 }
+
+let wallpaperMessageUntil = 0;
 
 async function loadWallpaper(){
   const { status, body } = await api('/api/wallpaper');
@@ -1798,7 +1824,11 @@ async function loadWallpaper(){
   state.textContent = body.enabled
     ? (body.file || '没有文件') + ' · ' + body.effectiveQuality + (body.playing ? ' · 正在播放' : ' · 已暂停')
     : '已关闭';
-  $('wallpaperDetail').textContent = [body.status, (body.notes || []).join('；')].filter(Boolean).join(' · ');
+  const detail = $('wallpaperDetail');
+  if (Date.now() >= wallpaperMessageUntil) {
+    detail.classList.remove('ok', 'err');
+    detail.textContent = [body.status, (body.notes || []).join('；')].filter(Boolean).join(' · ');
+  }
   const select = $('wallpaperQuality');
   if (select.options.length === 0) {
     (body.tiers || []).forEach(name => {
@@ -1814,10 +1844,11 @@ async function loadWallpaper(){
 async function wallpaperAction(path, payload){
   const { status, body } = await post(path, payload || {});
   showResult($('wallpaperDetail'), status, body);
+  wallpaperMessageUntil = Date.now() + 8000;
   loadWallpaper();
 }
 function refresh(){
-  loadTasks(); loadPending(); loadResources(); loadEvents(); loadAudit(); loadAccounts(); loadFairyCode(); loadFairyCodeEngines(); loadLocalSend(); loadPairing(); loadTransfer(); loadNotifications(); loadHomeAssistant(); loadSummarySync(); loadScreenSession(); loadMcp();
+  loadTasks(); loadPending(); loadResources(); loadEvents(); loadAudit(); loadAccounts(); loadFairyCode(); loadFairyCodeEngines(); loadLocalSend(); loadPairing(); loadTransfer(); loadNotifications(); loadHomeAssistant(); loadSummarySync(); loadScreenSession(); loadMcp(); loadAccount(); loadWallpaper();
 }
 
 $('loginBtn').addEventListener('click', login);

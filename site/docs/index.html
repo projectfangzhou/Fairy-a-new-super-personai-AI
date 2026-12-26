@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文档中心 · 仙灵 FairyAI</title>
+<meta name="description" content="仙灵 FairyAI 文档中心：隐私说明、账号与同步、更新与签名、平台支持与安装。只写已验证的行为、明确的边界，以及还没做到的事。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14211d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="仙灵 FairyAI">
+<meta property="og:title" content="文档中心 · 仙灵 FairyAI">
+<meta property="og:description" content="隐私说明、账号与同步、更新与签名、平台支持：只写已验证的行为与已知边界。">
+<meta property="og:url" content="https://projectark-fairy.de5.net/docs/">
+<meta property="og:image" content="https://projectark-fairy.de5.net/og-image.png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../site.css?v=20261226-1">
+<link rel="stylesheet" href="./docs.css?v=20261226-1">
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="../index.html" aria-label="仙灵 FairyAI 产品站">
+      <img class="brand-icon" src="../icon-192.png" width="26" height="26" alt="">
+      <span class="brand-name">仙灵</span>
+      <span class="brand-sub mono">FairyAI</span>
+    </a>
+    <nav class="nav" aria-label="文档导航">
+      <a href="./" aria-current="page">文档中心</a>
+      <a href="privacy.html">隐私说明</a>
+      <a href="account-sync.html">账号与同步</a>
+      <a href="updates.html">更新与签名</a>
+      <a href="platforms.html">平台支持</a>
+    </nav>
+    <div class="tools">
+      <a class="tools-link" href="../release/">发布中心</a>
+      <a class="tools-link" href="../login/">登录</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="band docs-hero" id="top">
+    <div class="wrap">
+      <p class="mono docs-kicker">DOCS · 文档中心</p>
+      <h1>把仙灵怎么工作，<br><span class="hero-em">写清楚。</span></h1>
+      <p class="docs-hero-lede">从第一次安装，到账号、同步、更新签名与数据去向：这里只写已验证的行为、明确的边界，以及还没做到的事。</p>
+      <div class="docs-hero-meta mono">
+        <span>适用版本 v3.0.0-alpha.1</span>
+        <span>最后更新 2026-12-26</span>
+        <span>4 篇文档 · 3 个入口</span>
+        <span>中文</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec docs-featured-sec" id="privacy">
+    <div class="wrap">
+      <div class="docs-featured">
+        <div>
+          <p class="sectag mono">§ 00 · 先读这一篇</p>
+          <h2>隐私说明</h2>
+          <p class="docs-featured-lede">你的数据默认留在你自己的设备上；只有在你明确配置或操作时，数据才会离开设备。这一页逐项说明：哪些数据在本机、哪些会发给谁、你怎样控制，以及账号注销目前怎么处理。</p>
+          <div class="docs-featured-links">
+            <a class="cta dark" href="privacy.html"><span>阅读隐私说明</span><span class="arrow" aria-hidden="true">→</span></a>
+            <a class="text-link" href="account-sync.html">先看账号与同步怎么工作</a>
+          </div>
+        </div>
+        <ul class="docs-facts" aria-label="隐私说明要点">
+          <li>
+            <span class="n" aria-hidden="true">01</span>
+            <div><b>本机优先</b><p>模型密钥、对话、记忆、笔记、剪贴板与审计日志默认留在本机。</p></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">02</span>
+            <div><b>离开设备时</b><p>只发给你配置的模型或语音服务商；同步密文只写进你自己指定的存储。</p></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">03</span>
+            <div><b>账号只做身份</b><p>Supabase Auth 处理邮箱、密码与会话；同步内容不经过它。</p></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">04</span>
+            <div><b>审批门有边界</b><p>屏幕操作、Fairy Code 写入与外部调用走审批门；主对话中部分内置工具尚未接入，已在隐私说明标出。</p></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="all">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="sectag mono">§ 01 · 全部文档</p>
+          <h2>按你正在做的事找。</h2>
+        </div>
+      </div>
+      <div class="docs-grid">
+        <a class="doc-card" href="account-sync.html">
+          <div class="doc-card-top"><span class="doc-card-kind">账号与数据</span><span class="doc-card-arrow" aria-hidden="true">→</span></div>
+          <h3>账号与同步</h3>
+          <p>网页和桌面端怎样共用身份、邮箱验证、加密同步与冲突处理，以及哪些还没验收。</p>
+          <p class="doc-card-meta">2026-12-26 · 约 6 分钟</p>
+        </a>
+        <a class="doc-card" href="updates.html">
+          <div class="doc-card-top"><span class="doc-card-kind">发布与更新</span><span class="doc-card-arrow" aria-hidden="true">→</span></div>
+          <h3>更新与签名</h3>
+          <p>Windows 的 6 小时更新检查、ECDSA P-256 验签、防回滚与 90 天有效期。</p>
+          <p class="doc-card-meta">2026-12-26 · 约 5 分钟</p>
+        </a>
+        <a class="doc-card" href="platforms.html">
+          <div class="doc-card-top"><span class="doc-card-kind">平台与安装</span><span class="doc-card-arrow" aria-hidden="true">→</span></div>
+          <h3>平台支持与安装</h3>
+          <p>Windows 完整桌面端、Android 伴侣端、Linux 实验预览：各自的真实边界。</p>
+          <p class="doc-card-meta">2026-12-26 · 约 6 分钟</p>
+        </a>
+        <a class="doc-card" href="../login/">
+          <div class="doc-card-top"><span class="doc-card-kind">账号入口</span><span class="doc-card-arrow" aria-hidden="true">↗</span></div>
+          <h3>登录与账号门户</h3>
+          <p>去 /login/ 登录、注册、验证邮箱或重置密码；网页与桌面端登录状态各自保存。</p>
+          <p class="doc-card-meta">打开 /login/ ↗</p>
+        </a>
+        <a class="doc-card" href="../release/">
+          <div class="doc-card-top"><span class="doc-card-kind">发布留档</span><span class="doc-card-arrow" aria-hidden="true">↗</span></div>
+          <h3>发布中心</h3>
+          <p>当前版本、三个平台的安装包、SHA-256 与已知边界；下载与校验都以那里为准。</p>
+          <p class="doc-card-meta">跳转发布中心 ↗</p>
+        </a>
+        <a class="doc-card" href="../index.html#faq">
+          <div class="doc-card-top"><span class="doc-card-kind">产品站</span><span class="doc-card-arrow" aria-hidden="true">↗</span></div>
+          <h3>常见问题</h3>
+          <p>登录、同步、下载、账号删除与平台支持相关的快问快答。</p>
+          <p class="doc-card-meta">跳转产品站 FAQ ↗</p>
+        </a>
+      </div>
+
+      <div class="docs-reading">
+        <p class="mono label">阅读约定</p>
+        <div>
+          <p>文档随代码版本维护；能力状态以发布中心与仓库实测为准。当前是 alpha 预发布，隐私说明、账号与同步、更新相关的边界会随实现更新；文档以中文提供，英文站为产品摘要。</p>
+          <p class="fine">发现文档和实现不一致，或想申请账号注销？发邮件到 <a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a>，或在 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/issues" rel="noopener">GitHub 仓库</a> 提 issue。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-brand"><img class="brand-icon small" src="../icon-192.png" width="22" height="22" alt=""><span>仙灵 FairyAI</span></p>
+      <p class="fine">本页内容随代码版本维护，能力状态以仓库实测为准。产品保持免费。</p>
+    </div>
+    <nav class="foot-nav" aria-label="页脚链接">
+      <a href="./">文档中心</a>
+      <a href="privacy.html">隐私说明</a>
+      <a href="../release/">发布中心</a>
+      <a href="../login/">登录 / 注册</a>
+      <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a>
+      <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

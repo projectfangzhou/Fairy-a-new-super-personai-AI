@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="login.title">登录 · 仙灵 FairyAI</title>
+<meta name="description" content="登录仙灵 FairyAI 账号：注册、登录、邮箱验证、密码重置与退出登录都在这一页完成。账号由 Supabase Auth 提供，网页与桌面端共用同一个邮箱身份；登录是可选的。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14211d">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="stylesheet" href="../site.css?v=20261226-1">
+<link rel="stylesheet" href="login.css?v=20261226-1">
+</head>
+<body class="login-page">
+<a class="skip" href="#main" data-i18n="skip">跳到主内容</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="../" aria-label="仙灵 FairyAI 首页" data-i18n-aria="brand.label">
+      <img class="brand-icon" src="../icon-192.png" width="26" height="26" alt="">
+      <span class="brand-name" data-i18n="brand.name">仙灵</span>
+      <span class="brand-sub mono" data-i18n="brand.sub">FairyAI</span>
+    </a>
+    <nav class="nav" aria-label="登录页导航" data-i18n-aria="login.nav.label">
+      <a href="../" data-i18n="nav.product">产品</a>
+      <a href="../#download" data-i18n="nav.download">下载</a>
+      <a href="../docs/" data-i18n="nav.docs">文档</a>
+      <a href="../release/" data-i18n="nav.center">发布中心</a>
+    </nav>
+    <div class="tools">
+      <a class="tools-link" href="../" data-i18n="login.nav.home">返回首页</a>
+      <div class="lang" role="group" aria-label="语言切换" data-i18n-aria="lang.label">
+        <button type="button" data-lang="zh" aria-pressed="true" lang="zh-CN">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="band login-band">
+    <div class="wrap login-grid">
+      <div class="login-intro">
+        <p class="sectag mono">§ 05 <span data-i18n="login.tag">账号门户</span></p>
+        <h1 id="login-title"><span data-i18n="login.h1a">登录你的账号。</span><br><span class="login-em"><span data-i18n="login.h1b">网页与桌面端，</span><br><span data-i18n="login.h1c">同一个身份。</span></span></h1>
+        <p class="lede" data-i18n="login.lede">这里是仙灵的账号门户：注册、登录、邮箱验证、密码重置与退出都在这一页完成。账号由 Supabase Auth 提供，它不浏览、也不解密你的会话。</p>
+      </div>
+
+      <aside class="login-card" aria-labelledby="login-card-title">
+        <p class="mono login-card-kicker">ACCOUNT ACCESS</p>
+        <h2 id="login-card-title" data-i18n="login.card.title">登录或注册</h2>
+        <p class="fine login-card-help" id="auth-help" data-i18n="login.card.help">第一次来点「注册」；已有账号点「登录」。</p>
+
+        <form class="auth-form" id="auth-form" data-mode="signed-out">
+          <div class="auth-signed" id="auth-signed" hidden>
+            <p class="auth-who"><span class="auth-email mono" id="auth-email-view"></span><span class="auth-badge" id="auth-verified-badge" hidden></span></p>
+            <p class="fine" data-i18n="ac.signed.note">登录状态只保存在这个浏览器里。桌面端需要单独登录一次；不会自动读取这里的会话。</p>
+            <div class="actions">
+              <a class="cta dark" href="../#download" data-i18n="ac.download">下载桌面端</a>
+              <button class="text-button" type="button" data-auth-action="resend" id="auth-resend-signed" hidden data-i18n="ac.resend">重发验证邮件</button>
+              <button class="text-button" type="button" data-auth-action="signout" data-i18n="ac.signout">退出登录</button>
+            </div>
+          </div>
+
+          <div class="auth-fields" id="auth-fields">
+            <label id="auth-email-label"><span data-i18n="ac.email">邮箱</span><input id="auth-email" type="email" autocomplete="email" required></label>
+            <label id="auth-password-label"><span id="auth-password-label-text" data-i18n="ac.password">密码</span><input id="auth-password" type="password" autocomplete="current-password" minlength="6" required aria-describedby="auth-password-hint"></label>
+            <p class="fine" id="auth-password-hint" data-i18n="ac.password.hint">至少 6 位。密码只发送给 Supabase Auth，不保存在这个页面。</p>
+            <div class="actions">
+              <button class="cta dark" type="submit" id="auth-signin" data-auth-action="signin" data-i18n="ac.signin">登录</button>
+              <button class="cta dark" type="submit" id="auth-signup" data-auth-action="signup" data-i18n="ac.signup">注册</button>
+            </div>
+            <div class="actions auth-links">
+              <button class="text-button" type="button" id="auth-reset" data-auth-action="reset" data-i18n="ac.reset">发送密码重置邮件</button>
+              <button class="text-button" type="button" id="auth-resend" data-auth-action="resend" data-i18n="ac.resend">重发验证邮件</button>
+              <button class="text-button" type="button" id="auth-cancel-recovery" data-auth-action="cancel-recovery" hidden data-i18n="ac.cancel">取消</button>
+            </div>
+          </div>
+
+          <p id="auth-status" class="auth-status" role="status" aria-live="polite">正在检查认证服务……</p>
+        </form>
+
+        <p class="fine login-card-foot" data-i18n="login.card.foot">网页与桌面端共用同一个 Supabase 身份，但登录状态各自保存；桌面端需要单独登录。</p>
+      </aside>
+
+      <div class="login-more">
+        <p class="mono label login-points-label" data-i18n="login.points.label">这一页能做什么</p>
+        <ol class="login-points">
+          <li><span class="idx mono">01</span><span data-i18n="login.point1">注册新账号</span></li>
+          <li><span class="idx mono">02</span><span data-i18n="login.point2">登录已有账号</span></li>
+          <li><span class="idx mono">03</span><span data-i18n="login.point3">邮箱验证与重发</span></li>
+          <li><span class="idx mono">04</span><span data-i18n="login.point4">密码重置与恢复链接</span></li>
+          <li><span class="idx mono">05</span><span data-i18n="login.point5">退出登录</span></li>
+        </ol>
+        <nav class="login-docs" aria-label="账号与隐私文档" data-i18n-aria="login.docs.label">
+          <a class="text-link" href="../docs/privacy.html" data-i18n="ac.link.privacy">隐私说明</a>
+          <a class="text-link" href="../docs/account-sync.html" data-i18n="ac.link.sync">账号与同步</a>
+          <a class="text-link" href="../docs/" data-i18n="foot.docs">文档中心</a>
+        </nav>
+        <p class="fine login-optional" data-i18n="login.optional">登录是可选的；不登录、离线，本地功能照常可用。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-brand"><img class="brand-icon small" src="../icon-192.png" width="22" height="22" alt=""><span data-i18n="foot.brand">仙灵 FairyAI</span></p>
+      <p class="fine" data-i18n="login.foot.note">账号由 Supabase Auth 提供。登录是可选的；不登录、离线，本地功能照常可用。</p>
+    </div>
+    <nav class="foot-nav" aria-label="页脚链接" data-i18n-aria="foot.nav">
+      <a href="../#download" data-i18n="nav.download">下载</a>
+      <a href="../docs/" data-i18n="foot.docs">文档中心</a>
+      <a href="../docs/privacy.html" data-i18n="foot.privacy">隐私说明</a>
+      <a href="../release/" data-i18n="foot.center">发布中心</a>
+      <a href="../" data-i18n="login.nav.home">返回首页</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module" src="login.js?v=20261226-1"></script>
+</body>
+</html>

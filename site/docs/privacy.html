@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隐私说明 · 仙灵 FairyAI 文档</title>
+<meta name="description" content="仙灵 FairyAI 隐私说明：哪些数据默认留在本机，哪些会离开设备、发送给谁，以及你如何控制、导出与删除。最后更新 2026-12-26。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14211d">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../site.css?v=20261226-1">
+<link rel="stylesheet" href="./docs.css?v=20261226-1">
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="../index.html" aria-label="仙灵 FairyAI 产品站">
+      <img class="brand-icon" src="../icon-192.png" width="26" height="26" alt="">
+      <span class="brand-name">仙灵</span>
+      <span class="brand-sub mono">FairyAI</span>
+    </a>
+    <nav class="nav" aria-label="文档导航">
+      <a href="./">文档中心</a>
+      <a href="privacy.html" aria-current="page">隐私说明</a>
+      <a href="account-sync.html">账号与同步</a>
+      <a href="updates.html">更新与签名</a>
+      <a href="platforms.html">平台支持</a>
+    </nav>
+    <div class="tools">
+      <a class="tools-link" href="../release/">发布中心</a>
+      <a class="tools-link" href="../login/">登录</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap docs-layout">
+    <aside class="docs-side">
+      <p class="mono docs-side-label">文档中心</p>
+      <nav class="docs-nav" aria-label="文档目录">
+        <a href="./">总览</a>
+        <a href="privacy.html" aria-current="page">隐私说明</a>
+        <a href="account-sync.html">账号与同步</a>
+        <a href="updates.html">更新与签名</a>
+        <a href="platforms.html">平台支持</a>
+      </nav>
+      <nav class="docs-toc" aria-label="本页目录">
+        <p>本页目录</p>
+        <a href="#overview">一页速览</a>
+        <a href="#local">01 本机数据</a>
+        <a href="#providers">02 模型、视觉与搜索</a>
+        <a href="#account">03 账号与登录</a>
+        <a href="#sync">04 同步</a>
+        <a href="#updates">05 更新检查</a>
+        <a href="#android">06 Android 与配对</a>
+        <a href="#no">07 我们不做的事</a>
+        <a href="#control">08 你的控制权</a>
+        <a href="#third-parties">09 第三方</a>
+        <a href="#changes">10 变更与联系</a>
+      </nav>
+      <div class="docs-side-foot">
+        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.1</span><br>最后更新 2026-12-26</p>
+        <a class="text-link" href="../release/">发布中心 <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="../login/">登录 / 注册 <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <article class="doc-main">
+      <header class="doc-head">
+        <p class="mono doc-kicker">§ 00 · 隐私与数据</p>
+        <h1>隐私说明</h1>
+        <p class="doc-lede">仙灵 FairyAI（下称“仙灵”）是一款本地优先的桌面 AI 助手。我们的基本原则是：你的数据默认留在你自己的设备上；只有在你明确配置或操作时，数据才会离开设备。本说明逐项解释哪些数据会离开设备、去哪里、以及你如何控制。</p>
+        <p class="doc-meta mono">最后更新 2026-12-26 · 生效日期 2026-12-26 · 适用于 v3.0.0-alpha.1 · 阅读约 8 分钟</p>
+      </header>
+
+      <div class="doc-body">
+        <div class="doc-callout">
+          <b>一句话版本</b>
+          <p>不注册也能用；密钥、对话、记忆、笔记与审计默认留在本机；用云端模型、视觉、语音或联网搜索时，相关输入会发给你选的服务商；同步只写进你自己指定的本地目录或 WebDAV；Supabase 只处理账号身份，不接收同步内容；我们不卖数据、不做未告知的遥测、不用你的对话训练仙灵自己的模型（第三方服务商按其政策）。</p>
+        </div>
+
+        <h2 id="overview">一页速览</h2>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr><th scope="col">数据</th><th scope="col">默认位置</th><th scope="col">何时离开设备</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="数据">模型与语音 API 密钥</td>
+                <td data-label="默认位置">本机；应用目录中的加密配置与本机密钥文件（AES-256-GCM）</td>
+                <td data-label="何时离开设备">只随请求发送给你配置的服务商作鉴权；不发送给仙灵或 Supabase。</td>
+              </tr>
+              <tr>
+                <td data-label="数据">对话、长期记忆、笔记、提醒、剪贴板历史、本地知识库</td>
+                <td data-label="默认位置">本机应用目录与 <code>%APPDATA%\FairyAI</code> 下的数据文件</td>
+                <td data-label="何时离开设备">使用云端模型、视觉、语音或联网搜索时，相关输入会发给你选的服务商；启用同步时，仅以密文写入你指定的存储。</td>
+              </tr>
+              <tr>
+                <td data-label="数据">工具审批、审计与诊断日志</td>
+                <td data-label="默认位置">本机 <code>%APPDATA%\FairyAI\audit</code> 与 <code>fairy.log</code></td>
+                <td data-label="何时离开设备">不上传。审计只记录经审批门的决策；工具名、参数与结果片段写入本机诊断日志，可能含敏感信息（见 <a href="#control">你的控制权</a>）。</td>
+              </tr>
+              <tr>
+                <td data-label="数据">账号邮箱、密码与会话</td>
+                <td data-label="默认位置">Supabase Auth 保存账号身份；网页登录状态存在浏览器 localStorage；桌面端登录状态加密存在本机</td>
+                <td data-label="何时离开设备">注册、登录、刷新会话、重发验证或重置密码时与 Supabase 交换；同步内容不经过 Supabase。</td>
+              </tr>
+              <tr>
+                <td data-label="数据">更新检查</td>
+                <td data-label="默认位置">本机发起 HTTPS 请求</td>
+                <td data-label="何时离开设备">只读取本站的 <code>update-manifest.json</code>；不附带对话、密钥或账号身份。</td>
+              </tr>
+              <tr>
+                <td data-label="数据">网站访问与下载</td>
+                <td data-label="默认位置">Cloudflare Pages、GitHub Releases</td>
+                <td data-label="何时离开设备">托管方按其规则处理 IP、请求路径、浏览器标识等常规日志；页面不放分析、广告或跟踪脚本。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="local">默认留在本机的数据</h2>
+        <p>以下数据存储在你的电脑（及配对的手机）本地，不会上传到仙灵自己的服务器：</p>
+        <ul>
+          <li>你配置的模型、语音与搜索 API 密钥：保存在本机，使用本机密钥文件加密（AES-256-GCM）。密钥不会回显在界面上；加密所用的 <code>aes.key</code>、<code>hmac.key</code> 也在应用目录，不等同于系统级密钥库或硬件绑定。</li>
+          <li>对话记录、长期记忆、笔记、提醒、剪贴板历史与本地知识库。</li>
+          <li>经审批门的工具审批记录与审计日志：保存在 <code>%APPDATA%\FairyAI\audit</code>。</li>
+          <li>本机诊断日志 <code>fairy.log</code>：会记录工具名、参数与结果前 200 字符、视觉分析提示词等，可能包含敏感片段；它留在本机、不自动上传，请不要公开分享。</li>
+          <li>屏幕截图、语音输入等数据：使用云端视觉或语音服务时会发送给该服务商；只有你配置并启用了本地组件时才在本机处理（见下一节）。</li>
+        </ul>
+        <p>主要本机位置是应用安装目录（例如 <code>config.json</code>、<code>chat_history.db</code>、<code>agent_memory.json</code>、<code>notes.json</code>、<code>reminders.json</code>、<code>clipboard_history.json</code>、<code>knowledge\</code>、<code>fairy.log</code>）和 <code>%APPDATA%\FairyAI</code>（账号会话、审计、同步缓存、通知、配对与传输记录等）。</p>
+        <div class="doc-callout">
+          <b>本机文件的保护边界</b>
+          <p>除 API 密钥与账号令牌外，本机的对话、笔记、记忆、审计与诊断日志不是端到端加密的；它们主要依赖你的 Windows 账户与设备安全。能登录你的系统账户或读取这些文件的人可以读到内容，诊断日志也可能含敏感片段。请使用锁屏、强密码与磁盘加密保护设备，不要公开分享 <code>fairy.log</code>。</p>
+        </div>
+        <p>不注册账号也可以使用仙灵的核心功能。账号与同步是可选的，不登录、离线都不影响本地对话与工具使用。</p>
+
+        <h2 id="providers">你配置的模型、视觉、语音与搜索服务</h2>
+        <p>仙灵不内置、不转售模型服务，也没有自营的模型服务。你自行选择并配置模型来源，例如 OpenAI 兼容接口、OpenRouter、自建端点或本地 Ollama；视觉、语音识别/合成与联网搜索也由你配置或启用。</p>
+        <ul>
+          <li>当你发起对话时，你的输入内容（以及当前对话上下文中必要的历史消息）会发送到<strong>你所配置的那个模型服务商</strong>，并受该服务商自己的隐私政策约束。</li>
+          <li>使用屏幕看屏或视觉分析时，截图或图像会发送给你配置的视觉模型服务商；使用联网搜索时，搜索词会发送给对应的搜索服务商（例如 Bing、DuckDuckGo 或 Tavily，取决于你的配置）。</li>
+          <li>使用本地模型（如 Ollama）时，模型推理不离开你的设备；但如果你同时启用了联网搜索、云端语音或云端视觉，这些功能的输入仍会发给对应服务商。</li>
+          <li>你的 API 密钥只用于向你配置的服务商发起请求，不会发送给仙灵或 Supabase。</li>
+          <li>如果你启用了云端语音识别或语音合成，相关音频或文本会发送给对应的语音服务商；使用本地语音组件时在本机处理。具体以你所选的服务为准。</li>
+        </ul>
+        <p>模型、语音、视觉与搜索服务商可能按自己的政策记录、保留或使用请求数据，包括用于改进其服务。请只选择你信任的服务商，并阅读其隐私政策；对隐私要求高时，优先使用本地模型，并关闭不需要的云端功能。</p>
+
+        <h2 id="account">账号与登录</h2>
+        <p>账号由 Supabase Auth 提供，使用邮箱与密码。它是可选的：你可以不注册，也可以随时退出登录。同步是实验功能，当前界面尚未接出开启/停用入口；不登录或不再使用同步，就不会发生新的同步。登录入口在 <a href="../login/">/login/</a>，桌面端在「控制中心 → 账号与同步」。</p>
+        <ul>
+          <li><strong>网站登录页</strong>直接把请求发到 Supabase Auth（<code>https://vsqczgvirrundhxeuhoo.supabase.co/auth/v1</code>），不经过仙灵自己的后端。项目使用的 publishable key 是公开标识，不是服务端密钥。</li>
+          <li><strong>网页登录状态</strong>保存在这个浏览器的 localStorage（键名 <code>fairyai-auth-session</code>），包含访问令牌、刷新令牌、邮箱与邮箱验证状态；页面不保存密码，也不显示令牌。退出登录会清除本地会话，并尝试撤销服务端会话。</li>
+          <li><strong>桌面端登录状态</strong>加密保存在本机（复用本机密钥保护）；网页与桌面端共用同一个邮箱身份，但各自登录、各自保存会话。网页登录不会把令牌交给桌面端，桌面端也不会自动读取网页会话。</li>
+          <li><strong>邮箱验证与密码重置</strong>由 Supabase 发送邮件。邮件中的链接会回到本站的 <code>/login/</code>；如果链接落在首页，首页会把它转到 <code>/login/</code> 并保留参数。真实的邮箱送达与回跳链路尚未完成验收（见<a href="#control">「你的控制权」</a>与<a href="account-sync.html">账号与同步</a>）。</li>
+          <li><strong>Android 伴侣端</strong>不单独登录网页账号，也不保存 Supabase 账号令牌；它通过配对与你的电脑协作。<strong>Linux 预览端</strong>目前没有账号入口。</li>
+        </ul>
+        <p>Supabase 会处理你的邮箱、密码哈希、会话令牌及必要的技术日志，用于身份认证与防止滥用。它不接收你的对话或同步内容。</p>
+
+        <h2 id="sync">同步：只写进你自己的存储</h2>
+        <p>跨设备同步是可选的实验功能，目前只由 Windows 桌面端提供。需要先说明：当前 alpha 的界面还没有把保险库解锁与存储连接接进来，因此同步还不能在界面里开启或停用；下面描述的是同步引擎按设计的工作方式。它不是“仙灵云盘”：仙灵不自建同步服务器，也不托管你的会话。</p>
+        <ul>
+          <li><strong>存储位置</strong>：同步记录只写入你指定的本地目录或 WebDAV 存储，并在其中使用独立的 <code>fairyai/</code> 命名空间；仙灵不扫描、不改动你存储里的其他文件。</li>
+          <li><strong>加密方式</strong>：每条记录在离开设备前用 AES-256-GCM 加密，保险库主密钥由你的保险库密码经 PBKDF2-SHA256（默认 60 万次迭代）派生；本机缓存与同步索引也加密保存。</li>
+          <li><strong>Supabase 的角色</strong>：只负责证明“这是同一个人”。同步内容不会发送给 Supabase，也不会发送给仙灵；仙灵不持有解密密钥。因此，忘记保险库密码时，云端密文无法由我们恢复。</li>
+          <li><strong>前置条件</strong>：邮箱未验证时不会同步，一个字节都不会发往你的存储。</li>
+          <li><strong>冲突与离线</strong>：两边都改时保留本地，把远端那份另存为 <code>*.conflict-remote.fairy</code>；上传失败时不改动本地内容与索引。</li>
+          <li><strong>尚未验证</strong>：真实 WebDAV（如 Nextcloud/NAS）尚未对接实测；S3、OneDrive、Google Drive 等没有接入；没有设备列表与逐台撤销；Android 与 Linux 不直接参与同步。</li>
+        </ul>
+        <p>同步的完整规则、验证范围与当前界面边界见<a href="account-sync.html">账号与同步</a>。</p>
+
+        <h2 id="updates">更新检查</h2>
+        <p>Windows 安装包内置了签名更新检查。应用启动时，以及之后大约每 6 小时，会向本站读取一次更新清单：</p>
+        <ul>
+          <li>请求地址为 <code>https://projectark-fairy.de5.net/update-manifest.json</code>；应用优先读取 <code>%APPDATA%\FairyAI\updates.json</code>，没有时回退到应用目录的 <code>updates.json</code>。</li>
+          <li>清单与每个平台条目都使用 ECDSA P-256 + SHA-256 验签，并拒绝回滚与过期清单；当前清单有效期为 90 天。</li>
+          <li>检查只用于比较版本，发现新版本时提示你；仙灵不会自动下载或安装更新，也不会执行清单里的链接。</li>
+          <li>更新检查不携带你的对话内容、API 密钥、账号身份或设备标识；但作为常规 HTTPS 请求，托管 CDN 仍会记录你的 IP 地址、时间与 TLS/HTTP 连接元数据。</li>
+          <li>Android 与 Linux 目前没有内置更新清单配置，不会发起自动检查；新版本请回到<a href="../release/">发布中心</a>手动下载。</li>
+        </ul>
+        <p>更新检查失败或设备离线不影响本地功能。更多细节见<a href="updates.html">更新与签名</a>。</p>
+
+        <h2 id="android">Android 伴侣端与局域网配对</h2>
+        <p>Android 端是已配对电脑的伴侣端，不是独立账号客户端，也不是第二个云端。它通过一次性邀请码与每设备令牌与你的电脑配对，用于查看任务摘要、答复待审批、笔记同步、收发文件，以及在你主动使用时调用手机麦克风或摄像头。</p>
+        <ul>
+          <li><strong>配对与通信</strong>：默认在你的局域网内与已配对电脑通信；仙灵不提供公网中转服务器。配置里的可选 NAT 穿透（ngrok 隧道）默认关闭；启用后本机服务会经 ngrok 暴露，属于第三方转发，需要你自备令牌并自行评估风险。</li>
+          <li><strong>文件与笔记</strong>：Android 端的文件传输使用 LocalSend 局域网 HTTP（不是 WebRTC，也不是端到端加密），笔记与摘要同步也经局域网 HTTP 与已配对电脑交换；Windows 桌面端另提供已配对设备间的 WebRTC 数据通道，Android 未接入。</li>
+          <li><strong>不参与云端同步</strong>：Android 端不直接连接 Supabase，也不直接参与 WebDAV 同步；WebDAV 同步只由 Windows 桌面端提供。</li>
+          <li><strong>麦克风与摄像头</strong>：只有你在手机上主动使用语音、拍照或扫码等功能时才会采集；相关音频或图像可能发送给你配置的模型或语音服务商。Android 系统自带的语音识别可能由系统或设备厂商的服务处理，具体取决于你的系统设置。</li>
+          <li><strong>本机数据</strong>：手机上的笔记、设置与缓存保存在应用的本机存储中；卸载应用或清除应用数据会删除它们（具体以 Android 系统行为为准）。</li>
+        </ul>
+
+        <h2 id="no">我们不做的事</h2>
+        <ul>
+          <li>不出售、不出租你的数据，也不把数据用于广告或营销画像。</li>
+          <li>不在未告知的情况下收集遥测或使用统计。当前版本不包含遥测或使用统计上传，产品站也不放置分析、广告或跟踪脚本。更新检查、账号认证以及站点与下载托管会产生常规服务端日志（见下文）。如果未来引入遥测，我们会先更新本说明，说明收集的字段与用途，并提供选择；不会默认收集。</li>
+          <li>不把你的对话内容用于训练仙灵自己的模型，也没有自营模型服务。你选择的模型、语音、视觉与搜索服务商可能按其政策记录、保留或使用请求数据；对隐私要求高时优先使用本地模型。</li>
+          <li>不在你不知情时把本机文件、API 密钥或账号令牌上传到仙灵的服务器；仙灵没有接收这些内容的服务器。</li>
+          <li>对已接入审批门的高风险入口，不默认放行，也不通过“默认勾选”替你做数据授权；需要你明确批准的动作必须由你亲自批准。尚未接入审批门的工具见<a href="#control">「你的控制权」</a>。</li>
+        </ul>
+
+        <h2 id="control">你的控制权</h2>
+        <h3>本机数据</h3>
+        <p>本机数据由你直接控制：可以清空剪贴板历史与通知历史、删除笔记与提醒；对话记录与审计日志目前没有一键清空入口，可在退出应用后手动删除对应文件（<code>chat_history.db</code>、<code>%APPDATA%\FairyAI\audit</code>；诊断日志在应用目录 <code>fairy.log</code>）。卸载应用不一定会删除这些数据，需要你自行清理；清理前请确认没有需要保留的记录。</p>
+        <h3>退出登录与同步的当前状态</h3>
+        <p>你可以在 <a href="../login/">/login/</a> 或桌面端控制中心退出登录；桌面端还区分“退出当前会话”与“全局退出”。同步是实验功能，当前界面尚未接出开启/停用入口；不登录、退出账号或不再使用同步，就不会发生新的同步。已经写入你自有存储的加密文件不会因退出登录而消失，需要你在自己的目录或 WebDAV 中删除；仙灵没有这些文件的解密密钥。</p>
+        <h3>账号与注销</h3>
+        <p>“退出登录”只是结束当前会话，不等于删除账号。当前 alpha 版本没有在网页或桌面端提供自助的账号注销/删除按钮，也没有把 Supabase Admin API 暴露给页面。需要注销（删除）账号身份时，请用注册邮箱发送邮件到 <a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a>，说明注册邮箱；不要在公开的 GitHub issue 中贴邮箱、令牌、密钥或对话内容，非敏感问题才适合提 issue。我们核验身份后由维护者人工处理，不承诺固定的响应时限或“立即删除”。删除账号只删除登录身份，不会删除你自有存储里的加密同步文件，也不会删除本机数据；这些需要你自行清理。</p>
+        <h3>工具审批与审计</h3>
+        <p>仙灵的工具审批不是一个覆盖所有工具的总开关。当前 alpha 的实际情况是：</p>
+        <ul>
+          <li><strong>屏幕操作（鼠标/键盘）</strong>在代码中会经过审批门：平台可用 → 会话允许 → 用户批准 → 执行，任何一步不成立就不执行；没有可用的审批界面时按失败关闭拒绝。该整链尚未在真实桌面完成端到端验收。</li>
+          <li><strong>Fairy Code</strong> 的写操作按规则处理：工作区内的创建/编辑按规则放行并记入审计，读取类操作只读放行；工作区外的写入、命令执行等风险调用由会话级审批器逐项批准。MCP 工具每次调用、Home Assistant 服务调用、QQ 机器人安装等外部操作也会进审批门。</li>
+          <li><strong>主对话栏仍有一批内置工具没有接入同一个审批门与审计</strong>，例如删除笔记、截图并送视觉分析、写剪贴板、部分 Office/3D 转换等。它们会直接执行，工具名、参数与结果前 200 字符写入本机 <code>fairy.log</code>（而不是审计日志）。这是已知缺口，我们会在后续版本补齐；在此之前，请不要在对话中让模型处理你不愿被自动执行的操作。</li>
+          <li><strong>接入审批门的调用按风险分级</strong>：删除或覆盖数据、读写凭据、对外传输、提权、修改系统安全或启动配置、安装或运行未验证代码、支付或账号操作、发布代码、控制外部设备、操作屏幕等风险类别必须由你在界面中明确批准；没有可用的审批界面、审批超时、被撤回或审批出错时，按失败关闭拒绝。低风险操作可以由规则自动放行；EFI、启动目录、系统配置库、驱动目录、Secure Boot 与物理磁盘等目标直接拒绝，不能通过审批绕过。</li>
+        </ul>
+        <p>经审批门的授权决策会写入本机审计日志，记录动作摘要、目标、风险类别、决定与理由等；凭据与文件内容不会写入审计，摘要会脱敏并截断到 200 字符。并非所有工具调用都会进入审计，直到主对话路径接入同一个审批门。工具调用的参数与结果片段仍会进入本机 <code>fairy.log</code>。</p>
+        <h3>查询、更正与删除请求</h3>
+        <p>如果你想查询、更正或删除账号身份信息，建议通过上面的邮箱提出；GitHub issue 只适合非敏感问题。本机数据需要你在设备上自行删除。涉及账号的请求，我们会先核验你是该邮箱的所有者。</p>
+        <h3>尚未验收的部分</h3>
+        <p>真实邮箱的完整链路（注册 → 收验证邮件 → 点链接回跳 → 登录，以及找回密码邮件）尚未用真实邮箱走通；生产 SMTP、限流与国内常见邮箱的送达未验收。真实的 WebDAV 存储、Android 真机配对与文件传输、Windows 端 WebRTC 两机传输也尚未完成真机验收。这些边界会在<a href="account-sync.html">账号与同步</a>与<a href="../release/">发布中心</a>持续更新。</p>
+
+        <h2 id="third-parties">第三方组件与服务</h2>
+        <p>仙灵使用第三方组件与开源软件，许可见仓库中的 <code>PC/THIRD-PARTY-NOTICES.md</code>、<code>Android/THIRD-PARTY-NOTICES.md</code> 与 <code>PC/ThirdParty/PiAgent/THIRD-PARTY-NOTICES.md</code>。Linux 预览包暂无独立的第三方声明文件，PiAgent 的传递依赖声明仍在补齐；请不要把这三个文件当成覆盖全部平台与全部依赖。以下服务会在对应场景中处理数据，各自适用其隐私政策：</p>
+        <ul>
+          <li><strong>Supabase Auth</strong>：账号注册、登录、会话、邮箱验证与密码重置；处理邮箱、密码哈希、会话与必要的技术日志。<a href="https://supabase.com/privacy" rel="noopener">Supabase 隐私政策</a></li>
+          <li><strong>GitHub Releases</strong>：托管 Windows、Android 与 Linux 安装包；下载时 GitHub 会处理常规访问日志。<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub 隐私声明</a></li>
+          <li><strong>Cloudflare Pages</strong>：托管产品站、文档中心、登录页与更新清单；访问时会处理 IP、请求路径、浏览器标识等常规 CDN 日志。<a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare 隐私政策</a></li>
+          <li><strong>你选择的模型、视觉、语音、搜索与存储服务商</strong>：包括 OpenAI 兼容接口、OpenRouter、自建端点、Ollama、云端语音服务、联网搜索（Bing、DuckDuckGo、Tavily）与 WebDAV/NAS 提供方。它们各自处理你发送给它们的内容，请阅读其隐私政策。</li>
+          <li><strong>你启用的其他集成</strong>：消息平台（QQ、Telegram、微信等）、Home Assistant 与可选的 ngrok 隧道。启用后，相关消息、设备控制请求或网络流量会发往对应服务或你配置的地址；ngrok 默认关闭，启用后本机服务会经 ngrok 暴露，属于第三方转发。</li>
+        </ul>
+        <p>Supabase、GitHub 与 Cloudflare 的服务可能位于中国大陆境外；使用账号、访问站点或下载时，相关请求可能涉及跨境传输。如果你对此有顾虑，可以不注册账号、使用本地模型，并直接在本机使用核心功能。</p>
+
+        <h2 id="changes">变更、适用范围与联系</h2>
+        <p>本说明最后更新于 2026-12-26，适用于仙灵 v3.0.0-alpha.1。适用范围包括 Windows 桌面端、Android 伴侣端、Linux 实验预览包，以及产品站、文档中心与登录页（<code>/login/</code>）。本说明不覆盖你自行启用的第三方服务，也不覆盖鸿蒙端（不在本仓库）。仙灵仍在 alpha 阶段，功能与数据流向可能随版本变化；本说明会随代码版本更新，并在本页更新“最后更新”日期。涉及新的数据流向或遥测等重大变化时，我们会先在发布说明中注明并更新本说明，再启用相应功能。</p>
+        <h3>数据保留</h3>
+        <ul>
+          <li><strong>本机</strong>：没有自动过期，保留到你删除文件或应用数据；<code>fairy.log</code> 会持续追加，审计日志只追加；卸载应用不保证清理。</li>
+          <li><strong>账号</strong>：Supabase 保存的账号身份、邮箱、密码哈希与会话保留到注销；认证日志与备份按 Supabase 的保留策略处理，不由仙灵控制。</li>
+          <li><strong>同步密文</strong>：只存在你指定的本地目录或 WebDAV，直到你删除；仙灵不保留副本。</li>
+          <li><strong>网站与下载</strong>：Cloudflare 与 GitHub 的常规访问日志按其保留策略处理，仙灵不接入这些日志。</li>
+          <li><strong>更新状态</strong>：<code>%APPDATA%\FairyAI\updates-state.json</code> 记录已接受清单的公钥指纹、sequence 与摘要，直到你删除。</li>
+        </ul>
+        <p>仙灵不是面向儿童的产品，我们不会主动收集儿童的个人信息；如果你未满法定年龄，请在监护人同意与指导下使用。</p>
+        <p>隐私问题、账号注销、数据查询/更正/删除请求或文档纠错，请联系 <a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a>；非敏感问题也可以在 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/issues" rel="noopener">GitHub 仓库</a> 提 issue，但不要在公开 issue 中贴邮箱、令牌、密钥或对话内容。我们不承诺固定的响应时限。如果你发现本说明与实际行为不一致，请告诉我们，我们会核查并修正。</p>
+        <div class="doc-callout">
+          <b>给赶时间的人</b>
+          <p>不登录也能用；用云模型、视觉、语音或搜索时输入会发给所选服务商；同步密文只写进你自己的存储；账号只在 Supabase；不卖数据、不做未告知的遥测、不用你的对话训练仙灵自己的模型。账号注销当前需要发邮件联系，不能自助完成；主对话中部分内置工具尚未接入审批门，详见「你的控制权」。</p>
+        </div>
+      </div>
+
+      <nav class="doc-prevnext" aria-label="相邻文档">
+        <a class="doc-prev" href="./"><span class="mono">← 上一篇</span><b>文档中心 · 总览</b></a>
+        <a class="doc-next" href="account-sync.html"><span class="mono">下一篇 →</span><b>账号与同步</b></a>
+      </nav>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-brand"><img class="brand-icon small" src="../icon-192.png" width="22" height="22" alt=""><span>仙灵 FairyAI</span></p>
+      <p class="fine">本页内容随代码版本维护，能力状态以发布中心与仓库实测为准。文档目前以中文提供。产品保持免费。</p>
+    </div>
+    <nav class="foot-nav" aria-label="页脚链接">
+      <a href="./">文档中心</a>
+      <a href="privacy.html">隐私说明</a>
+      <a href="../release/">发布中心</a>
+      <a href="../login/">登录 / 注册</a>
+      <a href="../index.html#faq">常见问题</a>
+      <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

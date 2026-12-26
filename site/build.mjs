@@ -10,7 +10,10 @@ const publicFiles = [
   'index.html', 'site.css', 'app.js', 'i18n.js', 'site.webmanifest',
   'favicon.ico', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png',
   'icon-192.png', 'icon-512.png', 'og-image.png',
-  '_headers', 'update-manifest.json', 'release/index.html'
+  '_headers', '_redirects', 'update-manifest.json', 'release/index.html',
+  'auth.js', 'login/index.html', 'login/login.js', 'login/login.css',
+  'docs/index.html', 'docs/docs.css', 'docs/privacy.html',
+  'docs/account-sync.html', 'docs/updates.html', 'docs/platforms.html'
 ];
 await mkdir(output, { recursive: true });
 // Fail if a previous build contains unexpected files rather than publish them accidentally.

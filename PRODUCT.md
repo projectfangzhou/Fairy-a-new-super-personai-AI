@@ -49,6 +49,8 @@
 
 ## 不在这份文件里
 
-- 发布中心：产品站已有 `/release/` 静态发布中心页（同一 Pages 项目，不是独立 Worker/域名），下载区、顶栏与页脚都链接到它；安装包仍托管在 GitHub Releases。`www.projectark-fairy.de5.net` 已加入 Pages 自定义域名，但还差一条 DNS CNAME（当前 OAuth 令牌无 DNS 写权限）。
+- 发布中心：产品站已有 `/release/` 静态发布中心页（同一 Pages 项目，不是独立 Worker/域名），下载区、顶栏与页脚都链接到它；安装包仍托管在 GitHub Releases。`www.projectark-fairy.de5.net` 已由用户补上 CNAME，实测 200。
+- 文档中心与独立登录页：`/docs/` 提供隐私说明、账号与同步、更新与签名、平台支持四篇中文文档；`/login/` 独立承载登录/注册/验证/重置/退出，首页不再内嵌表单。隐私说明按实际实现核查（`.tmp/privacy-audit.md`）后写入，含主对话工具审批缺口、账号注销人工流程、同步 UI 未接出、Android 无 WebRTC/WebDAV、`fairy.log` 与数据保留边界；详见 `site/DEPLOYMENT.md`。
 - Sandbox E：本机无 VirtualBox，只有宿主探测。
-- 账号与云同步：Supabase Auth 公共项目已上线（网站账号门户与 Windows 桌面端「控制中心 → 账号与同步」共用同一邮箱身份；publishable key 是公开值）。云端同步仍只在用户自有存储上实验；Android 端是配对伴侣端，不单独登录网页账号。
+- 账号与云同步：Supabase Auth 公共项目已上线（网站 `/login/` 与 Windows 桌面端「控制中心 → 账号与同步」共用同一邮箱身份；publishable key 是公开值）。云端同步仍只在用户自有存储上实验，保险库解锁与存储连接 UI 未接出；Android 端是配对伴侣端，不单独登录网页账号；账号删除当前需邮件人工处理。
+- 工具审批现状：屏幕操作、Fairy Code 写入、MCP、Home Assistant 与外部传输等入口接入 `ApprovalGate`；主对话栏部分内置工具（`delete_note`、`take_screenshot` 等）尚未接入同一审批门/审计，属 alpha 已知缺口，后续版本需补接，不能对外宣称“每次工具调用都需批准/都进审计”。

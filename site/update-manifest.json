@@ -1,32 +1,32 @@
 {
   "manifest": {
     "schemaVersion": 1,
-    "sequence": 2,
-    "issuedAt": "2026-12-26T02:32:44.593Z",
-    "expiresAt": "2027-03-26T02:32:44.593Z",
+    "sequence": 3,
+    "issuedAt": "2026-12-26T06:49:09.121Z",
+    "expiresAt": "2027-03-26T06:49:09.121Z",
     "releases": [
       {
         "platform": "windows",
         "version": "3.0.0-alpha.1",
         "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI_Setup_3.0.0-alpha.1.exe",
-        "sha256": "d8a9abf3539b69c10e06133d0582ddbf416532f73a10193332957e7996b18e91",
-        "signature": "TAO1u63kGLeEkK5HqsnfUHq/cN5OUUhjogHknnmyU1/AE2OVnXO19ra2cnoA25SCCoZAprcviCfn+sNECRKkQQ=="
+        "sha256": "d9ee829e216205d6de69f82d4365b01bfa718c1d7e9bdbbfcf35c3e64e5041eb",
+        "signature": "6TcBMA1Xyi7dU5iOn21JX/futaGVG02ItmZRgmCoWtSmLix9nkpYCWgIkfYjgw16Krm64tKs5skNNIRVfyEHkw=="
       },
       {
         "platform": "android",
         "version": "3.0.0-alpha.1",
         "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI-Android-3.0.0-alpha.1.apk",
         "sha256": "0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01",
-        "signature": "geBya9eoaReIt7ETQXpmOy/6IOKn4kDt6n18ksI+LS04uqtc37PJgDQ78AsRCqq6lZnek9cB38Uw5WZHy2zXEA=="
+        "signature": "wC69tAsVhti9Dxm/rGCV+z8XXcrTizvkJGT0LhiMbyPx0XlceqK6vLVSiGH0CmvrNcfwlDwPC9pXbeaunppREg=="
       },
       {
         "platform": "ubuntu",
         "version": "3.0.0-alpha.1",
         "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz",
         "sha256": "960f973b1129ff0621d4123e7fa6768ebf776a272a8f405527de9c3ef668037c",
-        "signature": "QOrXCHjI081sSepL/N88RReHhPTy1iZOG263dGb63duxAG5I9PYKTZAkpIKb+kizB4wyvTxj9g3e9JLt1mx6MA=="
+        "signature": "BWrZvwMZ/5U4z38QKSjt2tOKTqYQz7XeqDnm/bJI8xAvdUJs36xhZtdmh6WZgiXfS+LPE+JQNpBvuoB0NUzorA=="
       }
     ]
   },
-  "signature": "qOZuMVRpV9ktf1PpV1hYGg3bu0JM0rF1i7QIRsuxhS2EM6aMzhOGVY2uoEUn39vQBoEdAIR3rDqAvNUfiz+p0g=="
+  "signature": "RBq+mwWj4y2E9lp/KhDYp4IM7WpWuT1BQ/MKvAVujkURRgzseVuOuC3HuAPAGIbJTum4iMUe6lMsU+vMbgkGEg=="
 }

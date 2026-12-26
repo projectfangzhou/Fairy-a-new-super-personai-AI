@@ -7,11 +7,11 @@
 | `PC/` | Windows 桌面端（药丸 + 对话面板 / 全屏；面板里可直接处理待审批） | .NET 10 WPF，Inno Setup 打包 |
 | `Android/` | 手机端 | .NET MAUI（net10.0-android） |
 
-产品站：<https://projectark-fairy.de5.net/>；发布中心：<https://projectark-fairy.de5.net/release/>。Windows 安装包、Android APK 与 Linux 实验预览包在下载区，文件托管在 GitHub Releases。
+产品站：<https://projectark-fairy.de5.net/>；文档中心：<https://projectark-fairy.de5.net/docs/>（含[隐私说明](https://projectark-fairy.de5.net/docs/privacy.html)）；发布中心：<https://projectark-fairy.de5.net/release/>；登录页：<https://projectark-fairy.de5.net/login/>。Windows 安装包、Android APK 与 Linux 实验预览包在下载区，文件托管在 GitHub Releases。
 
 > 鸿蒙端不在这个仓库里。
 
-两端通过**配对 + 局域网**协作：电脑下发一次性邀请码与每设备令牌，之后手机可以读任务摘要、回答待审批、与电脑互相同步笔记；手机还能用 Shizuku 做本机屏幕操作（点击/滑动/输入/读屏/截屏），每一步都要逐项授权并逐次审批。所有涉及屏幕、外部设备、文件传输的动作都过同一个审批闸门，拒绝时不发送任何请求。
+两端通过**配对 + 局域网**协作：电脑下发一次性邀请码与每设备令牌，之后手机可以读任务摘要、回答待审批、与电脑互相同步笔记；手机还能用 Shizuku 做本机屏幕操作（点击/滑动/输入/读屏/截屏），每一步都要逐项授权并逐次审批。屏幕操作、Fairy Code 写入、MCP、Home Assistant 与外部传输等入口会经过审批门；**主对话栏仍有一批内置工具（如删除笔记、截图并送视觉分析）尚未接入同一个审批门与审计**，工具名、参数与结果前 200 字符会写入本机 `fairy.log`。这是 alpha 已知缺口，详见隐私说明与 `site/DEPLOYMENT.md`。
 
 ## 构建
 

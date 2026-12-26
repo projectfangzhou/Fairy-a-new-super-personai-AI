@@ -45,18 +45,19 @@ public partial class ControlCenterWindow : Window
                 catch { /* the link is optional; a failed browser launch must not break the window */ }
             };
 
-            var injected = false;
-            _webView.NavigationCompleted += async (_, args) =>
+            // Put the token into sessionStorage before the page's own script runs. The old
+            // NavigationCompleted handler could fire for the WebView's initial about:blank,
+            // mark itself "injected", and leave the real dashboard on the token-login screen
+            // on the first open. An on-document-created script has no such race and needs no reload.
+            if (!string.IsNullOrEmpty(_token))
             {
-                if (injected || !args.IsSuccess || string.IsNullOrEmpty(_token)) return;
-                injected = true;
                 try
                 {
-                    var script = $"sessionStorage.setItem('fairyToken', {JsonSerializer.Serialize(_token)}); location.reload();";
-                    await _webView.CoreWebView2.ExecuteScriptAsync(script);
+                    var script = $"try {{ sessionStorage.setItem('fairyToken', {JsonSerializer.Serialize(_token)}); }} catch (e) {{}}";
+                    await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(script);
                 }
                 catch (Exception) { /* the user can still paste the token by hand */ }
-            };
+            }
 
             _webView.Source = new Uri(_url);
         }

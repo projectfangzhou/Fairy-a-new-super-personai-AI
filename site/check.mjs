@@ -26,8 +26,18 @@ function check(ok, label, detail = '') {
 const html = await read('index.html');
 const css = await read('site.css');
 const app = await read('app.js');
+const auth = await read('auth.js');
 const i18nSrc = await read('i18n.js');
 const releaseHtml = await read('release/index.html');
+const loginHtml = await read('login/index.html');
+const loginJs = await read('login/login.js');
+const docsHub = await read('docs/index.html');
+const docsCss = await read('docs/docs.css');
+const privacyHtml = await read('docs/privacy.html');
+const accountSyncHtml = await read('docs/account-sync.html');
+const updatesHtml = await read('docs/updates.html');
+const platformsHtml = await read('docs/platforms.html');
+const redirects = await read('_redirects');
 const updateManifestSrc = await read('update-manifest.json');
 
 // i18n.js 是 ESM，用 data: URL 直接导入，避免写临时文件
@@ -37,12 +47,13 @@ const en = i18nModule.I18N.en;
 /* ------------------------------------------------------------------ */
 info('\n== 1. 双语键集合 ==');
 
-// 本站所有 data-i18n 元素内部都是纯文本，可以直接取文本
-const textPairs = [...html.matchAll(/<[a-zA-Z][^>]*\sdata-i18n="([^"]+)"[^>]*>([^<]*)</g)]
-  .map((m) => [m[1], m[2]]);
+// 本站所有 data-i18n 元素内部都是纯文本，可以直接取文本。
+// 首页与独立登录页共用一套词典；文档页是中文静态页，不参与 i18n。
+const textPairs = [html, loginHtml].flatMap((source) =>
+  [...source.matchAll(/<[a-zA-Z][^>]*\sdata-i18n="([^"]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]));
 
 // aria 文案用同一套键
-const tags = [...html.matchAll(/<[a-zA-Z][^>]*>/g)].map((m) => m[0]);
+const tags = [html, loginHtml].flatMap((source) => [...source.matchAll(/<[a-zA-Z][^>]*>/g)].map((m) => m[0]));
 const ariaNodes = tags
   .filter((t) => t.includes('data-i18n-aria='))
   .map((t) => ({
@@ -167,13 +178,21 @@ for (const name of assetList) {
 }
 check(missingAssets.length === 0, '图标、分享图与 manifest 文件齐全', missingAssets.join(', ') || `${assetList.length} 个`);
 const buildSrc = await read('build.mjs');
+const headersSrc = await read('_headers');
 const unpublished = assetList.filter((name) => !buildSrc.includes(name));
 check(unpublished.length === 0, 'build.mjs 会发布全部图标与分享资源', unpublished.join(', ') || 'n/a');
-const requiredPublic = ['_headers', 'update-manifest.json', 'release/index.html'];
+const requiredPublic = [
+  '_headers', '_redirects', 'update-manifest.json', 'release/index.html',
+  'auth.js', 'login/index.html', 'login/login.js', 'login/login.css',
+  'docs/index.html', 'docs/docs.css', 'docs/privacy.html', 'docs/account-sync.html', 'docs/updates.html', 'docs/platforms.html'
+];
 const missingPublic = requiredPublic.filter((name) => !buildSrc.includes(name));
-check(missingPublic.length === 0, 'build.mjs 会发布缓存规则、更新清单与发布中心', missingPublic.join(', ') || requiredPublic.join(', '));
-check(/_headers/.test(buildSrc) && /max-age=0, must-revalidate/.test(await read('_headers')) && /\/release\/index\.html/.test(await read('_headers')),
-  '缓存规则让 HTML/CSS/JS/清单在部署后立即重新校验');
+check(missingPublic.length === 0, 'build.mjs 会发布缓存规则、更新清单、发布中心、登录页与文档中心', missingPublic.join(', ') || `${requiredPublic.length} 项`);
+check(/_headers/.test(buildSrc) && /max-age=0, must-revalidate/.test(headersSrc)
+  && /\/release\/index\.html/.test(headersSrc) && /\/docs\/\*/.test(headersSrc) && /\/login\/\*/.test(headersSrc)
+  && /\/auth\.js/.test(headersSrc), '缓存规则让 HTML/CSS/JS/清单/文档/登录页在部署后立即重新校验');
+check(/_redirects/.test(buildSrc) && /\/login\s+\/login\/\s+301/.test(redirects) && /\/docs\s+\/docs\/\s+301/.test(redirects),
+  '_redirects 把 /login 与 /docs 规范化到目录页', '/login → /login/ · /docs → /docs/');
 const manifest = JSON.parse(await read('site.webmanifest'));
 check(Array.isArray(manifest.icons) && manifest.icons.length === 2
   && manifest.icons.every((icon) => /\.png$/.test(icon.src) && icon.sizes), 'webmanifest 声明了 192 与 512 图标');
@@ -181,25 +200,174 @@ check(/rel="icon" href="favicon\.ico"/.test(html) && /rel="apple-touch-icon"/.te
   && /rel="manifest"/.test(html) && /property="og:image"/.test(html), 'favicon / apple-touch-icon / manifest / og:image 均已声明');
 
 check(/id="download"/.test(html) && /id="account"/.test(html), '页面含下载区与账号区', '#download #account');
-check(/id="auth-form"/.test(html), '账号门户包含认证表单', 'auth-form');
-const authActions = [...new Set([...html.matchAll(/data-auth-action="([^"]+)"/g)].map((m) => m[1]))];
+check(!/id="auth-form"|data-auth-action=/.test(html), '首页不再内嵌登录表单', '认证表单只在 /login/');
+check(/href="login\/"/.test(html) && /href="docs\/"/.test(html) && /href="docs\/privacy\.html"/.test(html)
+  && /href="docs\/account-sync\.html"/.test(html), '首页把登录、文档中心、隐私说明与账号文档接到独立页面');
+check(!/href="#account"/.test(html + releaseHtml), '首页与发布中心的登录入口不再指向页内表单');
+
+check(/id="auth-form"/.test(loginHtml), '独立登录页包含认证表单', '/login/');
+const authActions = [...new Set([...loginHtml.matchAll(/data-auth-action="([^"]+)"/g)].map((m) => m[1]))];
 check(['signin', 'signup', 'reset', 'resend', 'signout', 'cancel-recovery'].every((a) => authActions.includes(a)),
-  '账号门户包含登录、注册、重置、重发验证、注销与取消恢复操作', authActions.join(' / '));
-check(/id="auth-signed"/.test(html) && /id="auth-status"/.test(html) && /id="auth-verified-badge"/.test(html),
-  '账号门户包含已登录状态、验证标记与状态播报');
-check(/Supabase Auth|认证服务/.test(html + i18nSrc), '账号门户说明认证服务已接入');
+  '登录页包含登录、注册、重置、重发验证、退出与取消恢复操作', authActions.join(' / '));
+check(/id="auth-signed"/.test(loginHtml) && /id="auth-status"/.test(loginHtml) && /id="auth-verified-badge"/.test(loginHtml),
+  '登录页包含已登录状态、验证标记与状态播报');
+check(/Supabase Auth|认证服务/.test(loginHtml + i18nSrc), '登录页说明认证服务已接入');
 check(/控制中心/.test(html) && /Control Center/.test(i18nSrc), '页面写清网页与桌面端共用账号的入口');
-check(/projectark-fairy\.de5\.net/.test(app), '网页账号跳转回固定站点地址', 'AUTH_REDIRECT');
-check(/localStorage\.getItem\(SESSION_KEY\)/.test(app) && /sessionStorage\.getItem\(SESSION_KEY\)/.test(app),
-  '账号会话保存在浏览器，并迁移旧的 sessionStorage 会话');
+check(/projectark-fairy\.de5\.net\/login\//.test(auth), '登录页的邮件回跳固定到 /login/', 'AUTH_REDIRECT');
+check(/localStorage\.getItem\(SESSION_KEY\)/.test(auth) && /sessionStorage\.getItem\(SESSION_KEY\)/.test(auth),
+  '登录会话保存在浏览器，并迁移旧的 sessionStorage 会话');
+check(!/auth\/v1|SUPABASE_URL|authRequest|AUTH_REDIRECT/.test(app), '首页不加载认证逻辑，也不请求认证接口');
+check(/AUTH_HASH_KEYS/.test(app) && /location\.replace/.test(app) && /login\//.test(app),
+  '首页把旧邮件回跳参数转发到 /login/，且不劫持普通锚点');
+check(/from '\.\.\/auth\.js/.test(loginJs) && /from '\.\.\/i18n\.js/.test(loginJs), '独立登录页加载认证模块与词典');
+check(/access_token/.test(auth) && /error_description/.test(auth) && /recovery/.test(auth),
+  '登录页处理验证、恢复与错误回跳');
+check(/data-lang="zh"/.test(loginHtml) && /data-lang="en"/.test(loginHtml), '登录页保留中英切换');
+check(/href="\.\.\/docs\/"/.test(loginHtml) && /href="\.\.\/docs\/privacy\.html"/.test(loginHtml)
+  && /href="\.\.\/docs\/account-sync\.html"/.test(loginHtml), '登录页链接文档中心、隐私说明与账号同步');
+check(/href="\.\.\/docs\/"/.test(releaseHtml) && /href="\.\.\/docs\/privacy\.html"/.test(releaseHtml)
+  && /href="\.\.\/login\/"/.test(releaseHtml), '发布中心接入文档中心、隐私说明与独立登录页');
+
+/* ------------------------------------------------------------------ */
+info('\n== 2b. 文档中心与隐私说明 ==');
+
+const docPages = {
+  'docs/privacy.html': privacyHtml,
+  'docs/account-sync.html': accountSyncHtml,
+  'docs/updates.html': updatesHtml,
+  'docs/platforms.html': platformsHtml,
+};
+const docsAll = docsHub + Object.values(docPages).join('\n');
+check(docsHub.includes('href="privacy.html"') && docsHub.includes('href="account-sync.html"')
+  && docsHub.includes('href="updates.html"') && docsHub.includes('href="platforms.html"'),
+  '文档中心链接到隐私、账号同步、更新签名与平台支持四篇文档');
+check(docsHub.includes('href="../login/"') && docsHub.includes('href="../release/"') && docsHub.includes('href="../index.html#faq"'),
+  '文档中心给出登录、发布中心与 FAQ 入口');
+check((docsHub.match(/class="doc-card"/g) || []).length === 6, '文档中心有六张入口卡（3 篇技术文档 + 3 个入口）', `${(docsHub.match(/class="doc-card"/g) || []).length} 张`);
+check(/docs-hero/.test(docsHub) && /docs-featured/.test(docsHub) && /docs-reading/.test(docsHub), '文档中心包含 hero、隐私重点与阅读约定区');
+check(docsCss.length > 2000 && /\.docs-layout/.test(docsCss) && /\.doc-body h2/.test(docsCss) && /@media \(max-width: 700px\)/.test(docsCss)
+  && /\.doc-table td::before/.test(docsCss), 'docs.css 提供正文版式、响应式与移动端堆叠表格');
+
+for (const [name, body] of Object.entries(docPages)) {
+  const base = name.split('/').pop();
+  check(/<html lang="zh-CN"/.test(body) && /<meta name="viewport"[^>]*width=device-width/.test(body)
+    && /href="\.\.\/site\.css\?v=20261226-1"/.test(body) && /href="\.\/docs\.css\?v=20261226-1"/.test(body),
+    `${base} 有完整文档页头与样式引用`);
+  check(/class="topbar"/.test(body) && /class="foot"/.test(body) && /class="[^"]*\bdocs-layout\b/.test(body)
+    && /class="docs-side"/.test(body) && /class="doc-main"/.test(body), `${base} 使用统一的文档布局`);
+  const current = [...body.matchAll(/class="docs-nav"[\s\S]*?<\/nav>/g)][0]?.[0] || '';
+  check(/aria-current="page"/.test(current) && current.includes(`href="${base}"`), `${base} 的侧栏高亮当前文档`, base);
+  check(/class="doc-prevnext"/.test(body) && /class="doc-prev"/.test(body) && /class="doc-next"/.test(body), `${base} 有上一篇/下一篇`);
+  check(/href="\.\.\/release\/"/.test(body) && /href="\.\.\/login\/"/.test(body) && /href="\.\.\/docs\/"|href="\.\/"/.test(body),
+    `${base} 能回到文档中心、发布中心与登录页`);
+}
+check(/id="overview"/.test(privacyHtml) && /class="docs-toc"/.test(privacyHtml) && /class="doc-table"/.test(privacyHtml),
+  '隐私说明提供一页速览与页内目录');
+for (const topic of [
+  ['默认留在本机的数据', /默认留在本机的数据/],
+  ['本机密钥加密', /AES-256-GCM/],
+  ['Supabase 只做身份', /Supabase Auth/],
+  ['同步只写用户自有存储', /WebDAV/],
+  ['更新检查不自动下载或安装', /不会自动下载或安装更新/],
+  ['Android 与配对', /Android 伴侣端/],
+  ['不训练、不卖数据', /不把你的对话内容用于训练/],
+  ['账号注销需联系', /没有在网页或桌面端提供自助的账号注销/],
+  ['第三方 Cloudflare / GitHub', /Cloudflare Pages/],
+  ['联系邮箱', /projectark-xingyan@outlook\.com/],
+  ['适用版本与日期', /最后更新 2026-12-26.*v3\.0\.0-alpha\.1/s],
+]) {
+  check(topic[1].test(privacyHtml), `隐私说明覆盖：${topic[0]}`);
+}
+check(/同步内容不会发送给 Supabase/.test(privacyHtml) && /Android 端不直接连接 Supabase/.test(privacyHtml)
+  && /WebDAV 同步只由 Windows 桌面端提供/.test(privacyHtml), '隐私说明写清同步与 Android 的真实边界（无跨端 WebDAV/WebRTC 远程同步）');
+check(/风险类别必须由你在界面中明确批准/.test(privacyHtml) && /低风险操作可以由规则自动放行/.test(privacyHtml)
+  && /直接拒绝，不能通过审批绕过/.test(privacyHtml), '隐私说明按实际审批分级描述，而不是“每次工具调用都需批准”');
+check(/主对话栏仍有一批内置工具没有接入同一个审批门与审计/.test(privacyHtml)
+  && /工具名、参数与结果前 200 字符写入本机/.test(privacyHtml)
+  && /并非所有工具调用都会进入审计/.test(privacyHtml),
+  '隐私说明如实披露主对话工具尚未接入审批门/审计，以及 fairy.log 记录边界');
+check(!/所有授权决策都会写入本机审计日志|每次工具调用都进审计|每次工具调用都留审计|风险动作必须过审批|每次工具调用都要过审批|每次工具调用都需你批准/.test(html + releaseHtml + docsAll + loginHtml),
+  '全站不再出现“每次工具调用都必须批准/都进审计”的过度表述');
+check(!/不用你的对话训练模型/.test(privacyHtml + html + docsAll), '训练表述统一限定为“仙灵自己的模型”，不替第三方服务商作承诺');
+check(!/随时停用同步|停用同步/.test(privacyHtml + accountSyncHtml), '同步文案不暗示界面可开启/停用');
+check(/删除账号只删除登录身份，不会删除你自有存储里的加密同步文件，也不会删除本机数据/.test(privacyHtml),
+  '隐私说明写清删除账号不删除用户自有数据');
+check(/本机文件的保护边界/.test(privacyHtml) && /不是端到端加密的/.test(privacyHtml), '隐私说明披露本机文件未端到端加密的边界');
+check(/Android 系统自带的语音识别可能由系统或设备厂商的服务处理/.test(privacyHtml), '隐私说明披露 Android 系统语音识别可能使用系统服务');
+check(/不包含遥测或使用统计上传/.test(privacyHtml) && /不把你的对话内容用于训练/.test(privacyHtml)
+  && /不出售、不出租你的数据/.test(privacyHtml), '隐私说明写明不卖数据、不做未告知遥测、不训练');
+check(/账号注销当前需要发邮件联系，不能自助完成/.test(privacyHtml), '隐私说明在结尾再次说明账号注销方式');
+
+check(/AES-256-GCM/.test(accountSyncHtml) && /PBKDF2-SHA256/.test(accountSyncHtml) && /WebDAV/.test(accountSyncHtml)
+  && /没有可用的自助注销按钮/.test(accountSyncHtml) && /真实邮箱链路未验收/.test(accountSyncHtml),
+  '账号与同步文档覆盖加密、WebDAV、真实边界与注销方式');
+check(/update-manifest\.json/.test(updatesHtml) && /sequence 3/.test(updatesHtml) && /ECDSA P-256/.test(updatesHtml)
+  && /SmartScreen/.test(updatesHtml) && /2027-03-26/.test(updatesHtml) && /同一 sequence/.test(updatesHtml),
+  '更新与签名文档覆盖清单、序列、验签、有效期与安装包未签名');
+check(updatesHtml.includes(hashes[0]) && updatesHtml.includes(hashes[1]) && updatesHtml.includes(hashes[2]),
+  '更新与签名文档列出三个真实 SHA-256');
+check(/SmartScreen/.test(platformsHtml) && /未在真机验收/.test(platformsHtml) && /没有数字代码签名/.test(platformsHtml)
+  && platformsHtml.includes(hashes[0]) && platformsHtml.includes(hashes[1]) && platformsHtml.includes(hashes[2]),
+  '平台文档列出三个真实 SHA-256 与 Windows/Android/Linux 的边界');
+check(/Windows 安装验收与签名/.test(platformsHtml) && /验证包/.test(platformsHtml) && /回滚/.test(platformsHtml),
+  '平台文档如实说明正式安装包在本机的安装验收限制');
+check(!/D:\\Dev\\|\.tmp\\|ghp_[A-Za-z0-9]|sb_secret_|BEGIN PRIVATE KEY/.test(docsAll + loginHtml + auth),
+  '文档与登录页不含本机路径、私钥或服务端密钥');
+
+// 站内相对链接与页内锚点：文档/登录页上线前必须自洽，不能出现死链。
+const docLinkSources = ['index.html', 'release/index.html', 'login/index.html', 'docs/index.html', ...Object.keys(docPages)];
+const htmlIds = new Map(await Promise.all(docLinkSources.map(async (name) => {
+  const body = name === 'index.html' ? html : name === 'release/index.html' ? releaseHtml : name === 'login/index.html' ? loginHtml
+    : name === 'docs/index.html' ? docsHub : docPages[name];
+  return [name, new Set([...body.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))];
+})));
+const brokenLocal = [];
+let localLinkCount = 0;
+for (const name of docLinkSources) {
+  const body = name === 'index.html' ? html : name === 'release/index.html' ? releaseHtml : name === 'login/index.html' ? loginHtml
+    : name === 'docs/index.html' ? docsHub : docPages[name];
+  for (const match of body.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    const raw = match[1];
+    if (/^(https?:|mailto:|data:|javascript:)/i.test(raw)) continue;
+    localLinkCount += 1;
+    const [beforeHash, hash] = raw.split('#');
+    const pathPart = beforeHash.split('?')[0];
+    let target;
+    if (pathPart === '') target = name;
+    else if (pathPart.endsWith('/')) target = (name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : '') + pathPart + 'index.html';
+    else target = (name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : '') + pathPart;
+    target = target.replace(/^\.\//, '').replace(/\/\.\//g, '/');
+    const normalized = [];
+    for (const part of target.split('/')) {
+      if (part === '..') normalized.pop();
+      else if (part && part !== '.') normalized.push(part);
+    }
+    const resolved = normalized.join('/');
+    let ok = true;
+    try { await access(join(here, resolved)); } catch { ok = false; }
+    if (ok && hash && resolved.endsWith('.html')) {
+      const ids = htmlIds.get(resolved);
+      if (!ids || !ids.has(hash)) ok = false;
+    }
+    if (!ok) brokenLocal.push(`${name} → ${raw}`);
+  }
+}
+check(brokenLocal.length === 0, '文档、登录页、发布中心与首页的站内链接和锚点全部可达', `${localLinkCount} 个本地链接` + (brokenLocal.length ? `；坏链：${brokenLocal.join(' | ')}` : ''));
 
 /* ------------------------------------------------------------------ */
 info('\n== 3. 赞助邮箱与付款关键字 ==');
 
-const siteFiles = { 'index.html': html, 'site.css': css, 'app.js': app, 'i18n.js': i18nSrc, 'release/index.html': releaseHtml };
+const siteFiles = {
+  'index.html': html, 'site.css': css, 'app.js': app, 'auth.js': auth, 'i18n.js': i18nSrc,
+  'release/index.html': releaseHtml, 'login/index.html': loginHtml,
+  'docs/index.html': docsHub, 'docs/privacy.html': privacyHtml, 'docs/account-sync.html': accountSyncHtml,
+  'docs/updates.html': updatesHtml, 'docs/platforms.html': platformsHtml,
+};
 const email = 'projectark-xingyan@outlook.com';
 const emailHits = Object.fromEntries(Object.entries(siteFiles).map(([name, body]) => [name, body.split(email).length - 1]));
 check(emailHits['index.html'] > 0, '赞助邮箱出现在页面上', `${emailHits['index.html']} 处`);
+check(emailHits['docs/privacy.html'] > 0 && emailHits['docs/account-sync.html'] > 0, '隐私与账号文档给出账号注销/联系邮箱',
+  `privacy ${emailHits['docs/privacy.html']} 处 / account-sync ${emailHits['docs/account-sync.html']} 处`);
 check(/mailto:projectark-xingyan@outlook\.com/.test(html), '邮箱是可点击的 mailto 链接');
 
 const banned = [
@@ -221,7 +389,8 @@ for (const [name, body] of Object.entries(siteFiles)) {
   }
 }
 check(bannedHits.length === 0, '没有付款相关关键字', bannedHits.join(' | ') || `已扫描 ${Object.keys(siteFiles).length} 个文件`);
-check(!/(src|url\()\s*=?\s*["']?https?:\/\//i.test(html + css), '不加载任何外部资源（无 CDN / 外部字体）');
+check(!/(src|url\()\s*=?\s*["']?https?:\/\//i.test(html + loginHtml + docsAll + css + docsCss),
+  '不加载任何外部资源（无 CDN / 外部字体 / 分析脚本）');
 
 /* ------------------------------------------------------------------ */
 info('\n== 4. 能力状态标注 ==');
@@ -357,6 +526,10 @@ check(/animation-duration:\s*\.001ms !important/.test(css), '减少动效时取�
 check(/:focus-visible\s*\{[\s\S]{0,160}outline:/.test(css), '有可见 focus 环');
 check(/localStorage/.test(app) && /navigator\.languages/.test(app), '语言选择存 localStorage 且默认跟随浏览器语言');
 check(/max-width: 620px/.test(css), '有移动端断点');
+check(/localStorage/.test(loginJs) && /navigator\.languages/.test(loginJs), '登录页沿用同一语言选择与浏览器语言默认值');
+check(/@media \(max-width: 980px\)/.test(docsCss) && /\.docs-nav/.test(docsCss) && /\.docs-side/.test(docsCss),
+  '文档页在窄屏把侧栏改为顶部导航');
+check(/prefers-reduced-motion/.test(docsCss) && /prefers-reduced-motion/.test(css), '文档与产品站都尊重减少动效设置');
 
 const bytes = Object.fromEntries(await Promise.all(
   Object.keys(siteFiles).map(async (name) => [name, Buffer.byteLength(await read(name), 'utf8')])
