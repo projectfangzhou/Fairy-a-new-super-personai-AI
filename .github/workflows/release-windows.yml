@@ -1,0 +1,85 @@
+# 仙灵 FairyAI · Windows 发布 workflow（草稿）
+# 放置位置：仓库根目录 .github/workflows/release-windows.yml
+# 注意：只有仓库根目录下的 .github/workflows 会被 GitHub 执行，
+#       PC/.github/workflows/ci.yml 那种子目录位置不会运行。
+#
+# 流程：打 tag（v*）或手动触发 → GitHub 托管的 Windows runner 构建
+#       → Inno Setup 打包安装器 → 上传 artifact
+#       → （SignPath 获批后）提交签名 → Approver 手动批准 → 发布签名包
+#
+# SignPath 要求：签名包必须由 GitHub 托管 runner 从公开源码构建，
+# 本地打的包不能提交签名。
+
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # 版本号单一事实源是 PC/Directory.Build.props（当前 3.0.0-alpha.1），
+      # 安装脚本 PC/Installer/FairyAI_Setup.iss 里的 MyAppVersion 需与之保持一致。
+      - name: Build (Release)
+        run: dotnet build PC/MyAiAssistant.csproj --configuration Release
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" PC\Installer\FairyAI_Setup.iss
+          Get-ChildItem PC\Installer\Output
+
+      # SignPath 提交的是这个 artifact；必须用 upload-artifact v4 或更新。
+      - name: Upload installer artifact
+        id: upload-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: FairyAI-windows-installer
+          path: PC/Installer/Output/*.exe
+          if-no-files-found: error
+
+      # ---------------------------------------------------------------
+      # SignPath 获批后启用下面这一步（先把占位符换成真实值，
+      # 并在仓库 Settings → Secrets and variables → Actions 里
+      # 添加 SIGNPATH_API_TOKEN 这个 secret；token 不要写进文件）。
+      # 提交后 Approver 会收到邮件，需在 SignPath 里手动批准，
+      # 签名产物会下载到 signed/ 目录，之后只发布 signed/ 里的包。
+      # ---------------------------------------------------------------
+      # - name: Submit signing request to SignPath
+      #   uses: signpath/github-action-submit-signing-request@v2
+      #   with:
+      #     api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      #     organization-id: "<SignPath 组织 ID>"
+      #     project-slug: "<项目 slug，如 fairyai>"
+      #     signing-policy-slug: "<签名策略 slug，如 release-signing>"
+      #     artifact-configuration-slug: "<artifact 配置 slug>"
+      #     github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+      #     wait-for-completion: true
+      #     output-artifact-directory: signed
+      #
+      # - name: Upload signed installer
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: FairyAI-windows-installer-signed
+      #     path: signed/*.exe
+      #     if-no-files-found: error
+
