@@ -25,6 +25,7 @@ internal static class Program
         {
             LaunchStepCallsTheRule();
             StartupCallsTheLaunchStep();
+            ApprovalGateIsWiredToPendingQueue();
             ShutdownDisposesTheServer();
 
             Console.WriteLine($"All {_checks} startup checks passed.");
@@ -58,6 +59,20 @@ internal static class Program
 
         Assert(called.Contains("WebChatLaunchStep.StartWebChatIfEnabled"),
             "startup actually runs the launch step: " + string.Join(", ", called));
+    }
+
+    private static void ApprovalGateIsWiredToPendingQueue()
+    {
+        var startup = typeof(App).GetMethod("OnStartup", AnyInstance);
+        Assert(startup is not null, "App still overrides OnStartup");
+
+        var body = IlScanner.AsyncBody(startup!) ?? startup!;
+        var called = IlScanner.CalledMethods(body).Select(Describe).ToArray();
+
+        Assert(called.Contains("PendingQueueApprover..ctor"),
+            "startup creates the approver that surfaces requests in the shared pending queue: " + string.Join(", ", called));
+        Assert(called.Contains("ApprovalGate.set_Approver"),
+            "startup assigns the global ApprovalGate.Approver (main-chat and screen tools fail closed without it)");
     }
 
     private static void ShutdownDisposesTheServer()

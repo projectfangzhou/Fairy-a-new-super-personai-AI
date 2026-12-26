@@ -12,7 +12,7 @@ const publicFiles = [
   'icon-192.png', 'icon-512.png', 'og-image.png',
   '_headers', '_redirects', 'update-manifest.json', 'release/index.html',
   'auth.js', 'login/index.html', 'login/login.js', 'login/login.css',
-  'docs/index.html', 'docs/docs.css', 'docs/privacy.html',
+  'docs/index.html', 'docs/docs.css', 'docs/guide.html', 'docs/privacy.html',
   'docs/account-sync.html', 'docs/updates.html', 'docs/platforms.html'
 ];
 await mkdir(output, { recursive: true });

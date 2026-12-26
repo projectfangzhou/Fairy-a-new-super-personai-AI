@@ -1,7 +1,7 @@
 {
   "name": "仙灵 FairyAI · 个人 AI",
   "short_name": "仙灵",
-  "description": "运行在你自己电脑上的个人 AI：模型由你选，密钥留在本机，每次工具调用都要过审批。",
+  "description": "运行在你自己电脑上的个人 AI：模型由你选，密钥留在本机；主对话内置工具与屏幕操作、Fairy Code 写入等入口都经过审批门，低风险工具按规则放行并记入审计。",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",

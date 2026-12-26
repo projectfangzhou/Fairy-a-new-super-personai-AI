@@ -26,12 +26,14 @@
     </a>
     <nav class="nav" aria-label="文档导航">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="account-sync.html">账号与同步</a>
       <a href="updates.html" aria-current="page">更新与签名</a>
       <a href="platforms.html">平台支持</a>
     </nav>
     <div class="tools">
+      <a class="tools-gh" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener" aria-label="GitHub 仓库：Fairy-a-new-super-personai-AI"><svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
       <a class="tools-link" href="../release/">发布中心</a>
       <a class="tools-link" href="../login/">登录</a>
     </div>
@@ -44,6 +46,7 @@
       <p class="mono docs-side-label">文档中心</p>
       <nav class="docs-nav" aria-label="文档目录">
         <a href="./">总览</a>
+        <a href="guide.html">使用指南</a>
         <a href="privacy.html">隐私说明</a>
         <a href="account-sync.html">账号与同步</a>
         <a href="updates.html" aria-current="page">更新与签名</a>
@@ -56,7 +59,7 @@
         <a href="#manifest">03 清单与验签</a>
         <a href="#current">04 当前版本与哈希</a>
         <a href="#verify-download">05 如何核对下载</a>
-        <a href="#signing">06 安装包签名</a>
+        <a href="#signing">06 安装包签名与政策</a>
         <a href="#offline">07 离线与检查失败</a>
         <a href="#maintainers">08 维护者与测试者</a>
       </nav>
@@ -78,7 +81,7 @@
       <div class="doc-body">
         <div class="doc-callout">
           <b>先看结论</b>
-          <p>Windows 安装包已内置签名更新检查：ECDSA P-256 验签、防回滚、90 天有效期，只提示、不自动下载或安装。Android 与 Linux 目前不会自动检查更新，新版本请回<a href="../release/">发布中心</a>手动下载。更新清单的签名只用于更新校验，不是安装包的代码签名——Windows 安装包本身没有数字代码签名。</p>
+          <p>Windows 安装包已内置签名更新检查：ECDSA P-256 验签、防回滚、90 天有效期，只提示、不自动下载或安装。Android 与 Linux 目前不会自动检查更新，新版本请回<a href="../release/">发布中心</a>手动下载。更新清单的签名只用于更新校验，不是安装包的代码签名——Windows 安装包本身没有数字代码签名；项目已公布 Code signing policy，但签名尚未生效。</p>
         </div>
 
         <h2 id="status">当前状态：只有 Windows 已内置更新检查</h2>
@@ -168,7 +171,39 @@
         <p>核对结果应与上表及发布中心卡片上的 64 位十六进制值完全一致。如果与发布中心或 GitHub Releases 不一致，先不要运行，并联系维护者确认。</p>
 
         <h2 id="signing">安装包没有数字代码签名</h2>
-        <p>Windows 安装包没有数字代码签名，SmartScreen 可能提示“未知发布者”。这与“已受信任的签名”不是一回事，也不代表安装包已通过 SmartScreen 或杀毒软件验证。Android APK 使用发布密钥签名（用于 Android 应用签名），Linux 预览包未签名。</p>
+        <p>Windows 安装包目前仍没有数字代码签名，SmartScreen 可能提示“未知发布者”。这与“已受信任的签名”不是一回事，也不代表安装包已通过 SmartScreen 或杀毒软件验证。Android APK 使用发布密钥签名（用于 Android 应用签名），Linux 预览包未签名。</p>
+        <p>项目已经公布代码签名政策（<strong>Code signing policy</strong>），正在按 SignPath Foundation 的免费代码签名要求准备 Windows 安装包签名；但尚未获得批准、也尚未签出安装包，所以签名尚未生效。政策全文、角色分工与隐私链接见产品站<a href="../index.html#code-signing-policy">代码签名政策</a>与发布中心<a href="../release/#code-signing-policy">代码签名政策</a>。</p>
+        <h3 id="code-signing-policy">Code signing policy（代码签名政策）</h3>
+        <div class="sign-policy" data-policy>
+          <p class="sign-attrib">Free code signing provided by <a href="https://about.signpath.io" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener">SignPath Foundation</a>.</p>
+          <p class="sign-attrib-note">这是 SignPath Foundation 免费代码签名项目要求的固定署名，说明本项目准备使用的签名服务与证书来源；它不代表当前安装包已经完成签名（见下方当前状态）。</p>
+          <h3>当前状态：尚未签名</h3>
+          <p>当前发布的 Windows 安装包（v3.0.0-alpha.1，FairyAI_Setup_3.0.0-alpha.1.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对本页与发布中心的 SHA-256，不要仅凭文件名运行。</p>
+          <h3>角色与成员：单维护者项目</h3>
+          <p>当前是单维护者项目：仓库只有一位维护者，以下三个角色均由仓库所有者 @projectfangzhou 担任。这不是长期承诺；如果增加维护者或调整分工，本页与产品站会同步更新。</p>
+          <ul class="sign-roles">
+            <li>
+              <p class="sign-role-name"><b>Authors</b> <span class="sign-zh">作者</span> <a class="mono" href="https://github.com/projectfangzhou" rel="noopener">@projectfangzhou</a></p>
+              <p class="sign-role-desc">受信任修改仓库源码；当前为仓库所有者。</p>
+            </li>
+            <li>
+              <p class="sign-role-name"><b>Reviewers</b> <span class="sign-zh">审查者</span> <a class="mono" href="https://github.com/projectfangzhou" rel="noopener">@projectfangzhou</a></p>
+              <p class="sign-role-desc">外部提交的每一个 pull request 在合并前都由维护者审查。</p>
+            </li>
+            <li>
+              <p class="sign-role-name"><b>Approvers</b> <span class="sign-zh">批准者</span> <a class="mono" href="https://github.com/projectfangzhou" rel="noopener">@projectfangzhou</a></p>
+              <p class="sign-role-desc">每一次签名请求都由维护者人工批准；不会仅因为存在某个工作流或 tag 就自动批准。</p>
+            </li>
+          </ul>
+          <p>更新清单的 ECDSA P-256 签名只用于更新校验，不是安装包代码签名，也不会让 Windows 把安装包识别为可信发布者。</p>
+          <p class="sign-links">
+            <a class="text-link" href="privacy.html">隐私说明 / Privacy policy</a>
+            <a class="text-link" href="../index.html#code-signing-policy">产品站 · 代码签名政策</a>
+            <a class="text-link" href="../release/#code-signing-policy">发布中心 · 代码签名政策</a>
+            <a class="text-link" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
+            <a class="text-link" href="https://signpath.org/terms.html" rel="noopener">SignPath Foundation 条款</a>
+          </p>
+        </div>
         <div class="doc-callout">
           <b>清单签名 ≠ 安装包代码签名</b>
           <p>更新清单的 ECDSA 签名只用于更新校验：证明清单由仙灵签发、没有被篡改、没有回滚或过期。它不是操作系统对安装包的代码签名，也不会让 Windows 把安装包识别为“可信发布者”。</p>
@@ -206,9 +241,12 @@
     </div>
     <nav class="foot-nav" aria-label="页脚链接">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="../release/">发布中心</a>
+      <a href="#code-signing-policy">代码签名政策 · Code signing policy</a>
       <a href="../login/">登录 / 注册</a>
+      <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
       <a href="../index.html#faq">常见问题</a>
       <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
     </nav>

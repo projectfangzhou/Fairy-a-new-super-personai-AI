@@ -26,12 +26,14 @@
     </a>
     <nav class="nav" aria-label="文档导航">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html" aria-current="page">隐私说明</a>
       <a href="account-sync.html">账号与同步</a>
       <a href="updates.html">更新与签名</a>
       <a href="platforms.html">平台支持</a>
     </nav>
     <div class="tools">
+      <a class="tools-gh" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener" aria-label="GitHub 仓库：Fairy-a-new-super-personai-AI"><svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
       <a class="tools-link" href="../release/">发布中心</a>
       <a class="tools-link" href="../login/">登录</a>
     </div>
@@ -44,6 +46,7 @@
       <p class="mono docs-side-label">文档中心</p>
       <nav class="docs-nav" aria-label="文档目录">
         <a href="./">总览</a>
+        <a href="guide.html">使用指南</a>
         <a href="privacy.html" aria-current="page">隐私说明</a>
         <a href="account-sync.html">账号与同步</a>
         <a href="updates.html">更新与签名</a>
@@ -103,8 +106,8 @@
               </tr>
               <tr>
                 <td data-label="数据">工具审批、审计与诊断日志</td>
-                <td data-label="默认位置">本机 <code>%APPDATA%\FairyAI\audit</code> 与 <code>fairy.log</code></td>
-                <td data-label="何时离开设备">不上传。审计只记录经审批门的决策；工具名、参数与结果片段写入本机诊断日志，可能含敏感信息（见 <a href="#control">你的控制权</a>）。</td>
+                <td data-label="默认位置">本机 <code>%APPDATA%\FairyAI\audit</code>（不可写时回退到应用目录 <code>audit\</code>）与 <code>fairy.log</code></td>
+                <td data-label="何时离开设备">不上传。审计只记录经审批门的决策（主对话内置工具已统一接入）；工具名、参数与结果片段写入本机诊断日志，可能含敏感信息（见 <a href="#control">你的控制权</a>）。</td>
               </tr>
               <tr>
                 <td data-label="数据">账号邮箱、密码与会话</td>
@@ -130,11 +133,11 @@
         <ul>
           <li>你配置的模型、语音与搜索 API 密钥：保存在本机，使用本机密钥文件加密（AES-256-GCM）。密钥不会回显在界面上；加密所用的 <code>aes.key</code>、<code>hmac.key</code> 也在应用目录，不等同于系统级密钥库或硬件绑定。</li>
           <li>对话记录、长期记忆、笔记、提醒、剪贴板历史与本地知识库。</li>
-          <li>经审批门的工具审批记录与审计日志：保存在 <code>%APPDATA%\FairyAI\audit</code>。</li>
+          <li>经审批门的工具审批记录与审计日志：默认保存在 <code>%APPDATA%\FairyAI\audit</code>；如果该位置不可写（例如被安全软件拦截），会回退到应用目录的 <code>audit\</code>（与 <code>fairy.log</code> 同级）。两处都不可写时，审批门无法记录决策，所有经审批门的工具调用（包括低风险工具）都会被拒绝执行（返回“未执行：审批门不可用（…）”），不会绕过审批直接运行。</li>
           <li>本机诊断日志 <code>fairy.log</code>：会记录工具名、参数与结果前 200 字符、视觉分析提示词等，可能包含敏感片段；它留在本机、不自动上传，请不要公开分享。</li>
           <li>屏幕截图、语音输入等数据：使用云端视觉或语音服务时会发送给该服务商；只有你配置并启用了本地组件时才在本机处理（见下一节）。</li>
         </ul>
-        <p>主要本机位置是应用安装目录（例如 <code>config.json</code>、<code>chat_history.db</code>、<code>agent_memory.json</code>、<code>notes.json</code>、<code>reminders.json</code>、<code>clipboard_history.json</code>、<code>knowledge\</code>、<code>fairy.log</code>）和 <code>%APPDATA%\FairyAI</code>（账号会话、审计、同步缓存、通知、配对与传输记录等）。</p>
+        <p>主要本机位置是应用安装目录（例如 <code>config.json</code>、<code>chat_history.db</code>、<code>agent_memory.json</code>、<code>notes.json</code>、<code>reminders.json</code>、<code>clipboard_history.json</code>、<code>knowledge\</code>、<code>fairy.log</code>；审计不可写时还有回退目录 <code>audit\</code>）和 <code>%APPDATA%\FairyAI</code>（账号会话、审计、同步缓存、通知、配对与传输记录等）。</p>
         <div class="doc-callout">
           <b>本机文件的保护边界</b>
           <p>除 API 密钥与账号令牌外，本机的对话、笔记、记忆、审计与诊断日志不是端到端加密的；它们主要依赖你的 Windows 账户与设备安全。能登录你的系统账户或读取这些文件的人可以读到内容，诊断日志也可能含敏感片段。请使用锁屏、强密码与磁盘加密保护设备，不要公开分享 <code>fairy.log</code>。</p>
@@ -202,25 +205,26 @@
           <li>不在未告知的情况下收集遥测或使用统计。当前版本不包含遥测或使用统计上传，产品站也不放置分析、广告或跟踪脚本。更新检查、账号认证以及站点与下载托管会产生常规服务端日志（见下文）。如果未来引入遥测，我们会先更新本说明，说明收集的字段与用途，并提供选择；不会默认收集。</li>
           <li>不把你的对话内容用于训练仙灵自己的模型，也没有自营模型服务。你选择的模型、语音、视觉与搜索服务商可能按其政策记录、保留或使用请求数据；对隐私要求高时优先使用本地模型。</li>
           <li>不在你不知情时把本机文件、API 密钥或账号令牌上传到仙灵的服务器；仙灵没有接收这些内容的服务器。</li>
-          <li>对已接入审批门的高风险入口，不默认放行，也不通过“默认勾选”替你做数据授权；需要你明确批准的动作必须由你亲自批准。尚未接入审批门的工具见<a href="#control">「你的控制权」</a>。</li>
+          <li>对高风险动作，不默认放行，也不通过“默认勾选”替你做数据授权；风险类别必须由你亲自批准，低风险工具按规则放行并记入审计。需要批准的动作在没有可用审批界面、被拒绝、取消或超时时不执行。</li>
         </ul>
 
         <h2 id="control">你的控制权</h2>
         <h3>本机数据</h3>
-        <p>本机数据由你直接控制：可以清空剪贴板历史与通知历史、删除笔记与提醒；对话记录与审计日志目前没有一键清空入口，可在退出应用后手动删除对应文件（<code>chat_history.db</code>、<code>%APPDATA%\FairyAI\audit</code>；诊断日志在应用目录 <code>fairy.log</code>）。卸载应用不一定会删除这些数据，需要你自行清理；清理前请确认没有需要保留的记录。</p>
+        <p>本机数据由你直接控制：可以清空剪贴板历史与通知历史、删除笔记与提醒；对话记录与审计日志目前没有一键清空入口，可在退出应用后手动删除对应文件（<code>chat_history.db</code>、<code>%APPDATA%\FairyAI\audit</code>，或回退位置应用目录 <code>audit\</code>；诊断日志在应用目录 <code>fairy.log</code>）。卸载应用不一定会删除这些数据，需要你自行清理；清理前请确认没有需要保留的记录。</p>
         <h3>退出登录与同步的当前状态</h3>
         <p>你可以在 <a href="../login/">/login/</a> 或桌面端控制中心退出登录；桌面端还区分“退出当前会话”与“全局退出”。同步是实验功能，当前界面尚未接出开启/停用入口；不登录、退出账号或不再使用同步，就不会发生新的同步。已经写入你自有存储的加密文件不会因退出登录而消失，需要你在自己的目录或 WebDAV 中删除；仙灵没有这些文件的解密密钥。</p>
         <h3>账号与注销</h3>
         <p>“退出登录”只是结束当前会话，不等于删除账号。当前 alpha 版本没有在网页或桌面端提供自助的账号注销/删除按钮，也没有把 Supabase Admin API 暴露给页面。需要注销（删除）账号身份时，请用注册邮箱发送邮件到 <a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a>，说明注册邮箱；不要在公开的 GitHub issue 中贴邮箱、令牌、密钥或对话内容，非敏感问题才适合提 issue。我们核验身份后由维护者人工处理，不承诺固定的响应时限或“立即删除”。删除账号只删除登录身份，不会删除你自有存储里的加密同步文件，也不会删除本机数据；这些需要你自行清理。</p>
         <h3>工具审批与审计</h3>
-        <p>仙灵的工具审批不是一个覆盖所有工具的总开关。当前 alpha 的实际情况是：</p>
+        <p>仙灵的工具审批按风险分级，不是“每次工具调用都要你批准”。当前 alpha 的实际情况是：</p>
         <ul>
+          <li><strong>主对话内置工具调用统一经过审批门与审计</strong>：每次调用先按代码里的风险清单分级。低风险工具由规则放行，但仍写入审计；风险类别必须由你在界面中明确批准；未分类的新工具默认按未知风险要求批准。没有可用的审批界面、被拒绝、取消或超时时，工具不执行；审批出错按失败关闭处理。</li>
           <li><strong>屏幕操作（鼠标/键盘）</strong>在代码中会经过审批门：平台可用 → 会话允许 → 用户批准 → 执行，任何一步不成立就不执行；没有可用的审批界面时按失败关闭拒绝。该整链尚未在真实桌面完成端到端验收。</li>
-          <li><strong>Fairy Code</strong> 的写操作按规则处理：工作区内的创建/编辑按规则放行并记入审计，读取类操作只读放行；工作区外的写入、命令执行等风险调用由会话级审批器逐项批准。MCP 工具每次调用、Home Assistant 服务调用、QQ 机器人安装等外部操作也会进审批门。</li>
-          <li><strong>主对话栏仍有一批内置工具没有接入同一个审批门与审计</strong>，例如删除笔记、截图并送视觉分析、写剪贴板、部分 Office/3D 转换等。它们会直接执行，工具名、参数与结果前 200 字符写入本机 <code>fairy.log</code>（而不是审计日志）。这是已知缺口，我们会在后续版本补齐；在此之前，请不要在对话中让模型处理你不愿被自动执行的操作。</li>
-          <li><strong>接入审批门的调用按风险分级</strong>：删除或覆盖数据、读写凭据、对外传输、提权、修改系统安全或启动配置、安装或运行未验证代码、支付或账号操作、发布代码、控制外部设备、操作屏幕等风险类别必须由你在界面中明确批准；没有可用的审批界面、审批超时、被撤回或审批出错时，按失败关闭拒绝。低风险操作可以由规则自动放行；EFI、启动目录、系统配置库、驱动目录、Secure Boot 与物理磁盘等目标直接拒绝，不能通过审批绕过。</li>
+          <li><strong>Fairy Code</strong>：工作区内的创建/编辑按规则放行并记入审计，读取类操作只读放行；工作区外的写入、命令执行等风险调用由会话级审批器逐项批准。MCP 工具每次调用、Home Assistant 服务调用、QQ 机器人安装等外部操作，也都在各自入口进入同一个审批门与审计。</li>
+          <li><strong>风险类别</strong>：删除或覆盖数据、读写凭据、对外传输、提权、修改系统安全或启动配置、安装或运行未验证代码、支付或账号操作、发布代码、控制外部设备、操作屏幕等风险类别必须由你在界面中明确批准。低风险操作可以由规则自动放行；EFI、启动目录、系统配置库、驱动目录、Secure Boot 与物理磁盘等目标直接拒绝，不能通过审批绕过。</li>
         </ul>
-        <p>经审批门的授权决策会写入本机审计日志，记录动作摘要、目标、风险类别、决定与理由等；凭据与文件内容不会写入审计，摘要会脱敏并截断到 200 字符。并非所有工具调用都会进入审计，直到主对话路径接入同一个审批门。工具调用的参数与结果片段仍会进入本机 <code>fairy.log</code>。</p>
+        <p>代码里的风险清单是封闭的：低风险工具包括读取当前时间（<code>get_current_time</code>）、计算（<code>calculate</code>）、系统信息（<code>get_system_info</code>）、新建 / 搜索 / 列出笔记（<code>create_note</code>、<code>search_notes</code>、<code>list_notes</code>）、设置 / 列出提醒（<code>set_reminder</code>、<code>list_reminders</code>）、快捷指令（<code>list_shortcuts</code>、<code>create_shortcut</code>）、技能列表（<code>list_skills</code>）、令牌用量与限额（<code>get_token_usage</code>、<code>set_token_limit</code>）、Office 安装信息（<code>get_office_info</code>）与 Fairy Code 状态（<code>fairy_code_status</code>）。需要批准的例子包括删除笔记（<code>delete_note</code>）、取消提醒（<code>cancel_reminder</code>）、截屏并送视觉分析（<code>take_screenshot</code>）、写系统剪贴板（<code>clipboard_copy</code>）、翻译（<code>translate</code>）、运行本地技能（<code>run_skill</code>）、启动 Fairy Code（<code>fairy_code</code>）、用 Office 打开文档（<code>open_office_document</code>）与图片转 3D（<code>convert_image_to_3d</code>）；不在清单里的新工具按未分类处理，同样需要批准。</p>
+        <p>经审批门的授权决策会写入本机审计日志：默认在 <code>%APPDATA%\FairyAI\audit</code>；如果该位置不可写（例如被安全软件拦截），会回退到应用目录的 <code>audit\</code>（与 <code>fairy.log</code> 同级）；两处都不可写时，审批门无法记录决策，所有经审批门的工具调用（包括低风险工具）都会被拒绝执行（返回“未执行：审批门不可用（…）”），不会绕过审批直接运行。审计记录决定、风险类别、动作摘要、目标、理由、审阅者（如适用）、耗时与参数名；凭据、文件内容与参数值不会写入审计，摘要会脱敏并截断到 200 字符。审计记录的是审批决策，不是完整调用内容；工具名、参数与结果前 200 字符仍会进入本机 <code>fairy.log</code>，可能含敏感信息。</p>
         <h3>查询、更正与删除请求</h3>
         <p>如果你想查询、更正或删除账号身份信息，建议通过上面的邮箱提出；GitHub issue 只适合非敏感问题。本机数据需要你在设备上自行删除。涉及账号的请求，我们会先核验你是该邮箱的所有者。</p>
         <h3>尚未验收的部分</h3>
@@ -251,12 +255,12 @@
         <p>隐私问题、账号注销、数据查询/更正/删除请求或文档纠错，请联系 <a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a>；非敏感问题也可以在 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/issues" rel="noopener">GitHub 仓库</a> 提 issue，但不要在公开 issue 中贴邮箱、令牌、密钥或对话内容。我们不承诺固定的响应时限。如果你发现本说明与实际行为不一致，请告诉我们，我们会核查并修正。</p>
         <div class="doc-callout">
           <b>给赶时间的人</b>
-          <p>不登录也能用；用云模型、视觉、语音或搜索时输入会发给所选服务商；同步密文只写进你自己的存储；账号只在 Supabase；不卖数据、不做未告知的遥测、不用你的对话训练仙灵自己的模型。账号注销当前需要发邮件联系，不能自助完成；主对话中部分内置工具尚未接入审批门，详见「你的控制权」。</p>
+          <p>不登录也能用；用云模型、视觉、语音或搜索时输入会发给所选服务商；同步密文只写进你自己的存储；账号只在 Supabase；不卖数据、不做未告知的遥测、不用你的对话训练仙灵自己的模型。账号注销当前需要发邮件联系，不能自助完成；主对话内置工具已统一接入审批门与审计，低风险按规则放行仍记审计、风险动作需批准，详见「你的控制权」。</p>
         </div>
       </div>
 
       <nav class="doc-prevnext" aria-label="相邻文档">
-        <a class="doc-prev" href="./"><span class="mono">← 上一篇</span><b>文档中心 · 总览</b></a>
+        <a class="doc-prev" href="guide.html"><span class="mono">← 上一篇</span><b>使用指南</b></a>
         <a class="doc-next" href="account-sync.html"><span class="mono">下一篇 →</span><b>账号与同步</b></a>
       </nav>
     </article>
@@ -271,9 +275,12 @@
     </div>
     <nav class="foot-nav" aria-label="页脚链接">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="../release/">发布中心</a>
+      <a href="../release/#code-signing-policy">代码签名政策</a>
       <a href="../login/">登录 / 注册</a>
+      <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
       <a href="../index.html#faq">常见问题</a>
       <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
     </nav>

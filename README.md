@@ -7,11 +7,13 @@
 | `PC/` | Windows 桌面端（药丸 + 对话面板 / 全屏；面板里可直接处理待审批） | .NET 10 WPF，Inno Setup 打包 |
 | `Android/` | 手机端 | .NET MAUI（net10.0-android） |
 
-产品站：<https://projectark-fairy.de5.net/>；文档中心：<https://projectark-fairy.de5.net/docs/>（含[隐私说明](https://projectark-fairy.de5.net/docs/privacy.html)）；发布中心：<https://projectark-fairy.de5.net/release/>；登录页：<https://projectark-fairy.de5.net/login/>。Windows 安装包、Android APK 与 Linux 实验预览包在下载区，文件托管在 GitHub Releases。
+产品站：<https://projectark-fairy.de5.net/>；文档中心：<https://projectark-fairy.de5.net/docs/>（含[使用指南](https://projectark-fairy.de5.net/docs/guide.html)、[隐私说明](https://projectark-fairy.de5.net/docs/privacy.html)）；发布中心：<https://projectark-fairy.de5.net/release/>；登录页：<https://projectark-fairy.de5.net/login/>。Windows 安装包、Android APK 与 Linux 实验预览包在下载区，文件托管在 GitHub Releases。仓库首页：<https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI>。
+
+代码签名政策（[产品站](https://projectark-fairy.de5.net/#code-signing-policy) / [发布中心](https://projectark-fairy.de5.net/release/#code-signing-policy)）已公布：固定署名为 “Free code signing provided by SignPath.io, certificate by SignPath Foundation.”，Authors / Reviewers / Approvers 三个角色当前均由仓库所有者 `@projectfangzhou` 担任（单维护者项目）。**Windows 安装包目前仍未签名**，项目尚未获得 SignPath Foundation 批准；SmartScreen 可能提示未知发布者，请先核对 SHA-256。详见 `site/DEPLOYMENT.md`。
 
 > 鸿蒙端不在这个仓库里。
 
-两端通过**配对 + 局域网**协作：电脑下发一次性邀请码与每设备令牌，之后手机可以读任务摘要、回答待审批、与电脑互相同步笔记；手机还能用 Shizuku 做本机屏幕操作（点击/滑动/输入/读屏/截屏），每一步都要逐项授权并逐次审批。屏幕操作、Fairy Code 写入、MCP、Home Assistant 与外部传输等入口会经过审批门；**主对话栏仍有一批内置工具（如删除笔记、截图并送视觉分析）尚未接入同一个审批门与审计**，工具名、参数与结果前 200 字符会写入本机 `fairy.log`。这是 alpha 已知缺口，详见隐私说明与 `site/DEPLOYMENT.md`。
+两端通过**配对 + 局域网**协作：电脑下发一次性邀请码与每设备令牌，之后手机可以读任务摘要、回答待审批、与电脑互相同步笔记；手机还能用 Shizuku 做本机屏幕操作（点击/滑动/输入/读屏/截屏），每一步都要逐项授权并逐次审批。**主对话内置工具调用现在统一经过 `ApprovalGate` 与 `OperationAudit`**：低风险工具按代码里的名单由规则放行并写入审计，风险类别需用户批准，未分类的新工具默认按未知风险要求批准，没有可用审批界面、被拒绝、取消或超时不执行。屏幕操作与 MCP 在各自入口内经过同一个审批门；Fairy Code 工作区写入与命令仍需逐次批准；Home Assistant 等外部调用也走同一审批门。审批决策写入本机审计（默认 `%APPDATA%\FairyAI\audit`；不可写时回退到应用目录 `audit\`，与 `fairy.log` 同级；两处都不可写时审批门无法记录决策，所有经审批门的工具调用（包括低风险工具）都会被拒绝执行，不会绕过审批），工具名、参数与结果前 200 字符仍写入本机 `fairy.log`（可能含敏感信息）。详见隐私说明与 `site/DEPLOYMENT.md`。
 
 ## 构建
 

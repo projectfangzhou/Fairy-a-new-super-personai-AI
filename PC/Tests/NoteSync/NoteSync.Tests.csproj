@@ -11,6 +11,14 @@
   <ItemGroup>
     <!-- The shipping note store and the phone-facing bridge, not reimplementations. -->
     <Compile Include="../../Services/ToolContracts.cs" Link="Production/ToolContracts.cs" />
+    <!-- ToolContracts now classifies and authorizes tool calls; these are the permission types it
+         references. They are linked (not reimplemented) so this net8 test still compiles the
+         shipping ToolRegistry against the real gate and audit. -->
+    <Compile Include="../../Services/Permissions/ActionRequest.cs" Link="Production/Permissions/ActionRequest.cs" />
+    <Compile Include="../../Services/Permissions/RiskCategory.cs" Link="Production/Permissions/RiskCategory.cs" />
+    <Compile Include="../../Services/Permissions/PermissionPolicy.cs" Link="Production/Permissions/PermissionPolicy.cs" />
+    <Compile Include="../../Services/Permissions/ApprovalGate.cs" Link="Production/Permissions/ApprovalGate.cs" />
+    <Compile Include="../../Services/Permissions/OperationAudit.cs" Link="Production/Permissions/OperationAudit.cs" />
     <Compile Include="../../Services/NoteService.cs" Link="Production/NoteService.cs" />
     <Compile Include="../../Services/PairedNoteBridge.cs" Link="Production/PairedNoteBridge.cs" />
     <Compile Include="../../Services/SummarySync.cs" Link="Production/SummarySync.cs" />

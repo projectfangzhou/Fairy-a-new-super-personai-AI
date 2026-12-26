@@ -115,6 +115,9 @@ public sealed class McpToolAdapter : ITool
 
     public string Name => "mcp_" + Sanitize(_info.Name);
 
+    /// <summary>McpToolBackend.CallAsync already authorizes the call (and audits it) with the same gate.</summary>
+    public bool SelfGated => true;
+
     public string Description => string.IsNullOrWhiteSpace(_info.Description)
         ? $"MCP 工具 {_info.Name}"
         : _info.Description;

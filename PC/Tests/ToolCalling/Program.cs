@@ -7,6 +7,7 @@
 //
 // The fake provider validates that shape on every request and answers with the same error a
 // strict provider would, so the checks below fail if the wire format regresses.
+using System.IO;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -14,6 +15,7 @@ using System.Text.Json.Nodes;
 using MyAiAssistant.Models;
 using MyAiAssistant.Services;
 using MyAiAssistant.Services.Http;
+using MyAiAssistant.Services.Permissions;
 
 var checks = 0;
 void Assert(bool condition, string name)
@@ -145,9 +147,19 @@ var server = new LocalHttpServer(async request =>
 Assert(server.Start(0, IPAddress.Loopback), "the fake provider binds on loopback");
 var baseUrl = $"http://127.0.0.1:{server.Port}";
 
+var auditRoot = Path.Combine(AppContext.BaseDirectory, "toolcalling-audit-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(auditRoot);
+ApprovalGate AutoGate() => new(new PermissionPolicy(), new OperationAudit(auditRoot))
+{
+    // EchoTool is deliberately unclassified (not a built-in name), so this also exercises the
+    // "unknown tool requires approval" default on every round-trip.
+    Approver = (_, _) => Task.FromResult(true)
+};
+
 async Task<string> Run(string path)
 {
-    var tools = new ToolRegistry();
+    var gate = AutoGate();
+    var tools = new ToolRegistry(() => gate);
     tools.Register(new EchoTool());
     var service = new FunctionCallingService(new NeverLlm(), tools);
     var chunks = new List<string>();
@@ -229,14 +241,163 @@ try
     Assert(exhaustRequests[^1].Root.GetProperty("messages").EnumerateArray()
                .Count(m => m.GetProperty("role").GetString() == "tool") == 12,
         "all twelve tool results are still in the final request");
+
+    // --- risk classification: every non-self-gated built-in is mapped; none falls through -------
+    var builtInNames = new[]
+    {
+        "get_current_time", "calculate", "get_system_info", "create_note", "search_notes",
+        "list_notes", "delete_note", "set_reminder", "list_reminders", "cancel_reminder",
+        "create_shortcut", "list_shortcuts", "list_skills", "run_skill", "take_screenshot",
+        "clipboard_copy", "translate", "get_token_usage", "set_token_limit", "get_office_info",
+        "convert_image_to_3d", "open_office_document", "fairy_code", "fairy_code_status"
+    };
+    foreach (var name in builtInNames)
+        Assert(ToolRisk.Describe(name).Category != RiskCategory.UnclassifiedTool,
+            $"built-in tool is classified: {name}");
+
+    var deleteRisk = ToolRisk.Describe("delete_note", new JsonObject { ["id"] = "note-42" });
+    Assert(deleteRisk.Category == RiskCategory.DeleteOrOverwriteData && deleteRisk.Target == "note:note-42",
+        "delete_note requires approval and audits the note id");
+    Assert(ToolRisk.Describe("take_screenshot").Category == RiskCategory.ExternalTransfer,
+        "take_screenshot is an external transfer");
+    Assert(ToolRisk.Describe("clipboard_copy", new JsonObject { ["text"] = "sk-abcdefgh12345678" }) is
+           { Category: RiskCategory.ExternalTransfer, Target: null } clipboardRisk &&
+           !clipboardRisk.Summary.Contains("sk-abcdefgh12345678", StringComparison.Ordinal),
+        "clipboard copy requires approval without logging the copied text");
+    Assert(ToolRisk.Describe("run_skill", new JsonObject { ["skill"] = "/summarize" }) is
+           { Category: RiskCategory.InstallOrRunUnverifiedCode, Target: "skill:/summarize" },
+        "run_skill requires approval and records the skill name");
+    Assert(ToolRisk.Describe("fairy_code", new JsonObject { ["prompt"] = "secret prompt" }) is
+           { Category: RiskCategory.InstallOrRunUnverifiedCode, Target: null },
+        "Fairy Code launch requires approval without logging the task prompt");
+    Assert(ToolRisk.Describe("open_office_document", new JsonObject { ["file_path"] = @"C:\work\a.docx" }).Category ==
+           RiskCategory.InstallOrRunUnverifiedCode,
+        "opening an Office document requires approval");
+    Assert(ToolRisk.Describe("convert_image_to_3d", new JsonObject { ["image_path"] = @"C:\work\a.png" }).Category ==
+           RiskCategory.InstallOrRunUnverifiedCode,
+        "running the 3D conversion requires approval");
+    Assert(ToolRisk.Describe("cancel_reminder", new JsonObject { ["id"] = "r1" }).Category ==
+           RiskCategory.DeleteOrOverwriteData,
+        "cancelling a reminder is classified as deleting data");
+    Assert(ToolRisk.Describe("get_current_time").Category == RiskCategory.None &&
+           ToolRisk.Describe("fairy_code_status").Category == RiskCategory.None,
+        "rule-allowed low-risk tools do not need approval");
+    Assert(ToolRisk.Describe("mystery_tool").Category == RiskCategory.UnclassifiedTool,
+        "unknown tools are treated as risky, not silently allowed");
+
+    // --- registry: low-risk allowed+audited; risky approved/denied; no gate fails closed; self-gated skipped
+    var flowDir = Path.Combine(auditRoot, "flow");
+    var flowAudit = new OperationAudit(flowDir);
+    var allowGate = new ApprovalGate(new PermissionPolicy(), flowAudit) { Approver = (_, _) => Task.FromResult(true) };
+    var registry = new ToolRegistry(() => allowGate);
+    var lowTool = new RecordingTool("get_current_time", () => "now");
+    var deleteTool = new RecordingTool("delete_note", () => "deleted");
+    var clipboardTool = new RecordingTool("clipboard_copy", () => "copied");
+    var unknownTool = new RecordingTool("mystery_tool", () => "mystery");
+    var selfGatedTool = new RecordingTool("mcp_echo", () => "self", selfGated: true);
+    registry.Register(lowTool);
+    registry.Register(deleteTool);
+    registry.Register(clipboardTool);
+    registry.Register(unknownTool);
+    registry.Register(selfGatedTool);
+
+    Assert(await registry.ExecuteToolCallAsync("get_current_time", "{}") == "now" && lowTool.Calls == 1,
+        "low-risk tool runs and is still audited");
+    Assert(await registry.ExecuteToolCallAsync("delete_note", "{\"id\":\"n1\"}") == "deleted" && deleteTool.Calls == 1,
+        "risky tool runs after approval");
+    Assert(await registry.ExecuteToolCallAsync("clipboard_copy", "{\"text\":\"sk-abcdefgh12345678\"}") == "copied",
+        "clipboard tool runs after approval");
+    Assert(await registry.ExecuteToolCallAsync("mystery_tool", "{}") == "mystery" &&
+           ToolRisk.Describe("mystery_tool").Category == RiskCategory.UnclassifiedTool,
+        "unclassified registered tool runs only through the gate");
+    Assert(await registry.ExecuteToolCallAsync("mcp_echo", "{}") == "self" && selfGatedTool.Calls == 1,
+        "self-gated tool is not approved a second time by the registry");
+
+    var flowRecords = flowAudit.Query(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
+    Assert(flowRecords.Any(r => r.ActionId == "tool.get_current_time" && r.Category == RiskCategory.None &&
+                                r.Decision == "allowed"),
+        "low-risk tool decision is written to the audit");
+    Assert(flowRecords.Any(r => r.ActionId == "tool.delete_note" &&
+                                r.Category == RiskCategory.DeleteOrOverwriteData &&
+                                r.Target == "note:n1" && r.Decision == "allowed"),
+        "risky tool approval is written to the audit with its target");
+    Assert(flowRecords.Any(r => r.ActionId == "tool.mystery_tool" &&
+                                r.Category == RiskCategory.UnclassifiedTool && r.Decision == "allowed"),
+        "unclassified tool approval is audited as unclassified");
+    var flowLog = File.ReadAllText(flowAudit.LogPath);
+    Assert(!flowLog.Contains("sk-abcdefgh12345678", StringComparison.Ordinal),
+        "the clipboard text never reaches the audit log");
+
+    // A refusal means the tool does not run, and the refusal is audited.
+    var denyDir = Path.Combine(auditRoot, "deny");
+    var denyAudit = new OperationAudit(denyDir);
+    var denyGate = new ApprovalGate(new PermissionPolicy(), denyAudit) { Approver = (_, _) => Task.FromResult(false) };
+    var denyRegistry = new ToolRegistry(() => denyGate);
+    var deniedTool = new RecordingTool("delete_note", () => "deleted");
+    denyRegistry.Register(deniedTool);
+    var deniedResult = await denyRegistry.ExecuteToolCallAsync("delete_note", "{\"id\":\"n2\"}");
+    Assert(deniedTool.Calls == 0 && deniedResult.StartsWith("未执行：", StringComparison.Ordinal),
+        "a refused tool call never executes");
+    Assert(denyAudit.Query(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5))
+               .Any(r => r.ActionId == "tool.delete_note" && r.Decision == "user-denied"),
+        "the refusal is written to the audit");
+
+    // No gate factory at all: risky fails closed, low-risk still runs.
+    var noGate = new ToolRegistry();
+    var noGateRisk = new RecordingTool("delete_note", () => "deleted");
+    var noGateLow = new RecordingTool("get_current_time", () => "now");
+    noGate.Register(noGateRisk);
+    noGate.Register(noGateLow);
+    Assert(noGateRisk.Calls == 0 &&
+           (await noGate.ExecuteToolCallAsync("delete_note", "{\"id\":\"n3\"}")).StartsWith("未执行：", StringComparison.Ordinal),
+        "a risky tool without a gate fails closed");
+    Assert(await noGate.ExecuteToolCallAsync("get_current_time", "{}") == "now" && noGateLow.Calls == 1,
+        "a low-risk tool still works when no gate is supplied");
+
+    // Gate present but no approver: fails closed and the tool never runs.
+    var unattendedDir = Path.Combine(auditRoot, "unattended");
+    var unattendedAudit = new OperationAudit(unattendedDir);
+    var unattendedGate = new ApprovalGate(new PermissionPolicy(), unattendedAudit);
+    var unattendedRegistry = new ToolRegistry(() => unattendedGate);
+    var unattendedTool = new RecordingTool("delete_note", () => "deleted");
+    unattendedRegistry.Register(unattendedTool);
+    var unattendedResult = await unattendedRegistry.ExecuteToolCallAsync("delete_note", "{\"id\":\"n4\"}");
+    Assert(unattendedTool.Calls == 0 && unattendedResult.Contains("没有可用的审批界面", StringComparison.Ordinal),
+        "a risky tool with no approval surface fails closed");
+    Assert(unattendedAudit.Query(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5))
+               .Any(r => r.ActionId == "tool.delete_note" && r.Decision == "no-approver"),
+        "missing approver is recorded in the audit");
 }
 finally
 {
     server.Stop();
+    try { Directory.Delete(auditRoot, true); } catch (IOException) { }
 }
 
 Console.WriteLine($"All {checks} tool-calling checks passed.");
 return 0;
+
+sealed class RecordingTool : ITool
+{
+    private readonly Func<string> _run;
+    public RecordingTool(string name, Func<string>? run = null, bool selfGated = false)
+    {
+        Name = name;
+        _run = run ?? (() => "ok");
+        SelfGated = selfGated;
+    }
+
+    public string Name { get; }
+    public bool SelfGated { get; }
+    public int Calls { get; private set; }
+    public string Description => "test tool";
+    public List<ToolParameter> Parameters => new();
+    public Task<string> ExecuteAsync(JsonObject args)
+    {
+        Calls++;
+        return Task.FromResult(_run());
+    }
+}
 
 sealed class EchoTool : ITool
 {

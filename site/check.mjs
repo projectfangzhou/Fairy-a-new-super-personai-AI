@@ -33,12 +33,24 @@ const loginHtml = await read('login/index.html');
 const loginJs = await read('login/login.js');
 const docsHub = await read('docs/index.html');
 const docsCss = await read('docs/docs.css');
+const guideHtml = await read('docs/guide.html');
 const privacyHtml = await read('docs/privacy.html');
 const accountSyncHtml = await read('docs/account-sync.html');
 const updatesHtml = await read('docs/updates.html');
 const platformsHtml = await read('docs/platforms.html');
 const redirects = await read('_redirects');
 const updateManifestSrc = await read('update-manifest.json');
+
+const REPO_HOME = 'https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI';
+const REPO_RELEASES = REPO_HOME + '/releases';
+// 可见文本（去掉标签、压空白），用于核对带 <a> 的固定署名与政策区块。
+const visibleText = (source) => source.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const SIGN_ATTRIBUTION = 'Free code signing provided by SignPath.io, certificate by SignPath Foundation.';
+const SIGN_POLICY_PAGES = [
+  ['首页', html, 'docs/privacy.html', 'docs/updates.html#code-signing-policy'],
+  ['发布中心', releaseHtml, '../docs/privacy.html', '../docs/updates.html#code-signing-policy'],
+  ['更新与签名', updatesHtml, 'privacy.html', '../index.html#code-signing-policy'],
+];
 
 // i18n.js 是 ESM，用 data: URL 直接导入，避免写临时文件
 const i18nModule = await import('data:text/javascript;base64,' + Buffer.from(i18nSrc, 'utf8').toString('base64'));
@@ -184,7 +196,7 @@ check(unpublished.length === 0, 'build.mjs 会发布全部图标与分享资源'
 const requiredPublic = [
   '_headers', '_redirects', 'update-manifest.json', 'release/index.html',
   'auth.js', 'login/index.html', 'login/login.js', 'login/login.css',
-  'docs/index.html', 'docs/docs.css', 'docs/privacy.html', 'docs/account-sync.html', 'docs/updates.html', 'docs/platforms.html'
+  'docs/index.html', 'docs/docs.css', 'docs/guide.html', 'docs/privacy.html', 'docs/account-sync.html', 'docs/updates.html', 'docs/platforms.html'
 ];
 const missingPublic = requiredPublic.filter((name) => !buildSrc.includes(name));
 check(missingPublic.length === 0, 'build.mjs 会发布缓存规则、更新清单、发布中心、登录页与文档中心', missingPublic.join(', ') || `${requiredPublic.length} 项`);
@@ -196,6 +208,8 @@ check(/_redirects/.test(buildSrc) && /\/login\s+\/login\/\s+301/.test(redirects)
 const manifest = JSON.parse(await read('site.webmanifest'));
 check(Array.isArray(manifest.icons) && manifest.icons.length === 2
   && manifest.icons.every((icon) => /\.png$/.test(icon.src) && icon.sizes), 'webmanifest 声明了 192 与 512 图标');
+check(!/每次工具调用都要过审批|每次工具调用都需批准|每次工具调用都需你批准/.test(manifest.description || ''),
+  'webmanifest 描述不再声称“每次工具调用都要过审批”');
 check(/rel="icon" href="favicon\.ico"/.test(html) && /rel="apple-touch-icon"/.test(html)
   && /rel="manifest"/.test(html) && /property="og:image"/.test(html), 'favicon / apple-touch-icon / manifest / og:image 均已声明');
 
@@ -232,18 +246,21 @@ check(/href="\.\.\/docs\/"/.test(releaseHtml) && /href="\.\.\/docs\/privacy\.htm
 info('\n== 2b. 文档中心与隐私说明 ==');
 
 const docPages = {
+  'docs/guide.html': guideHtml,
   'docs/privacy.html': privacyHtml,
   'docs/account-sync.html': accountSyncHtml,
   'docs/updates.html': updatesHtml,
   'docs/platforms.html': platformsHtml,
 };
 const docsAll = docsHub + Object.values(docPages).join('\n');
-check(docsHub.includes('href="privacy.html"') && docsHub.includes('href="account-sync.html"')
+check(docsHub.includes('href="guide.html"') && docsHub.includes('href="privacy.html"') && docsHub.includes('href="account-sync.html"')
   && docsHub.includes('href="updates.html"') && docsHub.includes('href="platforms.html"'),
-  '文档中心链接到隐私、账号同步、更新签名与平台支持四篇文档');
+  '文档中心链接到使用指南、隐私、账号同步、更新签名与平台支持五篇文档');
 check(docsHub.includes('href="../login/"') && docsHub.includes('href="../release/"') && docsHub.includes('href="../index.html#faq"'),
   '文档中心给出登录、发布中心与 FAQ 入口');
-check((docsHub.match(/class="doc-card"/g) || []).length === 6, '文档中心有六张入口卡（3 篇技术文档 + 3 个入口）', `${(docsHub.match(/class="doc-card"/g) || []).length} 张`);
+check(docsHub.includes('5 篇文档 · 3 个入口') && docsHub.includes('使用指南'),
+  '文档中心计数与使用指南入口同步为 5 篇文档');
+check((docsHub.match(/class="doc-card"/g) || []).length === 7, '文档中心有七张入口卡（4 篇文档 + 3 个入口；隐私说明为头图）', `${(docsHub.match(/class="doc-card"/g) || []).length} 张`);
 check(/docs-hero/.test(docsHub) && /docs-featured/.test(docsHub) && /docs-reading/.test(docsHub), '文档中心包含 hero、隐私重点与阅读约定区');
 check(docsCss.length > 2000 && /\.docs-layout/.test(docsCss) && /\.doc-body h2/.test(docsCss) && /@media \(max-width: 700px\)/.test(docsCss)
   && /\.doc-table td::before/.test(docsCss), 'docs.css 提供正文版式、响应式与移动端堆叠表格');
@@ -257,6 +274,11 @@ for (const [name, body] of Object.entries(docPages)) {
     && /class="docs-side"/.test(body) && /class="doc-main"/.test(body), `${base} 使用统一的文档布局`);
   const current = [...body.matchAll(/class="docs-nav"[\s\S]*?<\/nav>/g)][0]?.[0] || '';
   check(/aria-current="page"/.test(current) && current.includes(`href="${base}"`), `${base} 的侧栏高亮当前文档`, base);
+  check(current.includes('href="guide.html"'), `${base} 的侧栏包含使用指南`);
+  const topNav = /<nav class="nav"[\s\S]*?<\/nav>/.exec(body)?.[0] || '';
+  check(topNav.includes('href="guide.html"'), `${base} 的顶栏包含使用指南`);
+  check(new RegExp(`<a class="tools-gh" href="${REPO_HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" rel="noopener"`).test(body),
+    `${base} 的顶栏有 GitHub 仓库入口`);
   check(/class="doc-prevnext"/.test(body) && /class="doc-prev"/.test(body) && /class="doc-next"/.test(body), `${base} 有上一篇/下一篇`);
   check(/href="\.\.\/release\/"/.test(body) && /href="\.\.\/login\/"/.test(body) && /href="\.\.\/docs\/"|href="\.\/"/.test(body),
     `${base} 能回到文档中心、发布中心与登录页`);
@@ -280,13 +302,41 @@ for (const topic of [
 }
 check(/同步内容不会发送给 Supabase/.test(privacyHtml) && /Android 端不直接连接 Supabase/.test(privacyHtml)
   && /WebDAV 同步只由 Windows 桌面端提供/.test(privacyHtml), '隐私说明写清同步与 Android 的真实边界（无跨端 WebDAV/WebRTC 远程同步）');
-check(/风险类别必须由你在界面中明确批准/.test(privacyHtml) && /低风险操作可以由规则自动放行/.test(privacyHtml)
-  && /直接拒绝，不能通过审批绕过/.test(privacyHtml), '隐私说明按实际审批分级描述，而不是“每次工具调用都需批准”');
-check(/主对话栏仍有一批内置工具没有接入同一个审批门与审计/.test(privacyHtml)
-  && /工具名、参数与结果前 200 字符写入本机/.test(privacyHtml)
-  && /并非所有工具调用都会进入审计/.test(privacyHtml),
-  '隐私说明如实披露主对话工具尚未接入审批门/审计，以及 fairy.log 记录边界');
-check(!/所有授权决策都会写入本机审计日志|每次工具调用都进审计|每次工具调用都留审计|风险动作必须过审批|每次工具调用都要过审批|每次工具调用都需你批准/.test(html + releaseHtml + docsAll + loginHtml),
+const privacyText = visibleText(privacyHtml);
+const guideText = visibleText(guideHtml);
+const APPROVAL_RISKY_TOOLS = ['delete_note', 'cancel_reminder', 'take_screenshot', 'clipboard_copy', 'translate', 'run_skill', 'fairy_code', 'open_office_document', 'convert_image_to_3d'];
+const APPROVAL_LOW_RISK_TOOLS = ['get_current_time', 'calculate', 'get_system_info', 'create_note', 'search_notes', 'list_notes', 'set_reminder', 'list_reminders', 'list_shortcuts', 'create_shortcut', 'list_skills', 'get_token_usage', 'set_token_limit', 'get_office_info', 'fairy_code_status'];
+check(/主对话内置工具调用统一经过审批门与审计/.test(privacyText)
+  && /低风险工具由规则放行，但仍写入审计/.test(privacyText)
+  && /风险类别必须由你在界面中明确批准/.test(privacyText)
+  && /未分类的新工具默认按未知风险要求批准/.test(privacyText)
+  && /没有可用的审批界面、被拒绝、取消或超时时，工具不执行/.test(privacyText),
+  '隐私说明按实际审批分级描述：主对话内置工具统一接入审批门，低风险规则放行仍审计、风险类别需批准、拒绝/取消/超时不执行');
+check(/低风险操作可以由规则自动放行/.test(privacyText) && /直接拒绝，不能通过审批绕过/.test(privacyText),
+  '隐私说明保留低风险规则放行与硬拒绝目标不可绕过的说明');
+check(APPROVAL_RISKY_TOOLS.every((t) => privacyHtml.includes(t)) && APPROVAL_LOW_RISK_TOOLS.every((t) => privacyHtml.includes(t)),
+  '隐私说明列出代码中核实的风险工具与低风险工具名单', `${APPROVAL_RISKY_TOOLS.length} 风险 / ${APPROVAL_LOW_RISK_TOOLS.length} 低风险`);
+check(/工具名、参数与结果前 200 字符仍会进入本机/.test(privacyText) && /审计记录的是审批决策，不是完整调用内容/.test(privacyText),
+  '隐私说明写清审计只记审批决策，工具参数与结果仍进入 fairy.log');
+const AUDIT_FAIL_CLOSED = '两处都不可写时，审批门无法记录决策，所有经审批门的工具调用（包括低风险工具）都会被拒绝执行';
+check(/默认在 %APPDATA%\\FairyAI\\audit/.test(privacyText) && /回退到应用目录的 audit\\/.test(privacyText)
+  && privacyText.split(AUDIT_FAIL_CLOSED).length - 1 >= 2 && privacyText.includes('未执行：审批门不可用'),
+  '隐私说明写清审计位置回退到应用目录 audit\\，两处都不可写时审批门拒绝包括低风险在内的所有受管调用');
+check(/回退到应用目录的 audit\\operations\.jsonl/.test(guideText) && guideText.split(AUDIT_FAIL_CLOSED).length - 1 >= 2
+  && guideText.includes('未执行：审批门不可用'),
+  '使用指南写清审计回退，两处都不可写时审批门拒绝包括低风险在内的所有受管调用');
+check(/回退到应用目录/.test(visibleText(platformsHtml)) && visibleText(platformsHtml).includes(AUDIT_FAIL_CLOSED),
+  '平台文档写清审计回退与失败关闭（含低风险工具）');
+check(!/主对话[^。；]{0,30}(?:部分内置工具|内置工具)[^。；]{0,20}(?:尚未|没有)接入|尚未接入同一(?:个)?审批门|未接入审批门|部分内置工具尚未接入|并非所有工具调用都会进入审计/.test(html + releaseHtml + guideHtml + docsAll + i18nSrc),
+  '全站不再出现“主对话内置工具尚未接入审批门/审计”的旧缺口表述');
+check(!/Some built-in tools in the main chat are not yet wired|not yet wired through the same gate/.test(i18nSrc),
+  '英文文案不再保留“主对话内置工具未接入”的旧缺口表述');
+check(!/自定义的 HTTP 端点|自定义 HTTP|not standard MCP|custom HTTP endpoints/.test(html + i18nSrc + guideHtml),
+  'MCP 后端不再被描述为“自定义 HTTP 端点/不是标准 MCP”');
+check(/标准 MCP（JSON-RPC 2\.0，stdio）/.test(visibleText(html)) && /标准 MCP（JSON-RPC 2\.0，stdio）/.test(visibleText(guideHtml))
+  && /默认关闭/.test(visibleText(guideHtml)) && /Windows-MCP/.test(visibleText(guideHtml)),
+  '首页与使用指南写明 MCP 为标准 MCP（JSON-RPC 2.0，stdio）、默认关闭且未实测真实 Windows-MCP');
+check(!/所有授权决策都会写入本机审计日志|每次工具调用都进审计|每次工具调用都留审计|风险动作必须过审批|每次工具调用都要过审批|每次工具调用都需你批准|所有工具调用都进审计|所有工具调用都会进入审计/.test(html + releaseHtml + docsAll + loginHtml + i18nSrc),
   '全站不再出现“每次工具调用都必须批准/都进审计”的过度表述');
 check(!/不用你的对话训练模型/.test(privacyHtml + html + docsAll), '训练表述统一限定为“仙灵自己的模型”，不替第三方服务商作承诺');
 check(!/随时停用同步|停用同步/.test(privacyHtml + accountSyncHtml), '同步文案不暗示界面可开启/停用');
@@ -313,6 +363,100 @@ check(/Windows 安装验收与签名/.test(platformsHtml) && /验证包/.test(pl
   '平台文档如实说明正式安装包在本机的安装验收限制');
 check(!/D:\\Dev\\|\.tmp\\|ghp_[A-Za-z0-9]|sb_secret_|BEGIN PRIVATE KEY/.test(docsAll + loginHtml + auth),
   '文档与登录页不含本机路径、私钥或服务端密钥');
+
+/* ------------------------------------------------------------------ */
+info('\n== 2c. 代码签名政策、使用指南与 GitHub 入口 ==');
+
+// SignPath Foundation 要求：首页与下载/发布页必须有可见的 "Code signing policy"、
+// 固定署名、Authors / Reviewers / Approvers 三个角色，以及隐私说明链接。
+check(/<h2[^>]*>\s*Code signing policy/.test(html) && /<h2[^>]*>\s*Code signing policy/.test(releaseHtml)
+  && /<h3[^>]*>\s*Code signing policy/.test(updatesHtml),
+  '首页、发布中心与更新文档都有可见的 Code signing policy 标题');
+for (const [label, body, privacyHref, updatesHref] of SIGN_POLICY_PAGES) {
+  const block = /<div class="sign-policy"[^>]*>([\s\S]*?)<\/div>/.exec(body)?.[1] || '';
+  const blockText = visibleText(block);
+  check(block.length > 0, `${label} 有代码签名政策区块`);
+  check(blockText.includes(SIGN_ATTRIBUTION), `${label} 含 SignPath 固定署名`, SIGN_ATTRIBUTION);
+  check(block.includes('href="https://about.signpath.io"') && block.includes('href="https://signpath.org"')
+    && block.includes('href="https://signpath.org/terms.html"'), `${label} 的政策区块链接 SignPath.io、SignPath Foundation 与条款`);
+  check(/Authors/.test(block) && /Reviewers/.test(block) && /Approvers/.test(block) && /@projectfangzhou/.test(block)
+    && (block.match(/href="https:\/\/github\.com\/projectfangzhou"/g) || []).length >= 3,
+    `${label} 列出 Authors / Reviewers / Approvers，三个角色都链接到 @projectfangzhou`);
+  check(blockText.includes('单维护者项目') && blockText.includes('仓库所有者')
+    && /尚未获得 SignPath Foundation 的批准/.test(blockText) && /尚未签名/.test(blockText),
+    `${label} 如实说明单维护者现状与“尚未获批、尚未签名”`);
+  check(block.includes(`href="${privacyHref}"`), `${label} 的政策区块链接隐私说明`, privacyHref);
+  check(block.includes(`href="${updatesHref}"`), `${label} 的政策区块链接更新文档/政策锚点`, updatesHref);
+  check(block.includes(`href="${REPO_HOME}"`) && /更新清单的 ECDSA P-256 签名只用于更新校验，不是安装包代码签名/.test(blockText),
+    `${label} 的政策区块链接仓库并写清更新清单签名 ≠ 安装包代码签名`);
+  check(new RegExp(`id="code-signing-policy"`).test(body), `${label} 有 #code-signing-policy 锚点`);
+}
+check(updatesHtml.includes('href="../index.html#code-signing-policy"') && updatesHtml.includes('href="../release/#code-signing-policy"'),
+  '更新文档链接到产品站与发布中心的代码签名政策锚点');
+check(updatesHtml.includes('href="privacy.html"') && guideHtml.includes('href="../index.html#code-signing-policy"')
+  && guideHtml.includes('href="../release/#code-signing-policy"'),
+  '更新文档与使用指南都能到达隐私说明与代码签名政策');
+check(html.includes('href="#code-signing-policy"') && releaseHtml.includes('href="#code-signing-policy"')
+  && updatesHtml.includes('href="#code-signing-policy"'),
+  '首页下载区、发布中心导航与更新文档页脚都有政策锚点路由');
+check(/已公布.*签名尚未生效|代码签名政策已公布，但签名尚未生效/.test(visibleText(html)) && /代码签名政策已公布，但签名尚未生效/.test(visibleText(releaseHtml))
+  && /代码签名政策已公布，但签名尚未生效/.test(visibleText(platformsHtml)),
+  '首页、发布中心与平台文档都写明“政策已公布但签名尚未生效”');
+check(platformsHtml.includes('Code signing policy') && /没有数字代码签名/.test(platformsHtml),
+  '平台文档保留未签名提示并提到代码签名政策');
+
+// 使用指南：模板、章节、关键事实与入口。
+const guideTopics = [
+  ['先选对你的平台', /先选对你的平台/],
+  ['下载与核对', /下载与核对/],
+  ['安装与首次启动', /安装与首次启动/],
+  ['配置模型', /配置模型/],
+  ['日常使用', /日常使用/],
+  ['账号、登录与同步', /账号、登录与同步/],
+  ['更新', /<h2 id="update">更新<\/h2>/],
+  ['常见故障排查', /常见故障排查/],
+  ['数据与隐私', /数据与隐私/],
+  ['获取帮助', /获取帮助/],
+];
+for (const [label, re] of guideTopics) check(re.test(guideHtml), `使用指南包含章节：${label}`);
+for (const anchor of ['platform', 'download', 'install', 'model', 'daily', 'account', 'update', 'troubleshoot', 'privacy', 'help']) {
+  check(new RegExp(`id="${anchor}"`).test(guideHtml) && guideHtml.includes(`href="#${anchor}"`), `使用指南目录锚点可用：#${anchor}`);
+}
+check(/v3\.0\.0-alpha\.1/.test(guideHtml) && /最后更新 2026-12-26/.test(guideHtml), '使用指南标注当前版本与更新日期');
+check(guideHtml.includes('fairy.log') && /%APPDATA%\\FairyAI\\audit/.test(guideHtml) && guideHtml.includes('projectark-xingyan@outlook.com')
+  && /SmartScreen/.test(guideHtml) && /SHA-256/.test(guideHtml) && /Ollama/.test(guideHtml) && /Blender 3\.6\+/.test(guideHtml),
+  '使用指南覆盖日志位置、联系邮箱、SmartScreen、SHA-256、Ollama 与 Blender 前提');
+check(/控制中心 → 账号与同步/.test(guideText) && /\/login\//.test(guideHtml)
+  && /WebDAV/.test(guideHtml) && /真实邮件链路尚未验收/.test(guideHtml),
+  '使用指南写清账号入口、/login/、WebDAV 实验边界与真实邮件未验收');
+check(APPROVAL_RISKY_TOOLS.every((t) => guideHtml.includes(t)) && APPROVAL_LOW_RISK_TOOLS.every((t) => guideHtml.includes(t)),
+  '使用指南列出与隐私说明一致的风险/低风险工具名单');
+check(guideHtml.includes('Code signing policy') && /未签名/.test(guideHtml) && /更新清单签名 ≠ 安装包代码签名/.test(guideText),
+  '使用指南写清未签名现状与更新清单签名边界');
+
+// 使用指南的入口：首页（顶栏/首屏/页脚）、发布中心（顶栏/首屏/页脚）、文档中心。
+check((html.match(/href="docs\/guide\.html"/g) || []).length >= 3, '首页在顶栏、首屏与页脚链接使用指南', `${(html.match(/href="docs\/guide\.html"/g) || []).length} 处`);
+check((releaseHtml.match(/href="\.\.\/docs\/guide\.html"/g) || []).length >= 3, '发布中心在顶栏、首屏与页脚链接使用指南', `${(releaseHtml.match(/href="\.\.\/docs\/guide\.html"/g) || []).length} 处`);
+check(docsHub.includes('href="guide.html"') && (guideHtml.includes('href="./"') || guideHtml.includes('href="../docs/"')), '文档中心与使用指南互相可达');
+
+// GitHub 仓库首页入口（不是 Releases）：真实 anchor + rel="noopener"；原有 Releases 链接保留。
+const repoHomePattern = new RegExp(`<a[^>]*href="${REPO_HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*rel="noopener"`);
+check(repoHomePattern.test(html) && repoHomePattern.test(releaseHtml) && repoHomePattern.test(docsHub) && repoHomePattern.test(guideHtml),
+  '首页、发布中心、文档中心与使用指南都有指向 GitHub 仓库首页的真实链接（rel="noopener"）');
+check(html.includes(REPO_RELEASES) && releaseHtml.includes(REPO_RELEASES), 'GitHub Releases 链接保留（未被仓库首页替换）');
+check(/class="tools-gh"[\s\S]{0,700}?<svg class="gh-mark"[^>]*aria-hidden="true"/.test(html)
+  && /class="tools-gh"[\s\S]{0,700}?<svg class="gh-mark"[^>]*aria-hidden="true"/.test(releaseHtml)
+  && /class="tools-gh"[\s\S]{0,700}?<svg class="gh-mark"[^>]*aria-hidden="true"/.test(guideHtml),
+  '顶栏 GitHub 按钮带装饰性 SVG 标记（aria-hidden）');
+const newEnKeys = ['nav.guide', 'tools.github', 'tools.github.label', 'hero.cta3', 'foot.guide', 'foot.repo', 'foot.signing', 'dl.signing',
+  'faq.q9', 'faq.a9', 'faq.a9.link', 'sign.tag', 'sign.h2', 'sign.state', 'sign.intro', 'sign.attrib.zh', 'sign.status.h', 'sign.status.p',
+  'sign.roles.h', 'sign.roles.intro', 'sign.role.authors', 'sign.role.reviewers', 'sign.role.approvers', 'sign.manifest',
+  'sign.link.privacy', 'sign.link.updates', 'sign.link.release', 'sign.link.repo', 'sign.link.terms', 'sign.after'];
+const missingNewEn = newEnKeys.filter((key) => typeof en[key] !== 'string' || !en[key].trim());
+check(missingNewEn.length === 0, '新增的指南、GitHub 与代码签名政策英文键齐全', missingNewEn.join(', ') || `${newEnKeys.length} 个键`);
+check(/Code signing policy/.test(en['sign.h2'] + en['sign.tag']) && /SignPath Foundation/.test(en['sign.intro'])
+  && /SignPath Foundation/.test(en['sign.link.terms']) && /single-maintainer/.test(en['sign.roles.intro']),
+  '英文代码签名政策文案保留 SignPath Foundation 与单维护者事实');
 
 // 站内相对链接与页内锚点：文档/登录页上线前必须自洽，不能出现死链。
 const docLinkSources = ['index.html', 'release/index.html', 'login/index.html', 'docs/index.html', ...Object.keys(docPages)];
@@ -360,7 +504,7 @@ info('\n== 3. 赞助邮箱与付款关键字 ==');
 const siteFiles = {
   'index.html': html, 'site.css': css, 'app.js': app, 'auth.js': auth, 'i18n.js': i18nSrc,
   'release/index.html': releaseHtml, 'login/index.html': loginHtml,
-  'docs/index.html': docsHub, 'docs/privacy.html': privacyHtml, 'docs/account-sync.html': accountSyncHtml,
+  'docs/index.html': docsHub, 'docs/guide.html': guideHtml, 'docs/privacy.html': privacyHtml, 'docs/account-sync.html': accountSyncHtml,
   'docs/updates.html': updatesHtml, 'docs/platforms.html': platformsHtml,
 };
 const email = 'projectark-xingyan@outlook.com';

@@ -27,7 +27,14 @@ public enum RiskCategory
     /// Moving the mouse and typing on this desktop, i.e. acting as the user physically would.
     /// Appended for the same reason as the category above.
     /// </summary>
-    OperateScreenAndInput
+    OperateScreenAndInput,
+
+    /// <summary>
+    /// A registered tool the classification table does not know. Treated as risky so a newly
+    /// added tool cannot run silently before someone classifies it. Appended for the same reason
+    /// as the categories above.
+    /// </summary>
+    UnclassifiedTool
 }
 
 public static class RiskCategoryText
@@ -45,6 +52,7 @@ public static class RiskCategoryText
         RiskCategory.PublishOrCommitCode => "发布或提交代码",
         RiskCategory.ControlExternalDevice => "控制外部设备或服务",
         RiskCategory.OperateScreenAndInput => "操作桌面（鼠标键盘）",
+        RiskCategory.UnclassifiedTool => "未分类工具（按未知风险处理）",
         _ => category.ToString()
     };
 }

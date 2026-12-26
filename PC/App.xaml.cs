@@ -137,8 +137,11 @@ public partial class App : Application
             sc.AddSingleton<IWebChatControl>(sp => new WebChatControl(
                 sp.GetRequiredService<WebChatEndpoint>()));
 
-            // The approval gate is the single door for high-risk actions. Fairy Code engines
-            // reach it through the loopback bridge, so a tool call cannot execute without it.
+            // The approval gate is the single door for high-risk actions: screen operations, MCP,
+            // main-chat tools and Fairy Code all reach it. The global approver is wired to the
+            // shared pending queue once that queue exists (see OnStartup), so a request surfaces
+            // on the island, the control centre and paired devices, and fails closed while no
+            // approval surface is attached.
             sc.AddSingleton<PermissionPolicy>();
             sc.AddSingleton(sp => new ApprovalGate(
                 sp.GetRequiredService<PermissionPolicy>(),
@@ -307,8 +310,9 @@ public partial class App : Application
             // centre can list what this machine really has without re-running it per request.
             sc.AddSingleton<CodingEngineRegistry>();
 
-            // Function Calling tools & services
-            var toolRegistry = new ToolRegistry();
+            // Function Calling tools & services. The registry resolves the gate at call time (the
+            // container is built below), so every main-chat tool call is authorized and audited.
+            var toolRegistry = new ToolRegistry(() => _services.GetRequiredService<ApprovalGate>());
             toolRegistry.Register(new GetCurrentTimeTool());
             toolRegistry.Register(new CalculatorTool());
             toolRegistry.Register(new SystemInfoTool());
@@ -491,6 +495,15 @@ public partial class App : Application
             _island.HideRequested += OnIslandHideRequested;
             _agentCenter.Changed += OnAgentControlChanged;
             _island.SetPendingInteractions(_agentCenter.Pending());
+
+            // The global approval surface. Main-chat tools (delete_note, take_screenshot, clipboard,
+            // Office/3D, Fairy Code launch, ...) and screen operations call AuthorizeAsync without a
+            // task-scoped approver, so they land in the same pending queue the island and dashboard
+            // already show. Wired only after the queue and island exist; until then the gate's
+            // documented fail-closed behaviour applies.
+            _services.GetRequiredService<ApprovalGate>().Approver =
+                new PendingQueueApprover(_agentCenter).AskAsync;
+            Log("Approval gate connected to the shared pending queue");
 
             // Intercept window close → minimize to tray instead of exiting
             _island.Closing += (_, _) => MinimizeToTray();

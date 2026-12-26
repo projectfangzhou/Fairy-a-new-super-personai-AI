@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>文档中心 · 仙灵 FairyAI</title>
-<meta name="description" content="仙灵 FairyAI 文档中心：隐私说明、账号与同步、更新与签名、平台支持与安装。只写已验证的行为、明确的边界，以及还没做到的事。">
+<meta name="description" content="仙灵 FairyAI 文档中心：使用指南、隐私说明、账号与同步、更新与签名、平台支持与安装，共 5 篇中文文档。只写已验证的行为、明确的边界，以及还没做到的事。">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#14211d">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="仙灵 FairyAI">
 <meta property="og:title" content="文档中心 · 仙灵 FairyAI">
-<meta property="og:description" content="隐私说明、账号与同步、更新与签名、平台支持：只写已验证的行为与已知边界。">
+<meta property="og:description" content="使用指南、隐私说明、账号与同步、更新与签名、平台支持：5 篇中文文档，只写已验证的行为与已知边界。">
 <meta property="og:url" content="https://projectark-fairy.de5.net/docs/">
 <meta property="og:image" content="https://projectark-fairy.de5.net/og-image.png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,12 +32,14 @@
     </a>
     <nav class="nav" aria-label="文档导航">
       <a href="./" aria-current="page">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="account-sync.html">账号与同步</a>
       <a href="updates.html">更新与签名</a>
       <a href="platforms.html">平台支持</a>
     </nav>
     <div class="tools">
+      <a class="tools-gh" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener" aria-label="GitHub 仓库：Fairy-a-new-super-personai-AI"><svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
       <a class="tools-link" href="../release/">发布中心</a>
       <a class="tools-link" href="../login/">登录</a>
     </div>
@@ -54,7 +56,7 @@
       <div class="docs-hero-meta mono">
         <span>适用版本 v3.0.0-alpha.1</span>
         <span>最后更新 2026-12-26</span>
-        <span>4 篇文档 · 3 个入口</span>
+        <span>5 篇文档 · 3 个入口</span>
         <span>中文</span>
       </div>
     </div>
@@ -87,7 +89,7 @@
           </li>
           <li>
             <span class="n" aria-hidden="true">04</span>
-            <div><b>审批门有边界</b><p>屏幕操作、Fairy Code 写入与外部调用走审批门；主对话中部分内置工具尚未接入，已在隐私说明标出。</p></div>
+            <div><b>审批与审计</b><p>主对话内置工具统一经过审批门与审计；低风险工具按规则放行仍记审计，风险类别需你批准；屏幕操作、Fairy Code 写入与外部调用在各自入口走同一审批门。</p></div>
           </li>
         </ul>
       </div>
@@ -103,6 +105,12 @@
         </div>
       </div>
       <div class="docs-grid">
+        <a class="doc-card" href="guide.html">
+          <div class="doc-card-top"><span class="doc-card-kind">上手与日常</span><span class="doc-card-arrow" aria-hidden="true">→</span></div>
+          <h3>使用指南</h3>
+          <p>从选平台、下载核对、安装与配置模型，到审批门、账号同步、更新和故障排查的一站式说明。</p>
+          <p class="doc-card-meta">2026-12-26 · 约 10 分钟</p>
+        </a>
         <a class="doc-card" href="account-sync.html">
           <div class="doc-card-top"><span class="doc-card-kind">账号与数据</span><span class="doc-card-arrow" aria-hidden="true">→</span></div>
           <h3>账号与同步</h3>
@@ -144,7 +152,7 @@
       <div class="docs-reading">
         <p class="mono label">阅读约定</p>
         <div>
-          <p>文档随代码版本维护；能力状态以发布中心与仓库实测为准。当前是 alpha 预发布，隐私说明、账号与同步、更新相关的边界会随实现更新；文档以中文提供，英文站为产品摘要。</p>
+          <p>使用指南、隐私说明、账号与同步、更新与签名、平台支持五篇文档随代码版本维护；能力状态以发布中心与仓库实测为准。当前是 alpha 预发布，使用指南与隐私说明里的审批、账号、同步、更新边界会随实现更新；文档以中文提供，英文站为产品摘要。</p>
           <p class="fine">发现文档和实现不一致，或想申请账号注销？发邮件到 <a href="mailto:projectark-xingyan@outlook.com">projectark-xingyan@outlook.com</a>，或在 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/issues" rel="noopener">GitHub 仓库</a> 提 issue。</p>
         </div>
       </div>
@@ -161,9 +169,12 @@
     </div>
     <nav class="foot-nav" aria-label="页脚链接">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="../release/">发布中心</a>
+      <a href="../release/#code-signing-policy">代码签名政策</a>
       <a href="../login/">登录 / 注册</a>
+      <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
       <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a>
       <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
     </nav>

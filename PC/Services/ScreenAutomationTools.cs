@@ -35,6 +35,7 @@ public class MouseClickTool : ITool
     private readonly ScreenActionRunner _runner;
     public MouseClickTool(ScreenActionRunner runner) => _runner = runner;
     public string Name => "mouse_click";
+    public bool SelfGated => true;
     public string Description => "Left-click at screen coordinates (x, y)";
     public List<ToolParameter> Parameters => new()
     {
@@ -61,6 +62,7 @@ public class MouseDoubleClickTool : ITool
     private readonly ScreenActionRunner _runner;
     public MouseDoubleClickTool(ScreenActionRunner runner) => _runner = runner;
     public string Name => "mouse_double_click";
+    public bool SelfGated => true;
     public string Description => "Double-click at screen coordinates (x, y)";
     public List<ToolParameter> Parameters => new()
     {
@@ -87,6 +89,7 @@ public class MouseRightClickTool : ITool
     private readonly ScreenActionRunner _runner;
     public MouseRightClickTool(ScreenActionRunner runner) => _runner = runner;
     public string Name => "mouse_right_click";
+    public bool SelfGated => true;
     public string Description => "Right-click at screen coordinates (x, y)";
     public List<ToolParameter> Parameters => new()
     {
@@ -113,6 +116,7 @@ public class TypeTextTool : ITool
     private readonly ScreenActionRunner _runner;
     public TypeTextTool(ScreenActionRunner runner) => _runner = runner;
     public string Name => "type_text";
+    public bool SelfGated => true;
     public string Description => "Type text into the currently focused input field (supports Chinese)";
     public List<ToolParameter> Parameters => new()
     {
@@ -138,6 +142,7 @@ public class PressKeyTool : ITool
     private readonly ScreenActionRunner _runner;
     public PressKeyTool(ScreenActionRunner runner) => _runner = runner;
     public string Name => "press_key";
+    public bool SelfGated => true;
     public string Description => "Press a key or shortcut. Keys: Enter, Tab, Escape, Space, Backspace, Delete, Home, End, PageUp, PageDown, Up, Down, Left, Right, F1-F5, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+A, Ctrl+S";
     public List<ToolParameter> Parameters => new()
     {
@@ -162,6 +167,7 @@ public class ScrollTool : ITool
     private readonly ScreenActionRunner _runner;
     public ScrollTool(ScreenActionRunner runner) => _runner = runner;
     public string Name => "scroll";
+    public bool SelfGated => true;
     public string Description => "Scroll the mouse wheel. Positive delta scrolls up, negative scrolls down.";
     public List<ToolParameter> Parameters => new()
     {

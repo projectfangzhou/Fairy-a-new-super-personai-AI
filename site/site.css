@@ -160,6 +160,25 @@ a { color: inherit; }
 /* 文档入口不挂 .topbar-center：小屏隐藏发布中心时，文档仍可从顶栏到达。 */
 .topbar-docs { display: inline; }
 
+/* GitHub 仓库入口：紧凑按钮，带 GitHub 标记；小屏只留图标（aria-label 仍可读）。 */
+.tools-gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .16s ease, color .16s ease;
+}
+.tools-gh:hover { border-color: var(--accent); color: var(--accent); }
+.gh-mark { width: 15px; height: 15px; flex: none; fill: currentColor; }
+.gh-text { letter-spacing: .01em; }
+
 .lang {
   display: inline-flex;
   border: 1px solid var(--rule);
@@ -580,7 +599,8 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); text-wrap: pretty; }
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 20px;
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 
 .text-link {
@@ -1122,11 +1142,123 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); text-wrap: pretty; }
   }
 }
 
+/* ---------- 代码签名政策（首页 / 发布中心 / 更新文档共用） ---------- */
+
+#code-signing-policy, .sign-policy-sec { scroll-margin-top: 84px; }
+.sign-policy-sec { border-top: 1px solid var(--rule); }
+.sign-policy-sec .sign-policy { margin-top: 30px; }
+.sign-after { margin-top: 18px; max-width: 84ch; }
+
+.sign-policy {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 26px 28px;
+  max-width: 90ch;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--ink);
+}
+.sign-policy h3 {
+  margin: 14px 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: -.005em;
+  color: var(--ink);
+}
+.sign-policy p {
+  margin: 0;
+  max-width: 80ch;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+.sign-policy .sign-attrib {
+  font-size: 1.06rem;
+  font-weight: 650;
+  line-height: 1.55;
+  letter-spacing: -.005em;
+  color: var(--ink);
+}
+.sign-policy .sign-attrib a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.sign-policy .sign-attrib a:hover { border-bottom-color: var(--accent); }
+.sign-policy .sign-attrib-note { font-size: 12.5px; color: var(--muted); }
+.sign-roles {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+.sign-roles li {
+  margin: 0;
+  padding: 12px 0 13px;
+  border-bottom: 1px solid var(--rule);
+}
+.sign-role-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+  margin: 0 0 4px !important;
+  max-width: none !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  color: var(--ink) !important;
+}
+.sign-role-name b { font-weight: 650; }
+.sign-role-name a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  font-size: 12.5px;
+}
+.sign-role-name a:hover { border-bottom-color: var(--accent); }
+.sign-zh {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+.sign-policy .sign-role-desc { font-size: 13px; line-height: 1.75; }
+.sign-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-top: 12px !important;
+  border-top: 1px solid var(--rule);
+}
+.sign-links .text-link { font-size: 13px; white-space: normal; }
+.release-head-actions { margin-top: 26px; }
+.release-head-actions .cta { margin-top: 0; }
+
+@media (max-width: 620px) {
+  .sign-policy { padding: 20px 18px; }
+  .sign-policy .sign-attrib { font-size: 1rem; }
+  .release-head-actions .cta { width: 100%; justify-content: space-between; }
+}
+
 /* ---------- 响应式 ---------- */
 
+/* 顶栏在窄桌面/平板收紧间距，给 GitHub、使用指南与发布中心留位；发布中心在 700–980px 恢复。 */
+@media (max-width: 1180px) {
+  .nav { gap: 16px; }
+  .tools { gap: 12px; }
+}
+
 @media (max-width: 1080px) {
+  .nav { gap: 12px; }
+  .tools { gap: 10px; }
+  .topbar-center { display: none; }
   .downloads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .download-linux { grid-column: 1 / -1; }
+}
+
+@media (max-width: 980px) and (min-width: 700px) {
+  .topbar-center { display: inline; }
 }
 
 @media (max-width: 980px) {
@@ -1151,6 +1283,10 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); text-wrap: pretty; }
   .topbar-in { gap: 14px; min-height: 58px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
   .tools { gap: 12px; }
   .topbar-center { display: none; }
+  /* 手机上指南走首屏按钮与页脚；顶栏 GitHub 只留图标，避免挤压语言切换。 */
+  .topbar-guide { display: none; }
+  .gh-text { display: none; }
+  .tools-gh { padding: 5px 8px; }
   .brand-sub { display: none; }
   .hero { padding: 40px 0 0; }
   .hero-grid { gap: 34px; }
@@ -1232,4 +1368,10 @@ p { margin: 0 0 16px; max-width: 68ch; color: var(--ink); text-wrap: pretty; }
   .qa summary { font-size: 14.5px; }
   .qa details p { padding-right: 0; }
   .foot-in { flex-direction: column; gap: 22px; }
+}
+
+@media (max-width: 390px) {
+  .topbar-in { gap: 10px; }
+  .tools { gap: 8px; }
+  .tools-gh { padding: 4px 7px; }
 }

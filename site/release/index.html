@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>发布中心 · 仙灵 FairyAI</title>
-<meta name="description" content="仙灵 FairyAI 的发布留档：当前版本、各平台安装包、SHA-256、本版改动与已知边界，以及 Windows 安装包内置的签名更新检查。">
+<meta name="description" content="仙灵 FairyAI 的发布留档：当前版本、各平台安装包、SHA-256、本版改动与已知边界，Windows 安装包内置的签名更新检查，以及代码签名政策与使用指南。">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#14211d">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -24,12 +24,15 @@
     </a>
     <nav class="nav" aria-label="发布中心导航">
       <a href="./" aria-current="page">发布中心</a>
+      <a href="../docs/guide.html">使用指南</a>
       <a href="../docs/">文档</a>
       <a href="../index.html#download">下载</a>
       <a href="../login/">登录</a>
       <a href="../index.html#faq">常见问题</a>
+      <a href="#code-signing-policy">代码签名</a>
     </nav>
     <div class="tools">
+      <a class="tools-gh" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener" aria-label="GitHub 仓库：Fairy-a-new-super-personai-AI"><svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
       <a class="tools-link" href="../index.html">返回产品站</a>
     </div>
   </div>
@@ -48,6 +51,12 @@
           <p class="release-meta mono">构建 2026-12-26 · 预发布 · WINDOWS / ANDROID / LINUX 预览</p>
         </div>
         <span class="download-flag">预发布</span>
+      </div>
+      <div class="actions release-head-actions">
+        <a class="cta" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener"><svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub 仓库</span><span class="arrow" aria-hidden="true">↗</span></a>
+        <a class="cta dark" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener"><span>GitHub Releases</span><span class="arrow" aria-hidden="true">↗</span></a>
+        <a class="cta dark" href="../docs/guide.html"><span>使用指南</span><span class="arrow" aria-hidden="true">→</span></a>
+        <a class="cta dark" href="#code-signing-policy"><span>代码签名政策</span><span class="arrow" aria-hidden="true">↓</span></a>
       </div>
     </div>
   </section>
@@ -71,7 +80,7 @@
           <div class="download-actions release-actions">
             <a class="cta dark" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI_Setup_3.0.0-alpha.1.exe" download><span>下载 Windows 安装包</span><span class="arrow" aria-hidden="true">↓</span></a>
           </div>
-          <p class="fine">安装包没有数字代码签名，系统可能提示“未知发布者”；已内置签名更新检查。需要 .NET 10 桌面运行时与 WebView2。</p>
+          <p class="fine">代码签名政策已公布，但签名尚未生效：安装包仍没有数字代码签名，系统可能提示“未知发布者”或触发 SmartScreen。已内置签名更新检查。需要 .NET 10 桌面运行时与 WebView2。</p>
         </article>
 
         <article class="download" data-platform="android">
@@ -118,7 +127,10 @@
             <li>产品站首屏改为「你的个人 AI，只属于你」，并清理了过时文案与失效链接。</li>
             <li>下载区给出真实安装包、体积与 SHA-256，支持一键复制校验和。</li>
             <li>登录界面独立为 <a class="text-link" href="../login/">/login/</a>：登录、注册、邮箱验证、密码恢复与退出登录都在这一页；网页与桌面端共用同一个 Supabase 身份，但各自登录。账号删除当前没有自助入口，需通过邮箱联系维护者。</li>
-            <li>新增<a class="text-link" href="../docs/">文档中心</a>与<a class="text-link" href="../docs/privacy.html">隐私说明</a>，并同步账号、更新签名与平台边界。</li>
+            <li>新增<a class="text-link" href="../docs/">文档中心</a>与<a class="text-link" href="../docs/privacy.html">隐私说明</a>，并同步账号、更新签名与平台边界；文档中心现含<a class="text-link" href="../docs/guide.html">使用指南</a>，覆盖安装、模型配置、审批门、账号同步、更新与故障排查。</li>
+            <li><strong>主对话内置工具统一接入审批门与审计</strong>：低风险工具按代码中的封闭名单规则放行并写入审计，删除笔记、截屏送视觉、剪贴板、翻译、运行技能、Fairy Code 启动、Office/3D 等风险动作需要你批准；未分类的新工具默认按未知风险要求批准。审批请求进入与屏幕操作相同的待审批队列，在对话面板、控制中心或配对手机上处理，拒绝、取消、超时或没有审批界面时不执行。</li>
+            <li>审计日志默认写入 <code>%APPDATA%\FairyAI\audit</code>；该位置不可写（例如被安全软件拦截）时回退到应用目录 <code>audit\</code>（与 <code>fairy.log</code> 同级）；两处都不可写时审批门按失败关闭拒绝执行。审计只记审批决策，工具名、参数与结果片段仍写入 <code>fairy.log</code>。</li>
+            <li>新增 <a class="text-link" href="../docs/updates.html#code-signing-policy">Code signing policy</a>（SignPath Foundation 固定署名、Authors / Reviewers / Approvers 单维护者事实、隐私链接，并写明尚未签名）；首页、发布中心、文档中心与使用指南增加 GitHub 仓库入口。</li>
             <li>Windows、Android、安装器与产品站统一使用新的应用图标。</li>
             <li>修复控制中心首次打开停在会话令牌登录页，以及账号与动态壁纸面板一直显示「读取中…」的问题；账号、壁纸操作结果现在能在下一次轮询后保留至少 8 秒。</li>
             <li>Windows 安装包内置签名更新检查；桌面端更新公钥修正为与 Android 和离线密钥一致的 ECDSA P-256 公钥。</li>
@@ -128,7 +140,7 @@
         <div>
           <h3>已知边界</h3>
           <ul class="bullets">
-            <li>Windows 安装包没有数字代码签名，系统可能提示未知发布者；这不是“已受信任”的签名。</li>
+            <li>代码签名政策已公布，但签名尚未生效：Windows 安装包仍没有数字代码签名，系统可能提示未知发布者；这不是“已受信任”的签名。</li>
             <li>真实邮箱的注册验证回跳与重置邮件链路尚未验收；账号页面状态用模拟响应覆盖。</li>
             <li>Android 是已配对电脑的伴侣端，不单独登录网页账号；更新清单配置未随 APK 内置。</li>
             <li>Linux 预览包未在 Ubuntu/Debian 真机启动过；只有文本对话与设置，没有安装器、托盘、自启动或账号入口。</li>
@@ -147,7 +159,7 @@
       <div class="notes">
         <p><b>客户端配置</b><span>Windows 安装包把 <code>updates.json</code> 放在应用目录（与 <code>MyAiAssistant.exe</code> 同级），安装器不需要写用户 AppData；应用优先读取 <code>%APPDATA%\FairyAI\updates.json</code>，没有时回退到应用目录。配置里只有清单地址与公钥，不含任何秘密。</span></p>
         <p><b>清单地址</b><span><a class="text-link" href="../update-manifest.json">update-manifest.json</a>。应用启动后与每 6 小时读取一次，先验签再接受，并拒绝回滚与过期清单。</span></p>
-        <p><b>签名</b><span>ECDSA P-256 + SHA-256（IEEE P1363），公钥编译进桌面端与 Android 端；清单、每个平台条目与产物 SHA-256 都在签名范围内。离线私钥不入库。</span></p>
+        <p><b>签名</b><span>ECDSA P-256 + SHA-256（IEEE P1363），公钥编译进桌面端与 Android 端；清单、每个平台条目与产物 SHA-256 都在签名范围内。离线私钥不入库。更新清单签名只用于更新校验，不是安装包代码签名；Windows 安装包目前仍未签名，见<a class="text-link" href="#code-signing-policy">代码签名政策</a>。</span></p>
         <p><b>当前版本</b><span>清单条目与本页三个包的 SHA-256 一致；首次安装后检查结果为“当前已是最新”，不会弹出更新提示。</span></p>
         <p><b>Android 与 Linux</b><span>两端的更新清单配置未随包内置；Android 端验签代码与测试套件已存在，Linux 端的更新检查尚未接通。新版本请回到本页下载。</span></p>
         <p><b>有效期</b><span>本清单签发于 2026-12-26，到期日为 2027-03-26；到期前必须用离线密钥重签，否则客户端会拒绝。</span></p>
@@ -163,6 +175,48 @@
     </div>
   </section>
 
+  <section class="sec sign-policy-sec" id="code-signing-policy">
+    <div class="wrap">
+      <p class="sectag mono">§ 04 <span>代码签名政策</span></p>
+      <div class="sec-head">
+        <h2>Code signing policy <span>代码签名政策</span></h2>
+        <span class="stamp big" data-state="planned"><i class="dot" aria-hidden="true"></i><span>尚未生效</span></span>
+      </div>
+      <p class="intro">Windows 安装包仍在按 SignPath Foundation 的免费代码签名要求准备签名；在申请获批并实际签出安装包之前，签名尚未生效，当前 Windows 下载仍是未签名文件，SmartScreen 可能提示“未知发布者”。</p>
+      <div class="sign-policy" data-policy>
+        <p class="sign-attrib">Free code signing provided by <a href="https://about.signpath.io" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener">SignPath Foundation</a>.</p>
+        <p class="sign-attrib-note">这是 SignPath Foundation 免费代码签名项目要求的固定署名，说明本项目准备使用的签名服务与证书来源；它不代表当前安装包已经完成签名（见下方当前状态）。</p>
+        <h3>当前状态：尚未签名</h3>
+        <p>当前发布的 Windows 安装包（v3.0.0-alpha.1，FairyAI_Setup_3.0.0-alpha.1.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对本页与发布区的 SHA-256，不要仅凭文件名运行。</p>
+        <h3>角色与成员：单维护者项目</h3>
+        <p>当前是单维护者项目：仓库只有一位维护者，以下三个角色均由仓库所有者 @projectfangzhou 担任。这不是长期承诺；如果增加维护者或调整分工，本页与产品站会同步更新。</p>
+        <ul class="sign-roles">
+          <li>
+            <p class="sign-role-name"><b>Authors</b> <span class="sign-zh">作者</span> <a class="mono" href="https://github.com/projectfangzhou" rel="noopener">@projectfangzhou</a></p>
+            <p class="sign-role-desc">受信任修改仓库源码；当前为仓库所有者。</p>
+          </li>
+          <li>
+            <p class="sign-role-name"><b>Reviewers</b> <span class="sign-zh">审查者</span> <a class="mono" href="https://github.com/projectfangzhou" rel="noopener">@projectfangzhou</a></p>
+            <p class="sign-role-desc">外部提交的每一个 pull request 在合并前都由维护者审查。</p>
+          </li>
+          <li>
+            <p class="sign-role-name"><b>Approvers</b> <span class="sign-zh">批准者</span> <a class="mono" href="https://github.com/projectfangzhou" rel="noopener">@projectfangzhou</a></p>
+            <p class="sign-role-desc">每一次签名请求都由维护者人工批准；不会仅因为存在某个工作流或 tag 就自动批准。</p>
+          </li>
+        </ul>
+        <p>更新清单的 ECDSA P-256 签名只用于更新校验，不是安装包代码签名，也不会让 Windows 把安装包识别为可信发布者。</p>
+        <p class="sign-links">
+          <a class="text-link" href="../docs/privacy.html">隐私说明 / Privacy policy</a>
+          <a class="text-link" href="../docs/updates.html#code-signing-policy">更新与签名说明</a>
+          <a class="text-link" href="../index.html#code-signing-policy">产品站 · 代码签名政策</a>
+          <a class="text-link" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
+          <a class="text-link" href="https://signpath.org/terms.html" rel="noopener">SignPath Foundation 条款</a>
+        </p>
+      </div>
+      <p class="fine sign-after">签名生效后，本页、产品站与更新文档会同步写明“已签名”的版本与验证方式；在那之前，请把任何“已签名”的说法视为不准确，并以本页列出的 SHA-256 核对下载。</p>
+    </div>
+  </section>
+
 </main>
 
 <footer class="foot">
@@ -173,9 +227,12 @@
     </div>
     <nav class="foot-nav" aria-label="页脚链接">
       <a href="../docs/">文档中心</a>
+      <a href="../docs/guide.html">使用指南</a>
       <a href="../docs/privacy.html">隐私说明</a>
       <a href="../index.html#download">下载 · Windows / Android / Linux</a>
       <a href="./">发布中心</a>
+      <a href="#code-signing-policy">代码签名政策 · Code signing policy</a>
+      <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
       <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a>
       <a href="../login/">登录 / 注册</a>
       <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>

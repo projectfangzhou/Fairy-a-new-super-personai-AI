@@ -4,7 +4,7 @@
 
 | 文件 | 状态 | 已完成 / 未完成 |
 | --- | --- | --- |
-| [new-version-checklist.md](new-version-checklist.md) | 实施中 | 64 / 29 |
+| [new-version-checklist.md](new-version-checklist.md) | 实施中 | 70 / 25 |
 | [v2.0-checklist.md](v2.0-checklist.md) | 实施中 | 51 / 73 |
 
 重新统计：

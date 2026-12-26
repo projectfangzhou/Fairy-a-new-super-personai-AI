@@ -26,12 +26,14 @@
     </a>
     <nav class="nav" aria-label="文档导航">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="account-sync.html">账号与同步</a>
       <a href="updates.html">更新与签名</a>
       <a href="platforms.html" aria-current="page">平台支持</a>
     </nav>
     <div class="tools">
+      <a class="tools-gh" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener" aria-label="GitHub 仓库：Fairy-a-new-super-personai-AI"><svg class="gh-mark" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-text">GitHub</span></a>
       <a class="tools-link" href="../release/">发布中心</a>
       <a class="tools-link" href="../login/">登录</a>
     </div>
@@ -44,6 +46,7 @@
       <p class="mono docs-side-label">文档中心</p>
       <nav class="docs-nav" aria-label="文档目录">
         <a href="./">总览</a>
+        <a href="guide.html">使用指南</a>
         <a href="privacy.html">隐私说明</a>
         <a href="account-sync.html">账号与同步</a>
         <a href="updates.html">更新与签名</a>
@@ -77,7 +80,7 @@
       <div class="doc-body">
         <div class="doc-callout">
           <b>先看结论</b>
-          <p>Windows 10 / 11 x64 是完整桌面端，包未签名，可能触发 SmartScreen，需要 .NET 10 桌面运行时与 WebView2；Android 7.0+ 是已配对电脑的伴侣端，不跑重模型或虚拟机，不单独登录网页账号；Linux 是实验预览，只有文本对话与设置，更新未接通。三个平台的包都托管在 GitHub Releases，下载后请先核对 SHA-256。</p>
+          <p>Windows 10 / 11 x64 是完整桌面端，包未签名（代码签名政策已公布，但签名尚未生效），可能触发 SmartScreen，需要 .NET 10 桌面运行时与 WebView2；Android 7.0+ 是已配对电脑的伴侣端，不跑重模型或虚拟机，不单独登录网页账号；Linux 是实验预览，只有文本对话与设置，更新未接通。三个平台的包都托管在 GitHub Releases，下载后请先核对 SHA-256。</p>
         </div>
 
         <h2 id="overview">一览：三个平台，三种状态</h2>
@@ -112,13 +115,13 @@
 
         <h2 id="windows">Windows 桌面端（完整版）</h2>
         <p>Windows 10 / 11 · x64，基于 .NET 10 WPF。这是三个平台里唯一具备完整功能的版本：本机对话、模型自配、工具审批、屏幕操作、Fairy Code、控制中心与账号面板；与 Android 配对时，由电脑端发起一次性邀请码并持有执行能力。其中屏幕操作的真实桌面端到端仍在验收，能力状态以<a href="../index.html#capabilities">能力台账</a>为准。</p>
-        <p>工具审批按风险分级，不是“所有操作都要点允许”：屏幕操作、Fairy Code 写入、MCP 与 Home Assistant 等入口会进审批门，低风险操作按规则放行，风险类别必须经你批准；EFI、启动目录、系统配置库、驱动目录、Secure Boot 配置与物理磁盘的直接写入由策略硬拒绝，没有“用户同意即可”的路径。主对话栏中部分内置工具（如删除笔记、截图并送视觉分析）尚未统一接入审批门，属于 alpha 已知缺口，详见<a href="privacy.html#control">隐私说明 · 工具审批与审计</a>。</p>
+        <p>工具审批按风险分级，不是“所有操作都要点允许”：主对话内置工具调用现在统一经过审批门与审计，低风险工具按规则放行并记入审计，风险类别必须经你批准，未分类的新工具默认按未知风险要求批准；没有可用审批界面、被拒绝、取消或超时时，工具不执行。屏幕操作、Fairy Code 写入、MCP 与 Home Assistant 等入口在各自入口经过同一审批门；Fairy Code 工作区外的写入与命令执行仍需逐次批准。EFI、启动目录、系统配置库、驱动目录、Secure Boot 配置与物理磁盘的直接写入由策略硬拒绝，没有“用户同意即可”的路径。审批决策写入本机审计：默认在 <code>%APPDATA%\FairyAI\audit</code>，该位置不可写时回退到应用目录 <code>audit\</code>；两处都不可写时，审批门无法记录决策，所有经审批门的工具调用（包括低风险工具）都会被拒绝执行（返回“未执行：审批门不可用（…）”）。详见<a href="privacy.html#control">隐私说明 · 工具审批与审计</a>。</p>
         <p>运行需要 <strong>.NET 10 桌面运行时与 WebView2</strong>；安装器会检查并按需安装。当前安装包的信息：</p>
         <ul>
           <li><strong>安装包</strong>：<code>FairyAI_Setup_3.0.0-alpha.1.exe</code></li>
           <li><strong>体积</strong>：115.8 MB（121,401,023 B）</li>
           <li><strong>SHA-256</strong>：<code>d9ee829e216205d6de69f82d4365b01bfa718c1d7e9bdbbfcf35c3e64e5041eb</code></li>
-          <li><strong>签名</strong>：没有数字代码签名；系统可能提示“未知发布者”，也可能触发 SmartScreen。</li>
+          <li><strong>签名</strong>：没有数字代码签名；系统可能提示“未知发布者”，也可能触发 SmartScreen。项目已公布 <a href="../index.html#code-signing-policy">Code signing policy</a>，但签名尚未生效。</li>
         </ul>
         <ol>
           <li>从<a href="../release/">发布中心</a>下载安装包，并对照页面上的 SHA-256 核对文件（命令见<a href="updates.html#verify-download">如何核对下载</a>）。</li>
@@ -191,10 +194,10 @@
         <div class="doc-callout">
           <b>alpha 已知边界：Windows 安装验收与签名</b>
           <p>维护者的 Windows 11 测试机上装有火绒安全软件。正式安装包（未签名）在静默安装时，全部文件都已复制成功，但最后写入当前用户（HKCU）卸载注册表项被拦截，安装失败并自动回滚。换用去掉该注册表写入的临时验证包后，安装成功并完成了真实窗口验收；验证包只用于验收，不对外发布。正式发布包尚未在安全软件放行或没有拦截的环境里完成整包安装。</p>
-          <p>交互式安装可能会弹出安全软件的允许框；如果你的安装被拦截，请按安全软件提示处理，或换一台机器重试。安装包没有数字代码签名，不要把它当作已通过 SmartScreen 或杀毒软件验证；请先核对 SHA-256 再运行。</p>
+          <p>交互式安装可能会弹出安全软件的允许框；如果你的安装被拦截，请按安全软件提示处理，或换一台机器重试。代码签名政策已公布，但签名尚未生效：安装包仍没有数字代码签名，不要把它当作已通过 SmartScreen 或杀毒软件验证；请先核对 SHA-256 再运行。</p>
         </div>
         <ul>
-          <li><strong>Windows</strong>：正式包尚未在放行环境完成整包安装；安装包无数字代码签名，SmartScreen 与杀毒软件验证均未验收。</li>
+          <li><strong>Windows</strong>：正式包尚未在放行环境完成整包安装；代码签名政策已公布但签名尚未生效，安装包无数字代码签名，SmartScreen 与杀毒软件验证均未验收。</li>
           <li><strong>Android</strong>：只在 API 34 模拟器上核实了图标、启动页与首次启动向导，未做真机验收；不单独登录网页账号；更新配置未内置。</li>
           <li><strong>Linux</strong>：未在 Ubuntu / Debian 真机启动过；只有文本对话与设置；没有安装器、托盘、自启动、账号、配对与 Fairy Code；更新未接通。</li>
           <li><strong>账号与同步</strong>：真实邮箱链路与真实 WebDAV 未验收，保险库解锁与存储连接的设置入口尚未接出；详见<a href="account-sync.html#limits">账号与同步 · alpha 已知边界</a>。</li>
@@ -218,9 +221,12 @@
     </div>
     <nav class="foot-nav" aria-label="页脚链接">
       <a href="./">文档中心</a>
+      <a href="guide.html">使用指南</a>
       <a href="privacy.html">隐私说明</a>
       <a href="../release/">发布中心</a>
+      <a href="../release/#code-signing-policy">代码签名政策</a>
       <a href="../login/">登录 / 注册</a>
+      <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI" rel="noopener">GitHub 仓库</a>
       <a href="../index.html#faq">常见问题</a>
       <a href="mailto:projectark-xingyan@outlook.com">联系邮箱</a>
     </nav>

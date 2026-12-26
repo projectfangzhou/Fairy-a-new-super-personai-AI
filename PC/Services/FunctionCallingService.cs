@@ -101,7 +101,7 @@ public class FunctionCallingService
             {
                 var tc = toolCalls[i];
                 Log($"Tool call: {tc.Name}({tc.Arguments})");
-                var result = await _tools.ExecuteToolCallAsync(tc.Name, tc.Arguments);
+                var result = await _tools.ExecuteToolCallAsync(tc.Name, tc.Arguments, ct);
                 Log($"Tool result: {result[..Math.Min(200, result.Length)]}");
 
                 messages.Add(new LoopMessage

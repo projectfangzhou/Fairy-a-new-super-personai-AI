@@ -35,10 +35,48 @@ public sealed partial class OperationAudit
 
     public OperationAudit(string? directory = null)
     {
-        var root = directory ?? Path.Combine(
+        if (directory is not null)
+        {
+            Directory.CreateDirectory(directory);
+            _path = Path.Combine(directory, "operations.jsonl");
+            return;
+        }
+
+        // The default location is %APPDATA%\FairyAI\audit. Some security products block an
+        // unsigned build from writing under %APPDATA% while still allowing the application's own
+        // directory (where fairy.log already lives). If the primary location cannot be written,
+        // fall back there rather than making every audited tool fail. The audit stays local; the
+        // privacy note documents both possible locations.
+        var primary = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FairyAI", "audit");
-        Directory.CreateDirectory(root);
-        _path = Path.Combine(root, "operations.jsonl");
+        var fallback = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "audit");
+        _path = Path.Combine(ChooseWritable(primary, fallback), "operations.jsonl");
+    }
+
+    private static string ChooseWritable(string primary, string fallback)
+    {
+        if (CanWrite(primary)) return primary;
+        if (CanWrite(fallback)) return fallback;
+        // Neither is writable. Keep the primary path so Record throws and the gate fails closed;
+        // an unwritable audit trail must not silently look like a successful decision.
+        return primary;
+    }
+
+    private static bool CanWrite(string directory)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var probe = Path.Combine(directory, ".audit-write-probe-" + Guid.NewGuid().ToString("N"));
+            using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                stream.WriteByte(0);
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     public string LogPath => _path;
