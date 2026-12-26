@@ -1,4 +1,4 @@
-﻿; 仙灵（FairyAI）Windows 安装脚本 —— Inno Setup 6 / 7
+; 仙灵（FairyAI）Windows 安装脚本 —— Inno Setup 6 / 7
 ;
 ; 构建前先跑：dotnet build PC\MyAiAssistant.csproj -c Release
 ; 应用首次启动会自己弹纸/墨配置向导，所以安装器不再写 config.json，
@@ -27,6 +27,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 DisableDirPage=no
+SetupIconFile=..\Assets\appicon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Files]

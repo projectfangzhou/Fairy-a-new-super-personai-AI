@@ -28,6 +28,7 @@ internal static class Program
             DeleteAccount();
             Persistence();
             Pkce();
+            AccountDefaultsAndOverrides();
 
             Console.WriteLine($"All {_checks} account checks passed.");
             return 0;
@@ -366,6 +367,41 @@ internal static class Program
         Check(url.StartsWith("https://demo.supabase.co/auth/v1/authorize?"), "the authorise URL keeps the base path");
         Check(url.Contains("code_challenge_method=S256"), "the URL asks for S256");
         Check(url.Contains("state=st"), "the URL carries the state");
+    }
+
+    // ----------------------------------------------------------------- 11
+
+    private static void AccountDefaultsAndOverrides()
+    {
+        // No config file at all: the app now uses the same public project as the website,
+        // so the control centre's account panel works without a hand-written config.json.
+        var missing = Path.Combine(Path.GetTempPath(), "fairyai-no-config-" + Guid.NewGuid().ToString("N") + ".json");
+        var (defaultUrl, defaultKey) = AccountSettings.Read(missing);
+        Check(defaultUrl == AccountDefaults.AuthBaseUrl, "no config falls back to the website's project");
+        Check(defaultKey == AccountDefaults.PublishableKey, "no config falls back to the public publishable key");
+        Check(AccountSettings.LooksLikeHttps(defaultUrl), "the shared project is https");
+
+        var path = Path.Combine(Path.GetTempPath(), "fairyai-config-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(path, "{\"Account\":{\"AuthBaseUrl\":\"https://own.example\",\"PublishableKey\":\"pk_own\"}}");
+            var (ownUrl, ownKey) = AccountSettings.Read(path);
+            Check(ownUrl == "https://own.example" && ownKey == "pk_own", "an explicit project overrides both defaults");
+
+            File.WriteAllText(path, "{\"Account\":{\"AuthBaseUrl\":\"\",\"PublishableKey\":\"\"}}");
+            (ownUrl, ownKey) = AccountSettings.Read(path);
+            Check(ownUrl == AccountDefaults.AuthBaseUrl && ownKey == AccountDefaults.PublishableKey,
+                "empty account values fall back instead of leaving the feature off");
+
+            File.WriteAllText(path, "not json");
+            (ownUrl, ownKey) = AccountSettings.Read(path);
+            Check(ownUrl == AccountDefaults.AuthBaseUrl && ownKey == AccountDefaults.PublishableKey,
+                "a corrupt config does not make the account feature look unconfigured");
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     // ----------------------------------------------------------------- helpers

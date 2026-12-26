@@ -189,16 +189,34 @@ public class TrayIconService : IDisposable
 
     private static System.Drawing.Icon LoadIcon()
     {
-        // Draw a simple purple circle icon at runtime (no external asset needed)
+        // The same app icon as the executable and the window. The tray wants the small
+        // frame; when the shipped file is missing we fall back to the executable's own icon
+        // rather than painting a placeholder that belongs to no brand.
+        var assets = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "appicon.ico");
+        if (File.Exists(assets))
+        {
+            try { return new System.Drawing.Icon(assets, System.Windows.Forms.SystemInformation.SmallIconSize); }
+            catch { /* fall through to the executable icon */ }
+        }
+
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe) && System.Drawing.Icon.ExtractAssociatedIcon(exe) is { } fromExe)
+                return fromExe;
+        }
+        catch { /* the old fallback below still gives the tray a visible mark */ }
+
         using var bmp = new System.Drawing.Bitmap(32, 32);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(123, 104, 238)); // #7b68ee
-            g.FillEllipse(brush, 4, 4, 24, 24);
+            using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(15, 14, 20));
+            g.FillEllipse(brush, 2, 2, 28, 28);
+            using var ring = new System.Drawing.Pen(System.Drawing.Color.FromArgb(90, 140, 255), 3f);
+            g.DrawEllipse(ring, 7, 7, 18, 18);
         }
-        var hIcon = bmp.GetHicon();
-        return System.Drawing.Icon.FromHandle(hIcon);
+        return System.Drawing.Icon.FromHandle(bmp.GetHicon());
     }
 
     private void Log(string msg)

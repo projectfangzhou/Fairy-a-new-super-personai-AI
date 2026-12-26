@@ -33,6 +33,18 @@ public partial class ControlCenterWindow : Window
             Host.Children.Add(_webView);
             await _webView.EnsureCoreWebView2Async();
 
+            // The account panel links to the public portal. Open that in the user's browser so the
+            // control centre stays on its own local page; an http(s) target in a new window is
+            // never loaded into the privileged local view.
+            _webView.CoreWebView2.NewWindowRequested += (_, args) =>
+            {
+                args.Handled = true;
+                if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var target)) return;
+                if (target.Scheme != Uri.UriSchemeHttps && target.Scheme != Uri.UriSchemeHttp) return;
+                try { Process.Start(new ProcessStartInfo(target.AbsoluteUri) { UseShellExecute = true }); }
+                catch { /* the link is optional; a failed browser launch must not break the window */ }
+            };
+
             var injected = false;
             _webView.NavigationCompleted += async (_, args) =>
             {

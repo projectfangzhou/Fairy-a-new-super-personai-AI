@@ -284,8 +284,10 @@ public partial class App : Application
                 wallpaper: sp.GetRequiredService<AccountControl>()));
             // Accounts, the encrypted vault and the dynamic wallpaper. One control object owns all
             // three because they answer the same question: what may this machine do with the user's
-            // own data right now. The account service is read from config.json, and with no project
-            // configured every screen answers "未启用" instead of failing at a request.
+            // own data right now. With no Account section in config.json the client uses the same
+            // public Supabase project as the website, so the shared identity works out of the box;
+            // an explicit project in config.json overrides it. A missing project or a network
+            // failure still leaves every local feature working.
             sc.AddSingleton(sp =>
             {
                 var (authBaseUrl, publishableKey) = MyAiAssistant.Services.Account.AccountSettings.Read();

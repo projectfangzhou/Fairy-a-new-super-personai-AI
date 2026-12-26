@@ -7,6 +7,8 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Platforms>x64</Platforms>
+    <!-- The one app icon: the executable, the window and the tray all read this. -->
+    <ApplicationIcon>Assets\appicon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- Versions kept from the original HintPath references; only the delivery mechanism changed. -->

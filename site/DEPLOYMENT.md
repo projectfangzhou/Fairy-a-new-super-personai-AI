@@ -1,23 +1,25 @@
-# 独立产品站部署
+# 独立产品站部署（2026-12-26 更新）
 
 本目录是纯静态产品站与账号门户；账号认证由独立的 Supabase Auth 提供。只发布 `dist`，不发布检查脚本、配置、凭据、`keepalive` Worker 源码或其他仓库目录。
 
 ## 构建与发布
 
 ```powershell
+cd site
 node check.mjs
 node build.mjs
 npx wrangler pages deploy dist --project-name fairyai-site --branch main
 ```
 
-构建仅复制 `index.html`、`site.css`、`app.js`、`i18n.js`、`favicon.svg`；`node check.mjs` 当前全部通过。
-
+- 构建复制 12 个公开资源：`index.html`、`site.css`、`app.js`、`i18n.js`、`site.webmanifest`、`favicon.ico`、`favicon-32.png`、`favicon-16.png`、`apple-touch-icon.png`、`icon-192.png`、`icon-512.png`、`og-image.png`；`node check.mjs` 全部通过。
 - 线上地址：<https://projectark-fairy.de5.net/>（自定义域名，2026-12-25 激活）
 - Pages 默认域名：<https://fairyai-site.pages.dev/>
-- 2026-12-25 18:34 +08:00 的部署：<https://3971e63c.fairyai-site.pages.dev>，源码提交 `31d13cf`
+- 2026-12-26 部署：<https://ec67870c.fairyai-site.pages.dev>（本轮优化：个人 AI 文案、应用图标、下载区、账号门户与端点联动）
 - 回滚：Cloudflare Pages 项目 `fairyai-site` 的 Deployments 历史里选择旧部署回滚；用 `npx wrangler pages deployment list --project-name fairyai-site` 查看记录。
 
-2026-12-25 公网验证：`https://projectark-fairy.de5.net/` 与 `https://fairyai-site.pages.dev/` 均返回 200，内容为当前构建（含账号表单与 Supabase 前端代码）。
+2026-12-26 公网验证：`https://projectark-fairy.de5.net/` 与 `https://fairyai-site.pages.dev/` 均返回 200，标题为「仙灵 FairyAI · 只属于你的个人 AI」；`/icon-512.png`、`/og-image.png`、`/site.webmanifest`、`/app.js` 均为 200。
+
+> 本机访问 `api.cloudflare.com` 时 IPv6 不通，wrangler 会报 `fetch failed`；用 `$env:NODE_OPTIONS='--dns-result-order=ipv4first'` 后 `whoami` 与部署均恢复正常。
 
 ## 域名与 DNS
 
@@ -26,19 +28,41 @@ npx wrangler pages deploy dist --project-name fairyai-site --branch main
 - Cloudflare 的 Pages 自定义域名接口不会自动创建 DNS 记录；当前 wrangler 登录令牌也没有 DNS 写权限。以后修改这条 CNAME 需要账号持有人在 Cloudflare 后台操作，或另配带 `DNS:Edit` 权限的 API Token。
 - `forallteammates.dpdns.org`、`projectfangzhou.dpdns.org` 的服务未改动。
 
+## 下载与安装包（GitHub Releases）
+
+产品站现在自带「下载」区，不再链接尚未上线的发布中心 `/release/`。安装包由 GitHub Releases 托管，页面直接给出平台、版本、体积、构建日期、SHA-256 与发布页：
+
+- 发布页：<https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.1>
+- Windows 安装包：`v3.0.0-alpha.1 / FairyAI_Setup_3.0.0-alpha.1.exe`，103.6 MB，SHA-256 `c2b98d3a15d3eed745e5c15a855409518a6c4ee076c06c8b1ef99081b464651a`
+- Android APK：`v3.0.0-alpha.1 / FairyAI-Android-3.0.0-alpha.1.apk`，59.7 MB，SHA-256 `0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01`
+- Windows 构建：`dotnet build PC/MyAiAssistant.csproj -c Release`，再用 Inno Setup 7 编译 `PC/Installer/FairyAI_Setup.iss`；安装包当前 **没有** 数字代码签名（`Get-AuthenticodeSignature` 为 `NotSigned`），系统可能提示未知发布者。
+- Android 构建：`Android/build-release.ps1`（签名材料在仓库外 `~/.fairyai-keys`）；APK 由发布密钥签名，`apksigner` 证书 DN 为 `CN=ProjectARK, OU=FairyAI, O=ProjectARK`。
+- 产品站不自动下载、安装或执行安装包；更新请回到下载区重新下载。安装包内的签名更新检查（`updates.json`）当前未随安装包启用。
+- 替换安装包时：重新构建，上传到 GitHub Release，更新 `site/index.html` 的 `data-release-size` / `data-release-hash` 与 `site/check.mjs` 的版本断言，再跑 `node check.mjs`。
+- 发布中心 `/release/` 本身仍未上线（Pages 对未知路径回落到首页）；产品站已不再引用它。
+
+## 品牌图标
+
+- 原始图：`docs/brand/app-icon.jpg`（1600×1600，深色底圆环与星芒）。
+- 产品站：`site/icon-512.png`、`icon-192.png`、`apple-touch-icon.png`、`favicon-32.png`、`favicon-16.png`、`favicon.ico`、`og-image.png`；favicon、manifest、`og:image` 与页面内品牌标记都指向这套图标。`og-image.png` 是 1200×630 分享图。
+- Windows：`PC/Assets/appicon.ico`（16/24/32/48/64/128/256 帧）由 `MyAiAssistant.csproj` 的 `ApplicationIcon` 嵌入 exe，窗口与托盘复用同一图标；`FairyAI_Setup.iss` 用 `SetupIconFile` 让安装器也显示它。
+- Android：`Android/Resources/AppIcon/appicon.png`（旧式/自适应前景都可用）与 `appiconfg.png`（整幅 1600 构图缩进 1024 画布，落在自适应安全区）；`Color="#0F0E14"` 与 `Splash` 使用同一深色底。图标由 `MauiIcon` 生成各密度 mipmap，旧的 `.NET` 默认图标已删除。
+- 改图标时从 `docs/brand` 重新生成，不要只替换某个尺寸。
+
 ## 账号门户（Supabase Auth）
 
 - 项目 URL：`https://vsqczgvirrundhxeuhoo.supabase.co`，认证端点位于 `/auth/v1/`。
 - 前端使用浏览器可用的 publishable key（`sb_publishable_...`，已写在 `site/app.js`，是公开密钥，不是 `sb_secret` 或 service_role）；不要把它替换成服务端密钥。
-- 已实现：邮箱+密码注册、登录、会话刷新、注销、邮箱验证回调、密码恢复（`app.js`；会话存 `sessionStorage` 的 `fairyai-auth-session`，每 30 秒按需刷新）。
-- 2026-12-25 以 `Origin: https://projectark-fairy.de5.net` 实测：
-  - `GET /auth/v1/settings` → 200，CORS 回显该 origin 且 `access-control-allow-credentials: true`；此前核查邮箱注册项为启用状态。
-  - 错误密码登录 → 400 `invalid_credentials`；非法邮箱注册 → 400 `validation_failed`（未发送邮件）。
-  - 预检 `OPTIONS /auth/v1/token?grant_type=password` → 200，`access-control-allow-origin: *`。
-- 尚未验证、需要在 Supabase 控制台确认：
-  - 用真实邮箱完成“注册 → 验证邮件 → 回调登录”的完整链路，以及密码恢复邮件；生产 SMTP 送达、限流、中国大陆常见邮箱可达性均未验收（本轮没有创建真实账号）。
-  - Supabase Auth 的 **Site URL / Redirect URLs** 需要包含 `https://projectark-fairy.de5.net/`（以及 Pages 域名）。`app.js` 的注册与密码恢复把 `location.origin + location.pathname` 作为 `redirect_to` 发给 Supabase；若白名单仍只配了旧域名，验证/恢复邮件会跳回旧地址或报白名单错误。本轮没有 Supabase 控制台/管理 API 权限，未能核实该配置。
-  - 数据库 RLS 与跨设备同步未验收；登录可用不代表同步上线。
+- 2026-12-26 的网站门户：登录状态存 `localStorage` 的 `fairyai-auth-session`（旧 `sessionStorage` 会话会自动迁移）；每 30 秒按需刷新；支持登录、注册、重发验证邮件、密码重置、注销、验证回调与密码恢复设置新密码；20 秒超时，超时/网络错误会把按钮恢复为可用并给出原因。
+- 已登录时显示邮箱与「邮箱已验证 / 邮箱待验证」标记；未验证时出现「重发验证邮件」。密码恢复链接进入「新密码」模式，保存后自动退出并要求用新密码登录。
+- 2026-12-26 实测（真实 Supabase）：`GET /auth/v1/settings` → 200（邮箱注册启用）；错误密码登录 → `invalid_credentials`，页面显示「邮箱或密码不对。」；`navigator.clipboard` 复制校验和成功；中英文切换无缺失键、无控制台异常。
+- 已用模拟响应验证界面状态：已验证登录、未验证登录、登录后重发验证、密码恢复、密码保存后回到未登录。取消恢复按钮已接同一注销路径，但没有单独跑一次界面验证。真实邮件（注册→收信→回调登录、重置邮件）仍未用真实邮箱走通，生产 SMTP 与大陆邮箱送达未验收。
+- 重定向：生产环境把 `redirect_to` 固定为 `https://projectark-fairy.de5.net/`（Pages 域名与预览域名也回本站），本地 `127.0.0.1` 才使用当前源。Supabase Auth 的 **Site URL / Redirect URLs** 必须包含 `https://projectark-fairy.de5.net/`；本轮没有控制台/管理 API 权限，未能核实。
+- 与桌面端的联动（同一身份，不是自动 SSO）：
+  - 桌面端 `AccountSettings.Read` 在 `config.json` 没有 Account 配置时回退到与网站相同的公开项目与 publishable key；写自己的 `AuthBaseUrl` / `PublishableKey` 可覆盖，空值或损坏配置回退默认项目。
+  - 桌面端「控制中心 → 账号与同步」用同一邮箱和密码登录；账号面板增加了网页门户入口（外部链接由控制中心用系统浏览器打开，不把公网页面载入本地 WebView）。
+  - 网站与桌面端各自保存会话，网页登录不会把令牌交给桌面端；Android 端是已配对电脑的伴侣端，不单独登录网页账号。
+- 数据库 RLS 与跨设备同步未验收；登录可用不代表同步上线。
 
 ## Supabase 免费版保活
 
@@ -62,7 +86,3 @@ npx wrangler kv key get last-run --namespace-id cef8bd529543447fa67c239fc379b119
 ```
 
 2026-12-25 验证记录：先用 `*/5 * * * *` 部署并确认 `2026-12-25T12:45:15Z` 的 cron 运行成功（3 项均 200，`ok: true`）；随后改回 `0 */6 * * *` 重新部署，Cloudflare schedules API 返回仅 `0 */6 * * *` 一条。Worker 的 publishable key 是公开值，不是 secret；每次运行只发送 3 个公开只读请求。
-
-## 发布中心
-
-产品站的“发布中心”链接指向 `https://projectark-fairy.de5.net/release/#downloads`。当前 Pages 对未知路径会回落到首页：`/release/` 返回 200，但内容是产品站落地页，并没有发布中心页面。`PRODUCT.md` 也记录发布中心 Worker 与域名尚未上线。因此发布中心链接尚未验收，留在 checklist 中未勾选，待独立的发布中心上线后再接上。

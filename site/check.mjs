@@ -2,7 +2,7 @@
 // 仙灵产品站自检。不引第三方依赖：只读文件 + 静态分析。
 // 用法： node check.mjs   （在 site/ 目录下运行，退出码 0 表示全部通过）
 
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -65,7 +65,7 @@ const ariaEmpty = ariaNodes.filter((n) => !n.label.trim() || !enKeys.has(n.key))
 check(ariaNodes.length > 0 && ariaEmpty.length === 0, 'aria 文案中英齐备', ariaEmpty.map((n) => n.key).join(', ') || 'n/a');
 
 /* ------------------------------------------------------------------ */
-info('\n== 2. 锚点与发布中心链接 ==');
+info('\n== 2. 锚点、下载与账号 ==');
 
 const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 const anchors = [...new Set([...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]))];
@@ -73,40 +73,64 @@ const brokenAnchors = anchors.filter((a) => !ids.has(a));
 info(`  页内 id ${ids.size} 个，页内锚点 ${anchors.length} 个：${anchors.map((a) => '#' + a).join(' ')}`);
 check(brokenAnchors.length === 0, '所有 #锚点都有对应 id', brokenAnchors.join(', ') || 'n/a');
 
-const releaseLinks = [...new Set([...html.matchAll(/data-release-center[^>]*href="([^"]+)"/g)].map((m) => m[1]))];
-const releaseHrefCount = [...html.matchAll(/data-release-center/g)].length;
-info(`  data-release-center 链接 ${releaseHrefCount} 处，去重后 ${releaseLinks.length} 个地址`);
-check(releaseLinks.length === 1 && releaseHrefCount >= 2, '全站只指向一个发布中心地址', releaseLinks[0] || '(无)');
+// 发布中心没有上线，产品站现在自己给出下载界面。安装包由 GitHub Releases 托管；
+// 页面必须给出真实可下载的地址、体积、SHA-256 与对应发布页，不能回到死链或占位文字。
+check(!/data-release-center/.test(html), '不再指向未上线的发布中心路径');
+const downloadLinks = [...new Set([...html.matchAll(/data-download[^>]*href="([^"]+)"/g)].map((m) => m[1]))];
+const downloadCount = [...html.matchAll(/data-download/g)].length;
+check(downloadCount === 2 && downloadLinks.length === 2, '下载区有 Windows 与 Android 两个真实安装包链接', downloadLinks.length ? `${downloadCount} 处 / ${downloadLinks.length} 个地址` : '(无)');
+const parsedDownloads = downloadLinks.map((u) => { try { return new URL(u); } catch { return null; } });
+check(parsedDownloads.length === 2 && parsedDownloads.every((u) => u && u.protocol === 'https:' && u.hostname === 'github.com'), '安装包由 GitHub Releases 的 https 地址托管');
+check(parsedDownloads.filter((u) => u && /\.exe$/i.test(u.pathname)).length === 1
+  && parsedDownloads.filter((u) => u && /\.apk$/i.test(u.pathname)).length === 1, '一个 Windows 安装包 + 一个 Android APK');
 
-let releaseUrl = null;
-try {
-  releaseUrl = new URL(releaseLinks[0]);
-} catch {
-  /* 由下面的断言报出 */
-}
-check(!!releaseUrl && releaseUrl.protocol === 'https:', '发布中心地址是 https', releaseUrl ? releaseUrl.href : '(无法解析)');
-check(!!releaseUrl && !/\.(exe|apk|msi|zip)$/i.test(releaseUrl.pathname), '产品站不直链安装包（不复制下载流程）', releaseUrl ? releaseUrl.pathname : 'n/a');
+const releasePage = /data-release-page[^>]*href="([^"]+)"/.exec(html)?.[1] || '';
+let releasePageUrl = null;
+try { releasePageUrl = new URL(releasePage); } catch { /* 由下面的断言报出 */ }
+check(!!releasePageUrl && releasePageUrl.protocol === 'https:' && releasePageUrl.hostname === 'github.com'
+  && /\/releases\/tag\//.test(releasePageUrl.pathname), '下载区有对应的 GitHub 发布页', releasePage || '(无)');
 
-// 与发布中心源码一致：锚点要真的存在于 D:\Dev\index.html，接口路径要真的存在于 D:\Dev\site.js
-let centerHtml = '';
-let centerJs = '';
-try {
-  centerHtml = await readFile('D:/Dev/index.html', 'utf8');
-  centerJs = await readFile('D:/Dev/site.js', 'utf8');
-} catch (error) {
-  info(`  ! 读不到发布中心源码：${error.message}`);
-}
-if (centerHtml && releaseUrl) {
-  const fragment = releaseUrl.hash.replace('#', '');
-  const centerIds = new Set([...centerHtml.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
-  check(centerIds.has(fragment), `发布中心源码确有 #${fragment} 这个分区`, `${centerIds.size} 个 id`);
-  check(centerJs.includes('/api/releases'), '发布中心 site.js 确有 /api/releases 接口', '一致');
-  check(releaseUrl.origin === 'https://projectark-fairy.de5.net', '域名取自项目自有 zone', releaseUrl.origin);
-}
+const releaseVersion = /data-release-version>([^<]+)</.exec(html)?.[1] || '';
+check(/^v\d/.test(releaseVersion) && !!releasePageUrl && releasePageUrl.pathname.endsWith('/' + releaseVersion)
+  && parsedDownloads.every((u) => u && u.pathname.includes('/releases/download/' + releaseVersion + '/')),
+  '下载地址、发布页与页面版本一致', releaseVersion || '(无)');
 
+const releaseSizes = [...html.matchAll(/data-release-size>([^<]+)</g)].map((m) => m[1]);
+check(releaseSizes.length === 2 && releaseSizes.every((s) => /^\d+(\.\d+)? MB$/.test(s)), '两个安装包都标注了体积', releaseSizes.join(' / ') || '(无)');
+
+const hashes = [...html.matchAll(/data-release-hash>([^<]+)</g)].map((m) => m[1]);
+check(hashes.length === 2 && hashes.every((h) => /^[a-f0-9]{64}$/.test(h)), '两个 SHA-256 都是 64 位小写十六进制', hashes.map((h) => h.slice(0, 12) + '…').join(' / ') || '(无)');
+const copyTargets = [...html.matchAll(/data-copy-target="([^"]+)"/g)].map((m) => m[1]);
+check(copyTargets.length === 2 && copyTargets.every((id) => ids.has(id)), '复制按钮各自指向真实的 SHA-256 节点', copyTargets.join(', ') || '(无)');
+
+// 图标、分享图与清单是真实文件，也会被 build.mjs 发布；否则 Pages 上会 404。
+const assetList = ['favicon.ico', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'og-image.png', 'site.webmanifest'];
+const missingAssets = [];
+for (const name of assetList) {
+  try { await access(join(here, name)); } catch { missingAssets.push(name); }
+}
+check(missingAssets.length === 0, '图标、分享图与 manifest 文件齐全', missingAssets.join(', ') || `${assetList.length} 个`);
+const buildSrc = await read('build.mjs');
+const unpublished = assetList.filter((name) => !buildSrc.includes(name));
+check(unpublished.length === 0, 'build.mjs 会发布全部图标与分享资源', unpublished.join(', ') || 'n/a');
+const manifest = JSON.parse(await read('site.webmanifest'));
+check(Array.isArray(manifest.icons) && manifest.icons.length === 2
+  && manifest.icons.every((icon) => /\.png$/.test(icon.src) && icon.sizes), 'webmanifest 声明了 192 与 512 图标');
+check(/rel="icon" href="favicon\.ico"/.test(html) && /rel="apple-touch-icon"/.test(html)
+  && /rel="manifest"/.test(html) && /property="og:image"/.test(html), 'favicon / apple-touch-icon / manifest / og:image 均已声明');
+
+check(/id="download"/.test(html) && /id="account"/.test(html), '页面含下载区与账号区', '#download #account');
 check(/id="auth-form"/.test(html), '账号门户包含认证表单', 'auth-form');
-check(/data-auth-action="(signin|signup|reset|signout)"/g.test(html), '账号门户包含登录操作', 'signin/signup/reset/signout');
+const authActions = [...new Set([...html.matchAll(/data-auth-action="([^"]+)"/g)].map((m) => m[1]))];
+check(['signin', 'signup', 'reset', 'resend', 'signout', 'cancel-recovery'].every((a) => authActions.includes(a)),
+  '账号门户包含登录、注册、重置、重发验证、注销与取消恢复操作', authActions.join(' / '));
+check(/id="auth-signed"/.test(html) && /id="auth-status"/.test(html) && /id="auth-verified-badge"/.test(html),
+  '账号门户包含已登录状态、验证标记与状态播报');
 check(/Supabase Auth|认证服务/.test(html + i18nSrc), '账号门户说明认证服务已接入');
+check(/控制中心/.test(html) && /Control Center/.test(i18nSrc), '页面写清网页与桌面端共用账号的入口');
+check(/projectark-fairy\.de5\.net/.test(app), '网页账号跳转回固定站点地址', 'AUTH_REDIRECT');
+check(/localStorage\.getItem\(SESSION_KEY\)/.test(app) && /sessionStorage\.getItem\(SESSION_KEY\)/.test(app),
+  '账号会话保存在浏览器，并迁移旧的 sessionStorage 会话');
 
 /* ------------------------------------------------------------------ */
 info('\n== 3. 赞助邮箱与付款关键字 ==');
@@ -262,7 +286,7 @@ info(`  英文 ${enChars} 字符 / ${enKeys.size} 条`);
 info(`  英文/中文字符比 ${(enChars / zhChars).toFixed(2)}（中文信息密度高，同一份内容 2–3.5 属正常）`);
 check(enChars > 0 && zhChars > 0, '两种语言都有实际内容');
 
-check(/<html lang="zh-CN">/.test(html), '默认 language 标记为 zh-CN');
+check(/<html lang="zh-CN"[\s>]/.test(html), '默认 language 标记为 zh-CN');
 check(/<meta name="viewport"[^>]*width=device-width/.test(html), 'viewport 已声明（移动端布局）');
 check(/class="skip"[^>]*href="#main"/.test(html) && ids.has('main'), '有 skip link 且指向真实 id');
 check((html.match(/data-lang="(zh|en)"/g) || []).length === 2, '语言切换是两个真实按钮');

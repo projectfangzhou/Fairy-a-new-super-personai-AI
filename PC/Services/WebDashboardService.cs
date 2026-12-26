@@ -170,6 +170,8 @@ h1{font-size:19px;font-weight:600;margin:0 0 5px;letter-spacing:-.01em}
 h2{font-size:13px;font-weight:600;margin:0 0 12px;color:var(--sub);letter-spacing:.06em;text-transform:uppercase}
 h3{font-size:12px;font-weight:600;margin:18px 0 7px;color:var(--muted);letter-spacing:.04em}
 .sub{color:var(--sub);font-size:12.5px;margin:0 0 18px;line-height:1.6}
+a{color:var(--accent);text-underline-offset:.18em}
+a:hover{color:var(--ink)}
 .mono{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:12px;color:var(--sub);word-break:break-all}
 
 /* ── 玻璃容器 ── */
@@ -513,7 +515,8 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
 
 <section class="glass">
     <h2>账号与同步</h2>
-    <p class="sub">账号是可选的：不登录也能用本地功能。登录并验证邮箱之后，才能开启同步。同步内容在你的设备上加密，密钥只在你的保险库密码/恢复密钥里——仙灵与账号服务都解不开。保险库密码和恢复密钥都丢了，云端密文不可恢复；重置登录密码也救不回来。</p>
+    <p class="sub">账号是可选的：不登录也能用本地功能。网页账号门户与这里共用同一个 Supabase 身份——两边用同一邮箱和密码；登录状态各自保存，在一边登录不会自动顶掉另一边。邮箱验证完成后才能开启同步。同步内容在你的设备上加密，密钥只在你的保险库密码/恢复密钥里，仙灵与账号服务都解不开；保险库密码和恢复密钥都丢了，云端密文不可恢复，重置登录密码也救不回来。</p>
+    <p class="sub"><a href="https://projectark-fairy.de5.net/#account" target="_blank" rel="noopener">打开网页账号门户（注册、验证邮件、找回密码）↗</a></p>
     <div class="row">
       <span id="accountState" class="mono">读取中…</span>
       <button id="accountSignOutBtn">退出当前会话</button>
@@ -523,11 +526,12 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
     <p class="sub mono" id="accountSync"></p>
     <p class="sub" id="accountVault"></p>
     <div class="row">
-      <input id="accountEmail" placeholder="邮箱" style="max-width:220px">
-      <input id="accountPassword" type="password" placeholder="密码" style="max-width:180px">
+      <input id="accountEmail" type="email" autocomplete="email" placeholder="邮箱" aria-label="账号邮箱" style="max-width:220px">
+      <input id="accountPassword" type="password" autocomplete="current-password" placeholder="密码（至少 6 位）" aria-label="账号密码" style="max-width:220px">
       <button id="accountSignInBtn" class="primary">登录</button>
       <button id="accountSignUpBtn">注册</button>
     </div>
+    <p class="sub">注册后若没有直接登录，请打开邮箱里的验证链接；没有收到或忘记密码，可在网页账号门户重新发送。验证邮件和密码找回由 Supabase Auth 发送。</p>
     <p class="sub mono" id="accountResult"></p>
   </section>
 

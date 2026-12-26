@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const output = join(here, 'dist');
-const publicFiles = ['index.html', 'site.css', 'app.js', 'i18n.js', 'favicon.svg'];
+const publicFiles = [
+  'index.html', 'site.css', 'app.js', 'i18n.js', 'site.webmanifest',
+  'favicon.ico', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png',
+  'icon-192.png', 'icon-512.png', 'og-image.png'
+];
 await mkdir(output, { recursive: true });
 // Fail if a previous build contains unexpected files rather than publish them accidentally.
 const unexpected = (await readdir(output)).filter((name) => !publicFiles.includes(name));

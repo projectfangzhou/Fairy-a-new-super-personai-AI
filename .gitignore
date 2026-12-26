@@ -35,6 +35,9 @@ PC/Dependencies/qwen3-embedding/
 # Wrangler local state (cache/account), created when running wrangler from this directory
 .wrangler/
 
+# Design/screenshot scratch used while checking the site and app icons
+.taste-skill/
+
 # Emulator verification scratch (screenshots, uiautomator dumps)
 .ui-verify/
 

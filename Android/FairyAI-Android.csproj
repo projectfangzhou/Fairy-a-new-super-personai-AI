@@ -39,11 +39,13 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#A94C34" />
+		<!-- App Icon: the same mark as the desktop app and the website. The foreground is
+		     the full 1600px composition scaled into the 1024 canvas so the ring and star stay
+		     inside Android's adaptive-icon safe zone; its background matches the artwork. -->
+		<MauiIcon Include="Resources\AppIcon\appicon.png" ForegroundFile="Resources\AppIcon\appiconfg.png" Color="#0F0E14" />
 
-		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#F7F4EE" BaseSize="128,128" />
+		<!-- Splash Screen: the app mark on its own dark ground instead of the stock .NET logo. -->
+		<MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0F0E14" BaseSize="160,160" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
