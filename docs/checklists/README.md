@@ -4,7 +4,7 @@
 
 | 文件 | 状态 | 已完成 / 未完成 |
 | --- | --- | --- |
-| [new-version-checklist.md](new-version-checklist.md) | alpha.2 已发布；正式版前仍缺同步入口/数据桥、真机验收与签名 | 58 / 39 |
+| [new-version-checklist.md](new-version-checklist.md) | alpha.2 已发布；正式版前仍缺同步入口/数据桥、真机验收与签名 | 59 / 39 |
 | [v2.0-checklist.md](v2.0-checklist.md) | 实施中 | 51 / 73 |
 
 重新统计：

@@ -1,6 +1,29 @@
-# 独立产品站部署（2026-12-26 更新）
+# 独立产品站部署（2026-12-27 更新）
 
 本目录是纯静态产品站与账号门户；账号认证由独立的 Supabase Auth 提供。只发布 `dist`，不发布检查脚本、配置、凭据、`keepalive` Worker 源码或其他仓库目录。
+
+## 2026-12-27：v3.0.0-alpha.2 发布与验收
+
+> 本节是当前状态；下方 2026-12-26 的 alpha.1 记录保留为历史。
+
+- **版本与标签**：`v3.0.0-alpha.2`，标签/发布提交 `6aa3b92`；GitHub Release <https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.2>（release id `499099790`，prerelease）。alpha.1 保留；alpha.2 版本更高，旧客户端会收到更新提示。
+- **资产（API digest 与下载 Content-Length 已核对）**：
+  - Windows：`FairyAI_Setup_3.0.0-alpha.2.exe`，121,404,914 B，SHA-256 `bb7a4d88d774ce4a291c6e580c06e7fc19ff3345fafcb9af4bff601f0369506f`，`NotSigned`。
+  - Android：`FairyAI-Android-3.0.0-alpha.2.apk`，62,551,834 B，SHA-256 `89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755`（`ApplicationDisplayVersion=3.0.0-alpha.2`，`ApplicationVersion=3000002`，发布密钥签名）。
+  - Linux：`FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz`，40,581,991 B，SHA-256 `4b8c52547ab8ad22bc6528257c79f8bab81ad37be6261324702bb5070883774f`（216 文件；`Linux.csproj` Version 统一为 `3.0.0-alpha.2`）。
+  - 验证构建（不发布）：`FairyAI_Setup_3.0.0-alpha.2-verify.exe`，121,404,906 B，SHA-256 `63ddba21ec7ad24e8f8195d776a64f9996e2c2514e1627007f3c7ee25ddfd9eb`（`/DVERIFY_BUILD`，只去掉 HKCU 卸载注册表写入）。
+- **更新清单**：`site/update-manifest.json` 为 **sequence 5**，签发 `2026-12-27T02:27:57.458Z`，到期 `2027-03-27T02:27:57.458Z`；`node site/check.mjs` 用编进客户端的 P-256 公钥复核外层与三条平台签名、哈希、地址与版本。序号单调递增，旧客户端不会回滚。
+- **构建元数据说明**：Windows 构建时 HEAD 为 `1a2888d`（alpha.2 改动尚在工作树），随后同一工作树提交为 `6aa3b92`。因此包内 `InformationalVersion` 为 `3.0.0-alpha.2+1a2888df4d80c1276c8e6b5830abcf9f4c8cd6fe`（构建时元数据）；包体与 `6aa3b92` 的代码一致。正式包与验证包安装后的 `MyAiAssistant.dll` SHA-256 均为 `b929776559d3f53021bdee12747d3a04be18c1fe902d132e8302bc530afc2554`，`MyAiAssistant.exe` 为 `3521e7d33ef2058f67f12417150dc9554d89eb7d776fd7b36292b1c306c1b870`。
+- **干净 Windows 安装验收（正式包）**：workflow `Verify Windows Install` run <https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/actions/runs/52045933411>，GitHub 托管全新 `windows-latest`（Windows Server 2025，`win25-vs2026`，无火绒），提交 `6aa3b92`；21/21 检查 PASS，证据 `.tmp/clean-install/alpha2/`：
+  - 下载 SHA-256 校验通过；静默安装 exit 0 / 8.9s / 199 文件 / 243,833,931 B；`updates.json` 与卸载注册表写入成功（`仙灵 version 3.0.0-alpha.2`）。
+  - 首次启动进入 1/13 配置向导（截图 `desktop-first-run.png`）；注入测试配置后完整启动：Web 看板 `127.0.0.1:8080`、审批门接线、托盘、`Fairy AI ready` 日志均出现（`desktop-configured.png`），进程 20 秒存活。
+  - 静默卸载 exit 0；卸载键与 `MyAiAssistant.exe` 移除；运行时生成的 5 个文件保留（`audit_log.jsonl`、`chat_history.db`、`config.json`、`fairy.log`、`shortcuts.json`），需手动清理。
+  - 干净机安装后的 `MyAiAssistant.dll` 哈希 `b929…` 与本机验证包安装一致 → 正式包与本机真实模型验收所用验证包的应用载荷相同。
+- **真实模型 + 主对话审批（安装后的应用）**：真实 DeepSeek `deepseek-chat`（服务端映射 `deepseek-flash`）在 alpha.2 验证构建安装目录上复验，两次运行均 **22/22 PASS**：允许轮 `clipboard_copy` 在点击允许前不执行，允许后写入并写 `allowed` 审计；拒绝轮点击拒绝后剪贴板不变并写 `user-denied`；最终回复与剪贴板/审计一致。详见 `.tmp/real-approval/REPORT.md`（alpha.1 存档 `REPORT-alpha1.md`）。边界：只实测 `clipboard_copy`；拒绝轮真实模型首条 prompt 有时不调用工具并虚构“被拒绝/已写入”，显式重试后才真正调用（alpha.2 两次运行中一次首条即调用、一次重试）；审计回退应用目录 `audit\`；本机 Win11 托盘图标未出现在通知区/溢出面板，脚本以窗口消息结束（未执行 `OnExit`）。
+- **同步完整性审计（`.tmp/sync-verify/REPORT.md`）**：结论仍为“实验、不可用”。关键证据：`WriteLocal` 无生产调用方（聊天/设置/主题不进入同步）、无保险库/存储/同步 UI/API、`SyncWanted` 无赋值/不持久化、无自动同步、新设备无法导入保险库头、记录外壳明文含路径/时间/内容 SHA-256、规范 WebDAV 曾 409。本轮修复：WebDAV 逐级 MKCOL（本地严格 loopback + 真实账号上传 201 通过，409 未复现）、失败摘要显示阻断/不可用/损坏原因且失败返回 `Ok=false`、过期会话阻断文案、`ExportTo`/`ClearLocalCache` 误导文案；Sync 套件 57→62。真实账号：生产 Supabase 登录成功（`Verified`），`SyncWanted=true` 后严格 WebDAV 上传 1 条通过，测试后清理；后续两次重连不可达（非凭据拒绝），提示 Supabase 网络偶发不稳定。未做：数据桥、UI、自动同步、新设备加入、真实 Nextcloud/NAS、冲突解决、确认流程（按用户决定，alpha.2 不阻断、正式版前补齐或砍范围）。
+- **真实邮箱（维护者验收）**：注册 → 收验证邮件 → 点链接回跳 `/login/` → 登录已走通；生产 SMTP 已配置，QQ／163／Outlook 送达已测；找回密码邮件、限流与更广邮箱未确认。本轮未重复创建账号。
+- **本机火绒环境**：未签名正式包静默安装仍会因写 HKCU 卸载键被拦截并回滚；验证构建（去掉该写入）可安装，用于本机真实模型验收。从 `PC\Installer\Output` 直接 `Start-Process` 未签名安装器会触发隐藏的 “Open File - Security Warning”；从 `D:\cache\temp` 的副本用 `ProcessStartInfo(UseShellExecute=false)` 运行可安装（仅本机测试技巧，不改变正式包行为）。
+- **站点部署与公网验证**：`node site/build.mjs` 生成 27 个公开资源，`node site/check.mjs` 全部通过；Cloudflare Pages 部署 `https://bfa41b39.fairyai-site.pages.dev`（前一轮 `d80d0c0f`；最终补入更新文档与隐私说明的两处实测细节），自定义域名已生效。线上实测 `https://projectark-fairy.de5.net/`、`/release/`、`/docs/updates`、`/docs/guide`、`/update-manifest.json` 均 200：首页/发布中心/文档含 `v3.0.0-alpha.2` 与 Windows 新哈希，清单为 `sequence 5`。Release 资产 API `digest` 与上表一致；`curl -I -L` 对 Windows/Android 资产得到 `302 → 200`，`Content-Length` 121404914 / 62551834；本机对 `release-assets.githubusercontent.com` 的一次整包 GET 超时（0 字节），但 GitHub 干净 runner 已成功下载 Windows 包并校验 SHA-256，判定为本机网络偶发。`SignedUpdateService` 联网验证：`3.0.0-alpha.2` → `current`；`3.0.0-alpha.1` / `3.0.0-alpha.0` → `available` 并通知 `3.0.0-alpha.2`（`.tmp/update-live-alpha2/`、`.tmp/alpha2/update-live.log`）。
 
 ## 构建与发布
 

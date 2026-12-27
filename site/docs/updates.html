@@ -86,6 +86,7 @@
 
         <h2 id="status">当前状态：只有 Windows 已内置更新检查</h2>
         <p>当前版本是 <strong>v3.0.0-alpha.2</strong>。只有 Windows 安装包内置了签名更新检查；Android 与 Linux 目前不会自动检查更新。</p>
+        <p><strong>从 alpha.1 升级</strong>：本清单的版本（alpha.2）高于 alpha.1，alpha.1 的 Windows 客户端会收到更新提示；也可以直接回发布中心下载。alpha.1 曾出现“同版本换包、更新检查不提示”的问题，alpha.2 通过升版本解决；旧包不再作为当前版。2026-12-27 用真实 `SignedUpdateService` 联网验证：当前版 `3.0.0-alpha.2` 得到 `current`；旧版 `3.0.0-alpha.1` 得到 `available` 并触发 `3.0.0-alpha.2` 通知；清单外层与三条平台条目均验签通过。</p>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
