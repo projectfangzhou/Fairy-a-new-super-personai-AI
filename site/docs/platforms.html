@@ -193,7 +193,7 @@
         <h2 id="limits">alpha 已知边界</h2>
         <div class="doc-callout">
           <b>alpha 已知边界：Windows 安装验收与签名</b>
-          <p><strong>2026-12-27 干净机验收通过</strong>：GitHub 托管的全新 Windows Server 2025 runner（无火绒）上，正式包静默安装 exit 0 / 199 文件 / 卸载注册表写入成功；首次启动进入 1/13 配置向导；注入测试配置后 Web 看板、审批门、托盘与 ready 均启动；静默卸载 exit 0，卸载键与 exe 移除；运行时生成的 5 个文件（config.json、fairy.log、chat_history.db、audit_log.jsonl、shortcuts.json）保留，需手动清理。证据 `.tmp/clean-install/alpha2/`。</p>
+          <p><strong>2026-12-27 干净机验收通过</strong>：GitHub 托管的全新 Windows Server 2025 runner（无火绒）上，正式包静默安装 exit 0 / 199 文件 / 卸载注册表写入成功；首次启动进入 1/13 配置向导；注入测试配置后 Web 看板、审批门、托盘与 ready 均启动；静默卸载 exit 0，卸载键与 exe 移除；运行时生成的 5 个文件（config.json、fairy.log、chat_history.db、audit_log.jsonl、shortcuts.json）保留，需手动清理。证据见 GitHub Actions `Verify Windows Install` run `52045933411` 的 artifact 与仓库 `site/DEPLOYMENT.md`。</p>
           <p>维护者的 Windows 11 测试机装有火绒：未签名正式包在本机静默安装仍会在写 HKCU 卸载键时被拦截并回滚；本机真实模型验收因此使用去掉该注册表写入的验证构建（与正式包只差卸载注册表项，应用载荷相同）。本机交互式安装可能弹出安全软件允许框；如果被拦截，请按提示处理或换一台机器。代码签名政策已公布，但签名尚未生效：安装包仍无数字代码签名，SmartScreen 与杀毒软件验证未验收，请先核对 SHA-256。</p>
         </div>
         <ul>

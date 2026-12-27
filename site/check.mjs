@@ -376,8 +376,8 @@ check(/SmartScreen/.test(platformsHtml) && /未在真机验收/.test(platformsHt
   '平台文档列出三个真实 SHA-256 与 Windows/Android/Linux 的边界');
 check(/Windows 安装验收与签名/.test(platformsHtml) && /干净机验收通过/.test(platformsHtml) && /验证构建/.test(platformsHtml) && /回滚/.test(platformsHtml),
   '平台文档如实说明干净机验收通过与火绒环境限制');
-check(!/D:\\Dev\\|\.tmp\\|ghp_[A-Za-z0-9]|sb_secret_|BEGIN PRIVATE KEY/.test(docsAll + loginHtml + auth),
-  '文档与登录页不含本机路径、私钥或服务端密钥');
+check(!/D:\\Dev\\|\.tmp[\\/]|ghp_[A-Za-z0-9]|sb_secret_|BEGIN PRIVATE KEY/.test(docsAll + loginHtml + auth + releaseHtml),
+  '文档、发布中心与登录页不含本机路径、私钥或服务端密钥');
 
 /* ------------------------------------------------------------------ */
 info('\n== 2c. 代码签名政策、使用指南与 GitHub 入口 ==');
