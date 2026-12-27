@@ -15,6 +15,8 @@
 
 两端通过**配对 + 局域网**协作：电脑下发一次性邀请码与每设备令牌，之后手机可以读任务摘要、回答待审批、与电脑互相同步笔记；手机还能用 Shizuku 做本机屏幕操作（点击/滑动/输入/读屏/截屏），每一步都要逐项授权并逐次审批。**主对话内置工具调用现在统一经过 `ApprovalGate` 与 `OperationAudit`**：低风险工具按代码里的名单由规则放行并写入审计，风险类别需用户批准，未分类的新工具默认按未知风险要求批准，没有可用审批界面、被拒绝、取消或超时不执行。屏幕操作与 MCP 在各自入口内经过同一个审批门；Fairy Code 工作区写入与命令仍需逐次批准；Home Assistant 等外部调用也走同一审批门。审批决策写入本机审计（默认 `%APPDATA%\FairyAI\audit`；不可写时回退到应用目录 `audit\`，与 `fairy.log` 同级；两处都不可写时审批门无法记录决策，所有经审批门的工具调用（包括低风险工具）都会被拒绝执行，不会绕过审批），工具名、参数与结果前 200 字符仍写入本机 `fairy.log`（可能含敏感信息）。详见隐私说明与 `site/DEPLOYMENT.md`。
 
+**当前版本 `v3.0.0-alpha.2`（预发布，2026-12-27）**。账号与同步的现状必须单独说清：账号注册/登录/邮箱验证可用（注册 → 验证邮件 → 回跳 `/login/` → 登录已由维护者用真实邮箱走通，生产 SMTP 与 QQ／163／Outlook 送达已测；找回密码邮件未确认）；**端到端加密同步仍为实验且不可用**——`VaultSyncService.WriteLocal` 无生产调用方（聊天/设置/主题不进入同步）、没有保险库/存储/同步界面入口、`SyncWanted` 不持久化且全仓无赋值、无自动同步、新设备无法导入保险库头；WebDAV 中间集合 MKCOL、失败摘要与 `Ok=false`、过期会话提示本轮已修，但真实 Nextcloud/NAS 与跨设备未验收。审计证据见 `.tmp/sync-verify/REPORT.md` 与 `PC/docs/account-sync.md`。干净 Windows runner 安装验收见 `.tmp/clean-install/alpha2/`（正式包）；真实模型主对话审批见 `.tmp/real-approval/REPORT.md`（安装后的验证构建，与正式包只差卸载注册表项）。
+
 ## 构建
 
 **桌面端**
@@ -47,10 +49,14 @@ dotnet run --project Android/Tests/Screen
 dotnet run --project Android/Tests/SignedUpdates
 
 # 桌面端
+powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1      # 全部套件（48 个）
 dotnet run --project PC/Tests/NoteSync
 dotnet run --project PC/Tests/PairedDesk
 dotnet run --project PC/Tests/SummarySync
 dotnet run --project PC/Tests/Dashboard
+dotnet run --project PC/Tests/Account
+dotnet run --project PC/Tests/Sync
+dotnet run --project PC/Tests/Vault
 ```
 
 手机端另有 `Android/Tools/check_xaml.py`（XAML 结构与代码后置一致性）和 `Tools/find_mojibake.py`（双重编码中文扫描）。

@@ -71,15 +71,16 @@ public sealed class AccountControl : IAccountControl, IWallpaperControlView, IDi
         string? blocked = null;
         if (!maySync)
         {
-            blocked = !_client.IsSignedIn
-                ? "还没登录账号"
-                : state switch
-                {
-                    AccountState.Unverified => "邮箱还没验证完",
-                    AccountState.Expired => "登录已过期，重新登录即可继续",
-                    AccountState.Revoked => "登录已在别处撤销",
-                    _ => SyncWanted ? null : "同步没有开启"
-                };
+            // Check the session state before "not signed in": an expired/revoked session is cleared
+            // from Session but its state still carries the real reason (the old order showed
+            // "还没登录账号" while StatusLine said "登录已过期").
+            blocked = state switch
+            {
+                AccountState.Unverified => "邮箱还没验证完",
+                AccountState.Expired => "登录已过期，重新登录即可继续",
+                AccountState.Revoked => "登录已在别处撤销",
+                _ => !_client.IsSignedIn ? "还没登录账号" : (SyncWanted ? null : "同步没有开启")
+            };
             blocked ??= "同步没有开启";
         }
 
@@ -258,13 +259,15 @@ public sealed class AccountControl : IAccountControl, IWallpaperControlView, IDi
         var message = _lastRun.Summarize();
         if (_lastRun.Conflicts.Count > 0)
             message += " " + string.Join(" ", _lastRun.Conflicts.Select(c => c.Describe()));
-        return new AccountActionResult(true, message);
+        // A blocked/unreachable/corrupt run is not a success; the caller must be able to show a
+        // failure instead of the old unconditional "同步结束：上传 0，下载 0…".
+        return new AccountActionResult(!_lastRun.HasProblems, message);
     }
 
     /// <summary>Writes the user's own decrypted content into a folder they picked.</summary>
     public AccountActionResult ExportTo(string destination)
     {
-        if (_sync is null) return new AccountActionResult(false, "先解锁保险库。");
+        if (_sync is null) return new AccountActionResult(false, "先解锁保险库并连接存储。");
 
         try
         {
@@ -295,7 +298,7 @@ public sealed class AccountControl : IAccountControl, IWallpaperControlView, IDi
 
     public AccountActionResult ClearLocalCache()
     {
-        if (_sync is null) return new AccountActionResult(false, "先解锁保险库。");
+        if (_sync is null) return new AccountActionResult(false, "先解锁保险库并连接存储。");
         var cleared = _sync.ClearLocalCache();
         return new AccountActionResult(true, $"已清除本机 {cleared} 个加密缓存文件。");
     }

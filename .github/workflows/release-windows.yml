@@ -34,7 +34,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      # 版本号单一事实源是 PC/Directory.Build.props（当前 3.0.0-alpha.1），
+      # 版本号单一事实源是 PC/Directory.Build.props（当前 3.0.0-alpha.2），
       # 安装脚本 PC/Installer/FairyAI_Setup.iss 里的 MyAppVersion 需与之保持一致。
       - name: Build (Release)
         run: dotnet build PC/MyAiAssistant.csproj --configuration Release

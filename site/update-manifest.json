@@ -1,32 +1,32 @@
 {
   "manifest": {
     "schemaVersion": 1,
-    "sequence": 4,
-    "issuedAt": "2026-12-26T09:50:14.319Z",
-    "expiresAt": "2027-03-26T09:50:14.319Z",
+    "sequence": 5,
+    "issuedAt": "2026-12-27T02:27:57.458Z",
+    "expiresAt": "2027-03-27T02:27:57.458Z",
     "releases": [
       {
         "platform": "windows",
-        "version": "3.0.0-alpha.1",
-        "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI_Setup_3.0.0-alpha.1.exe",
-        "sha256": "5ab6eca164a45d731dff321a4d83a68eb0c0d0c4d320f8ef52183a6656f9bfda",
-        "signature": "64rx/X/snTBG4O3jJR8nAIVy37ZayEG2S/LYc8whIun7gF8lgqPIENQwbAZBANQKUq2jgOmQOHZfpEkM9DxSgw=="
+        "version": "3.0.0-alpha.2",
+        "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.2/FairyAI_Setup_3.0.0-alpha.2.exe",
+        "sha256": "bb7a4d88d774ce4a291c6e580c06e7fc19ff3345fafcb9af4bff601f0369506f",
+        "signature": "jD/TvqCuA/NLZDS4cMRr0C7YEk+MfU758bHgO7pRSyrAJ6a5dmHQ7lwEvBqsIQETOVUC8cH5Ja2saf2YtiaRbw=="
       },
       {
         "platform": "android",
-        "version": "3.0.0-alpha.1",
-        "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI-Android-3.0.0-alpha.1.apk",
-        "sha256": "0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01",
-        "signature": "+KEAoR/mmSZSVRnk2U3iq75aNYkAMqE3LeQMKhRQW1E2dyA5r48fwV5ijV9O4oPD69HHuHhEdME5aXuQX8y3hg=="
+        "version": "3.0.0-alpha.2",
+        "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.2/FairyAI-Android-3.0.0-alpha.2.apk",
+        "sha256": "89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755",
+        "signature": "1VyvbKnwa4eXgeziV57cptaR2oesVpqZpJ0hm0k+fGwqW943kOmJj7utbOvJf/q1vmEqpw3opOrdP/g7+dnQSA=="
       },
       {
         "platform": "ubuntu",
-        "version": "3.0.0-alpha.1",
-        "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.1/FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz",
-        "sha256": "960f973b1129ff0621d4123e7fa6768ebf776a272a8f405527de9c3ef668037c",
-        "signature": "rX4dTzx3xnLXJjDAzxZrnYRNQU3Peyd0Z/UGjYlPGjS0NM8kH3jEta5VFvYyfjjB6IVkNvDtITvAAGihYDUcwQ=="
+        "version": "3.0.0-alpha.2",
+        "url": "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.2/FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz",
+        "sha256": "4b8c52547ab8ad22bc6528257c79f8bab81ad37be6261324702bb5070883774f",
+        "signature": "4B2l62HUD6A18n28yDLfyge/TkFPIYfzBUc+q53ubMV7nGjD3mEXDJBWii/qZIqzG8DU7s+r0nHlYnVddyr/Og=="
       }
     ]
   },
-  "signature": "x2VQMQ7KHP1SkjB69NENQoHZsycWEZaE/yauumvxHK/GYij1sTkw+Xl+b+HllqQ/smM3jCjLx7mhEQrBvLr8BQ=="
+  "signature": "L2s9DtRdisYcXGrXzTYqypifC/cpLRUfVXtxkTTw3n0ri9EHYyXzF/WrU0piT28vLVS3aNCryVHIvV7aG43/Rg=="
 }

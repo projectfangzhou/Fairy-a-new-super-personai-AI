@@ -167,7 +167,7 @@ public sealed class VaultSyncService
             var local = ReadLocal();
             return new SyncRunReport(
                 local.Select(item => new SyncItemResult(item.Path, SyncOutcome.Blocked,
-                    "账号邮箱还没验证，这次没有向你的存储发送任何内容。")).ToArray(),
+                    "账号未登录、登录已过期或邮箱未验证，这次没有向你的存储发送任何内容。")).ToArray(),
                 Array.Empty<SyncConflict>());
         }
 

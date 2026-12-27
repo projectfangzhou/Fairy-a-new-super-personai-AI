@@ -103,7 +103,7 @@ check(brokenAnchors.length === 0, '所有 #锚点都有对应 id', brokenAnchors
 // 三个平台的包由 GitHub Releases 托管；页面必须给出真实可下载的地址、体积与 SHA-256。
 check(/data-release-center[^>]*href="release\/"/.test(html), '产品站下载区指向独立的发布中心');
 check((html.match(/href="release\/"/g) || []).length >= 2, '顶栏与页脚都能到达发布中心');
-check(releaseHtml.includes('发布中心') && releaseHtml.includes('v3.0.0-alpha.1'), '发布中心页面存在且对应当前版本');
+check(releaseHtml.includes('发布中心') && releaseHtml.includes('v3.0.0-alpha.2'), '发布中心页面存在且对应当前版本');
 const downloadLinks = [...new Set([...html.matchAll(/data-download[^>]*href="([^"]+)"/g)].map((m) => m[1]))];
 const downloadCount = [...html.matchAll(/data-download/g)].length;
 check(downloadCount === 3 && downloadLinks.length === 3, '下载区有 Windows、Android 与 Linux 三个真实安装包链接', downloadLinks.length ? `${downloadCount} 处 / ${downloadLinks.length} 个地址` : '(无)');
@@ -299,7 +299,7 @@ for (const topic of [
   ['账号注销需联系', /没有在网页或桌面端提供自助的账号注销/],
   ['第三方 Cloudflare / GitHub', /Cloudflare Pages/],
   ['联系邮箱', /projectark-xingyan@outlook\.com/],
-  ['适用版本与日期', /最后更新 2026-12-26.*v3\.0\.0-alpha\.1/s],
+  ['适用版本与日期', /最后更新 2026-12-27.*v3\.0\.0-alpha\.2/s],
 ]) {
   check(topic[1].test(privacyHtml), `隐私说明覆盖：${topic[0]}`);
 }
@@ -342,6 +342,16 @@ check(/标准 MCP（JSON-RPC 2\.0，stdio）/.test(visibleText(html)) && /标准
 check(!/所有授权决策都会写入本机审计日志|每次工具调用都进审计|每次工具调用都留审计|风险动作必须过审批|每次工具调用都要过审批|每次工具调用都需你批准|所有工具调用都进审计|所有工具调用都会进入审计/.test(html + releaseHtml + docsAll + loginHtml + i18nSrc),
   '全站不再出现“每次工具调用都必须批准/都进审计”的过度表述');
 check(!/不用你的对话训练模型/.test(privacyHtml + html + docsAll), '训练表述统一限定为“仙灵自己的模型”，不替第三方服务商作承诺');
+check(!/加密同步已能对本地目录|Encrypted sync works against a local folder/.test(html + i18nSrc + docsAll + releaseHtml),
+  '全站不再声称加密同步已能对本地目录/WebDAV 工作');
+check(/当前 alpha 还没有把保险库、存储连接和同步开关接进界面/.test(html)
+  && /does not yet expose the vault, storage connection or sync switch/.test(i18nSrc)
+  && /应用数据也尚未接入同步/.test(html) && /app data is not wired into sync/.test(i18nSrc),
+  '首页中英文都写明同步无 UI 入口且应用数据未接入');
+check(/同步完整性审计（结论：仍为实验，不能称可用）/.test(releaseHtml) && /端到端加密同步仍为实验且<strong>不可用<\/strong>/.test(releaseHtml)
+  && /应用数据尚未写入保险库/.test(accountSyncHtml) && /新设备也无法从存储导入保险库头/.test(accountSyncHtml)
+  && /记录外壳（JSON）以明文包含条目路径/.test(accountSyncHtml) && /记录外壳中的条目路径、修改时间与内容 SHA-256\/Revision 是明文/.test(privacyHtml),
+  '发布中心/账号文档/隐私说明如实写明同步不可用、无数据桥、无新设备加入与元数据明文');
 check(!/随时停用同步|停用同步/.test(privacyHtml + accountSyncHtml), '同步文案不暗示界面可开启/停用');
 check(/删除账号只删除登录身份，不会删除你自有存储里的加密同步文件，也不会删除本机数据/.test(privacyHtml),
   '隐私说明写清删除账号不删除用户自有数据');
@@ -352,18 +362,20 @@ check(/不包含遥测或使用统计上传/.test(privacyHtml) && /不把你的�
 check(/账号注销当前需要发邮件联系，不能自助完成/.test(privacyHtml), '隐私说明在结尾再次说明账号注销方式');
 
 check(/AES-256-GCM/.test(accountSyncHtml) && /PBKDF2-SHA256/.test(accountSyncHtml) && /WebDAV/.test(accountSyncHtml)
-  && /没有可用的自助注销按钮/.test(accountSyncHtml) && /真实邮箱链路未验收/.test(accountSyncHtml),
-  '账号与同步文档覆盖加密、WebDAV、真实边界与注销方式');
-check(/update-manifest\.json/.test(updatesHtml) && /sequence 4/.test(updatesHtml) && /ECDSA P-256/.test(updatesHtml)
-  && /SmartScreen/.test(updatesHtml) && /2027-03-26/.test(updatesHtml) && /同一 sequence/.test(updatesHtml),
+  && /没有可用的自助注销按钮/.test(accountSyncHtml)
+  && /注册 → 收验证邮件 → 回跳/.test(accountSyncHtml) && /找回密码邮件、限流/.test(accountSyncHtml)
+  && /应用数据尚未写入保险库/.test(accountSyncHtml) && /新设备也无法从存储导入保险库头/.test(accountSyncHtml),
+  '账号与同步文档覆盖加密、WebDAV、真实边界、真实邮箱范围与同步缺口');
+check(/update-manifest\.json/.test(updatesHtml) && /sequence 5/.test(updatesHtml) && /ECDSA P-256/.test(updatesHtml)
+  && /SmartScreen/.test(updatesHtml) && /2027-03-27/.test(updatesHtml) && /同一 sequence/.test(updatesHtml),
   '更新与签名文档覆盖清单、序列、验签、有效期与安装包未签名');
 check(updatesHtml.includes(hashes[0]) && updatesHtml.includes(hashes[1]) && updatesHtml.includes(hashes[2]),
   '更新与签名文档列出三个真实 SHA-256');
 check(/SmartScreen/.test(platformsHtml) && /未在真机验收/.test(platformsHtml) && /没有数字代码签名/.test(platformsHtml)
   && platformsHtml.includes(hashes[0]) && platformsHtml.includes(hashes[1]) && platformsHtml.includes(hashes[2]),
   '平台文档列出三个真实 SHA-256 与 Windows/Android/Linux 的边界');
-check(/Windows 安装验收与签名/.test(platformsHtml) && /验证包/.test(platformsHtml) && /回滚/.test(platformsHtml),
-  '平台文档如实说明正式安装包在本机的安装验收限制');
+check(/Windows 安装验收与签名/.test(platformsHtml) && /干净机验收通过/.test(platformsHtml) && /验证构建/.test(platformsHtml) && /回滚/.test(platformsHtml),
+  '平台文档如实说明干净机验收通过与火绒环境限制');
 check(!/D:\\Dev\\|\.tmp\\|ghp_[A-Za-z0-9]|sb_secret_|BEGIN PRIVATE KEY/.test(docsAll + loginHtml + auth),
   '文档与登录页不含本机路径、私钥或服务端密钥');
 
@@ -425,13 +437,14 @@ for (const [label, re] of guideTopics) check(re.test(guideHtml), `使用指南�
 for (const anchor of ['platform', 'download', 'install', 'model', 'daily', 'account', 'update', 'troubleshoot', 'privacy', 'help']) {
   check(new RegExp(`id="${anchor}"`).test(guideHtml) && guideHtml.includes(`href="#${anchor}"`), `使用指南目录锚点可用：#${anchor}`);
 }
-check(/v3\.0\.0-alpha\.1/.test(guideHtml) && /最后更新 2026-12-26/.test(guideHtml), '使用指南标注当前版本与更新日期');
+check(/v3\.0\.0-alpha\.2/.test(guideHtml) && /最后更新 2026-12-27/.test(guideHtml), '使用指南标注当前版本与更新日期');
 check(guideHtml.includes('fairy.log') && /%APPDATA%\\FairyAI\\audit/.test(guideHtml) && guideHtml.includes('projectark-xingyan@outlook.com')
   && /SmartScreen/.test(guideHtml) && /SHA-256/.test(guideHtml) && /Ollama/.test(guideHtml) && /Blender 3\.6\+/.test(guideHtml),
   '使用指南覆盖日志位置、联系邮箱、SmartScreen、SHA-256、Ollama 与 Blender 前提');
 check(/控制中心 → 账号与同步/.test(guideText) && /\/login\//.test(guideHtml)
-  && /WebDAV/.test(guideHtml) && /真实邮件链路尚未验收/.test(guideHtml),
-  '使用指南写清账号入口、/login/、WebDAV 实验边界与真实邮件未验收');
+  && /WebDAV/.test(guideHtml) && /注册 → 收验证邮件 → 点链接回跳/.test(guideHtml)
+  && /应用数据也尚未写入保险库/.test(guideHtml) && /新设备无法从存储导入保险库头/.test(guideHtml),
+  '使用指南写清账号入口、/login/、真实邮箱范围与同步当前边界');
 check(APPROVAL_RISKY_TOOLS.every((t) => guideHtml.includes(t)) && APPROVAL_LOW_RISK_TOOLS.every((t) => guideHtml.includes(t)),
   '使用指南列出与隐私说明一致的风险/低风险工具名单');
 check(guideHtml.includes('Code signing policy') && /未签名/.test(guideHtml) && /更新清单签名 ≠ 安装包代码签名/.test(guideText),

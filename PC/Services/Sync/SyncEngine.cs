@@ -51,10 +51,40 @@ public sealed record SyncRunReport(IReadOnlyList<SyncItemResult> Items, IReadOnl
 {
     public int Count(SyncOutcome outcome) => Items.Count(item => item.Outcome == outcome);
 
-    public string Summarize() => Items.Count == 0
-        ? "没有要同步的内容。"
-        : $"同步结束：上传 {Count(SyncOutcome.Uploaded)}，下载 {Count(SyncOutcome.Downloaded)}，" +
-          $"冲突 {Count(SyncOutcome.Conflict)}，未变 {Count(SyncOutcome.InSync)}。";
+    /// <summary>True when at least one item did not reach a clean synced/conflict result.</summary>
+    public bool HasProblems => Items.Any(item =>
+        item.Outcome is SyncOutcome.Blocked or SyncOutcome.StorageUnavailable or SyncOutcome.RemoteCorrupt);
+
+    public string Summarize()
+    {
+        if (Items.Count == 0) return "没有要同步的内容。";
+
+        var parts = new List<string>
+        {
+            $"上传 {Count(SyncOutcome.Uploaded)}",
+            $"下载 {Count(SyncOutcome.Downloaded)}",
+            $"冲突 {Count(SyncOutcome.Conflict)}",
+            $"未变 {Count(SyncOutcome.InSync)}"
+        };
+        var blocked = Count(SyncOutcome.Blocked);
+        var unavailable = Count(SyncOutcome.StorageUnavailable);
+        var corrupt = Count(SyncOutcome.RemoteCorrupt);
+        if (blocked > 0) parts.Add($"未执行 {blocked}");
+        if (unavailable > 0) parts.Add($"存储不可用 {unavailable}");
+        if (corrupt > 0) parts.Add($"远端损坏 {corrupt}");
+
+        var summary = "同步结束：" + string.Join("，", parts) + "。";
+        // Counts alone hid every failure: the UI showed "上传 0，下载 0" with no reason. Always append
+        // the concrete reason for each non-clean outcome so a blocked/unreachable sync is actionable.
+        foreach (var outcome in new[] { SyncOutcome.Blocked, SyncOutcome.StorageUnavailable, SyncOutcome.RemoteCorrupt })
+        {
+            var first = Items.FirstOrDefault(item => item.Outcome == outcome);
+            if (first is not null && !string.IsNullOrWhiteSpace(first.Message))
+                summary += " " + first.Message;
+        }
+
+        return summary;
+    }
 }
 
 /// <summary>

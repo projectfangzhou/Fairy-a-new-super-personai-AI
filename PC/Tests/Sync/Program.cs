@@ -199,6 +199,9 @@ internal static class Program
         var report = service.RunAsync().GetAwaiter().GetResult();
         Check(report.Count(SyncOutcome.StorageUnavailable) == 1, "a broken storage is reported per item");
         Check(report.Items[0].Message.Contains("本地内容"), "the message promises local content is kept");
+        Check(report.HasProblems, "an unavailable storage marks the run as having problems");
+        Check(report.Summarize().Contains("存储不可用 1") && report.Summarize().Contains("本地内容"),
+            "the summary names the unavailable count and keeps the concrete reason");
 
         var still = service.ReadLocalItem("notes/keep.md");
         Check(still is not null && Encoding.UTF8.GetString(still.Plaintext) == "这段内容不能因为离线就消失",
@@ -222,6 +225,8 @@ internal static class Program
 
         Check(report.Count(SyncOutcome.Blocked) == 1, "an unverified account's items are blocked");
         Check(report.Items[0].Message.Contains("验证"), "the block explains the verification gate");
+        Check(report.HasProblems && report.Summarize().Contains("未执行 1") && report.Summarize().Contains("验证"),
+            "a blocked run is flagged and its summary explains the verification gate");
         Check(!Directory.Exists(Path.Combine(storageDir, "fairyai")), "nothing was written to the storage at all");
     }
 
@@ -262,13 +267,16 @@ internal static class Program
             new HttpClient(handler));
 
         var probe = dav.ProbeAsync().GetAwaiter().GetResult();
-        Check(probe.Reachable, "a 207 on the folder means reachable");
+        Check(probe.Reachable, "a 404 for the not-yet-created folder still means reachable");
         Check(probe.QuotaBytes is null, "WebDAV does not pretend to know the quota");
         Check(handler.Methods.Contains("PROPFIND"), "the probe uses PROPFIND");
 
         handler.Methods.Clear();
         dav.WriteAsync("records/default/ab/x.fairy", Bytes("sealed")).GetAwaiter().GetResult();
         Check(handler.Methods.Contains("PUT"), "writing uses PUT");
+        Check(handler.RejectedPuts == 0, "a strict server never rejects a PUT for a missing parent collection");
+        Check(handler.Methods.Count(m => m == "MKCOL") == 4,
+            "writing creates fairyai, records, the space and the hash shard before the PUT");
         Check(handler.LastUri!.ToString().EndsWith("/fairyai/records/default/ab/x.fairy", StringComparison.Ordinal),
             "writing stays under the fairyai folder");
         Check(handler.LastAuthorization is not null && handler.LastAuthorization.StartsWith("Basic ", StringComparison.Ordinal),
@@ -351,14 +359,25 @@ internal static class Program
             Task.FromResult(StorageProbe.Unreachable("网络不通"));
     }
 
-    /// <summary>Answers like a WebDAV server and records what it was asked.</summary>
+    /// <summary>
+    /// Answers like an RFC 4918 WebDAV server and records what it was asked. Unlike the old
+    /// always-201 fake, PUT/MKCOL require the parent collection to exist — the case that broke
+    /// real Nextcloud/Apache servers and that the previous tests could not see.
+    /// </summary>
     private sealed class RecordingHandler : HttpMessageHandler
     {
+        private readonly HashSet<string> _collections = new(StringComparer.Ordinal)
+        {
+            "/remote.php/dav/files/ada/"
+        };
+
         public List<string> Methods { get; } = new();
 
         public Uri? LastUri { get; private set; }
 
         public string? LastAuthorization { get; private set; }
+
+        public int RejectedPuts { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
             CancellationToken cancellationToken)
@@ -369,8 +388,13 @@ internal static class Program
                 ? values.FirstOrDefault()
                 : null;
 
+            var path = request.RequestUri!.AbsolutePath;
+
             if (request.Method.Method == "PROPFIND")
             {
+                if (!_collections.Contains(path))
+                    return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+
                 var xml = "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\">" +
                           "<d:response><d:href>/remote.php/dav/files/ada/fairyai/</d:href>" +
                           "<d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>" +
@@ -384,6 +408,26 @@ internal static class Program
                 return Task.FromResult(multi);
             }
 
+            if (request.Method.Method == "MKCOL")
+            {
+                if (_collections.Contains(path))
+                    return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.MethodNotAllowed));
+                if (!_collections.Contains(ParentOf(path)))
+                    return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Conflict));
+                _collections.Add(path);
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Created));
+            }
+
+            if (request.Method == HttpMethod.Put)
+            {
+                if (!_collections.Contains(ParentOf(path)))
+                {
+                    RejectedPuts++;
+                    return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Conflict));
+                }
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Created));
+            }
+
             if (request.Method == HttpMethod.Get)
                 return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
 
@@ -391,6 +435,13 @@ internal static class Program
                 return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
 
             return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Created));
+        }
+
+        private static string ParentOf(string collectionOrObjectPath)
+        {
+            var trimmed = collectionOrObjectPath.TrimEnd('/');
+            var slash = trimmed.LastIndexOf('/');
+            return slash < 0 ? "/" : trimmed[..(slash + 1)];
         }
     }
 

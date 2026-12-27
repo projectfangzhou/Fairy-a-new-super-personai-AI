@@ -184,6 +184,9 @@ public sealed class WebDavConnector : IStorageConnector
 
     private Uri FolderUri() => new(_base, SyncNamespace.Folder + "/");
 
+    private Uri CollectionUri(string relativeFolder) =>
+        new(_base, SyncNamespace.Folder + "/" + relativeFolder.Trim('/') + "/");
+
     private HttpRequestMessage Request(HttpMethod method, Uri uri)
     {
         var request = new HttpRequestMessage(method, uri);
@@ -202,6 +205,18 @@ public sealed class WebDavConnector : IStorageConnector
             throw new ArgumentException("路径越出仙灵专用目录", nameof(relativePath));
 
         await EnsureFolderAsync(cancellationToken).ConfigureAwait(false);
+
+        // RFC 4918 servers (Nextcloud, Apache mod_dav) reject a PUT whose parent collection does not
+        // exist with 409. The connector used to create only fairyai/ and then PUT
+        // records/<space>/<xx>/<hash>.fairy, which failed against every strict server. Create each
+        // parent collection in order; the operation is idempotent (405 means it already exists).
+        var segments = relativePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var parent = "";
+        for (var i = 0; i < segments.Length - 1; i++)
+        {
+            parent = parent.Length == 0 ? segments[i] : parent + "/" + segments[i];
+            await EnsureCollectionAsync(CollectionUri(parent), cancellationToken).ConfigureAwait(false);
+        }
 
         using var request = Request(HttpMethod.Put, ObjectUri(relativePath));
         request.Content = new ByteArrayContent(content);
@@ -302,14 +317,18 @@ public sealed class WebDavConnector : IStorageConnector
         }
     }
 
-    private async Task EnsureFolderAsync(CancellationToken cancellationToken)
+    private Task EnsureFolderAsync(CancellationToken cancellationToken) =>
+        EnsureCollectionAsync(FolderUri(), cancellationToken);
+
+    /// <summary>Creates one collection if it does not exist yet. 405 means it is already there.</summary>
+    private async Task EnsureCollectionAsync(Uri uri, CancellationToken cancellationToken)
     {
-        using var exists = Request(new HttpMethod("PROPFIND"), FolderUri());
+        using var exists = Request(new HttpMethod("PROPFIND"), uri);
         exists.Headers.TryAddWithoutValidation("Depth", "0");
         using var response = await _http.SendAsync(exists, cancellationToken).ConfigureAwait(false);
         if (response.IsSuccessStatusCode) return;
 
-        using var create = Request(new HttpMethod("MKCOL"), FolderUri());
+        using var create = Request(new HttpMethod("MKCOL"), uri);
         using var created = await _http.SendAsync(create, cancellationToken).ConfigureAwait(false);
         if (created.StatusCode != System.Net.HttpStatusCode.MethodNotAllowed && !created.IsSuccessStatusCode)
             throw new IOException("WebDAV 建目录失败：HTTP " + (int)created.StatusCode);

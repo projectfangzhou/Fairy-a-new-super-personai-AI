@@ -64,7 +64,7 @@
         <a href="#maintainers">08 维护者与测试者</a>
       </nav>
       <div class="docs-side-foot">
-        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.1</span><br>最后更新 2026-12-26</p>
+        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.2</span><br>最后更新 2026-12-27</p>
         <a class="text-link" href="../release/">发布中心 <span aria-hidden="true">↗</span></a>
         <a class="text-link" href="../login/">登录 / 注册 <span aria-hidden="true">↗</span></a>
       </div>
@@ -75,7 +75,7 @@
         <p class="mono doc-kicker">§ 02 · 发布与更新</p>
         <h1>更新与签名</h1>
         <p class="doc-lede">Windows 端已内置签名更新检查：先验签、防回滚，只提示新版本，不自动下载或安装。Android 与 Linux 尚未内置更新配置，新版本请回发布中心手动下载。</p>
-        <p class="doc-meta mono">最后更新 2026-12-26 · 适用于 v3.0.0-alpha.1 · 阅读约 5 分钟</p>
+        <p class="doc-meta mono">最后更新 2026-12-27 · 适用于 v3.0.0-alpha.2 · 阅读约 5 分钟</p>
       </header>
 
       <div class="doc-body">
@@ -85,7 +85,7 @@
         </div>
 
         <h2 id="status">当前状态：只有 Windows 已内置更新检查</h2>
-        <p>当前版本是 <strong>v3.0.0-alpha.1</strong>。只有 Windows 安装包内置了签名更新检查；Android 与 Linux 目前不会自动检查更新。</p>
+        <p>当前版本是 <strong>v3.0.0-alpha.2</strong>。只有 Windows 安装包内置了签名更新检查；Android 与 Linux 目前不会自动检查更新。</p>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
@@ -126,14 +126,14 @@
         <ul>
           <li><strong>何时检查</strong>：应用启动后检查一次，之后每 6 小时一次；单次请求超时 15 秒，只接受 <code>200</code> 且内容类型为 <code>application/json</code> 的响应。</li>
           <li><strong>先验签再接受</strong>：使用 <strong>ECDSA P-256 + SHA-256（IEEE P1363）</strong>，公钥固定在客户端。清单本身、每个平台条目与产物 SHA-256 都在签名范围内；验签失败不会提示更新。</li>
-          <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 4</strong>。</li>
-          <li><strong>有效期</strong>：本次清单签发于 2026-12-26，到期日为 2027-03-26（有效期 90 天）；过期清单会被拒绝。</li>
+          <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 5</strong>。</li>
+          <li><strong>有效期</strong>：本次清单签发于 2026-12-27，到期日为 2027-03-27（有效期 90 天）；过期清单会被拒绝。</li>
           <li><strong>版本比较</strong>：按 SemVer 形状比较（<code>3.0.0-alpha.1</code> &lt; <code>3.0.0-alpha.2</code> &lt; <code>3.0.0-beta.1</code> &lt; <code>3.0.0</code>）；看不懂的版本号按“不提示更新”处理，不会猜。</li>
         </ul>
         <p>安装当前版本后，首次检查的结果是“当前已是最新”，不会弹出更新提示。离线私钥不入库，也不随安装包或文档分发。</p>
 
         <h2 id="current">当前版本与三个包</h2>
-        <p>当前版本 <strong>v3.0.0-alpha.1</strong>，构建日期 2026-12-26。三个平台的包、体积与 SHA-256 和签名清单里的三个平台条目一致：</p>
+        <p>当前版本 <strong>v3.0.0-alpha.2</strong>，构建日期 2026-12-27。三个平台的包、体积与 SHA-256 和签名清单里的三个平台条目一致：</p>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
@@ -142,31 +142,31 @@
             <tbody>
               <tr>
                 <td data-label="平台">Windows</td>
-                <td data-label="安装包与体积"><code>FairyAI_Setup_3.0.0-alpha.1.exe</code><br>115.8 MB（121,404,554 B）</td>
-                <td data-label="SHA-256"><code>5ab6eca164a45d731dff321a4d83a68eb0c0d0c4d320f8ef52183a6656f9bfda</code></td>
+                <td data-label="安装包与体积"><code>FairyAI_Setup_3.0.0-alpha.2.exe</code><br>115.8 MB（121,404,914 B）</td>
+                <td data-label="SHA-256"><code>bb7a4d88d774ce4a291c6e580c06e7fc19ff3345fafcb9af4bff601f0369506f</code></td>
               </tr>
               <tr>
                 <td data-label="平台">Android</td>
-                <td data-label="安装包与体积"><code>FairyAI-Android-3.0.0-alpha.1.apk</code><br>59.7 MB（62,551,834 B）</td>
-                <td data-label="SHA-256"><code>0ea17af65d5ad70f93f8988774fd476584cf93e012eb073e1d014a5b801adc01</code></td>
+                <td data-label="安装包与体积"><code>FairyAI-Android-3.0.0-alpha.2.apk</code><br>59.7 MB（62,551,834 B）</td>
+                <td data-label="SHA-256"><code>89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755</code></td>
               </tr>
               <tr>
                 <td data-label="平台">Linux</td>
-                <td data-label="安装包与体积"><code>FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz</code><br>38.7 MB（40,582,903 B）</td>
-                <td data-label="SHA-256"><code>960f973b1129ff0621d4123e7fa6768ebf776a272a8f405527de9c3ef668037c</code></td>
+                <td data-label="安装包与体积"><code>FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz</code><br>38.7 MB（40,581,991 B）</td>
+                <td data-label="SHA-256"><code>4b8c52547ab8ad22bc6528257c79f8bab81ad37be6261324702bb5070883774f</code></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p>下载地址、体积与 SHA-256 以<a href="../release/">发布中心</a>和 GitHub Releases 为准；签名清单（sequence 4）、发布中心与上表三处哈希一致。各平台的能力与安装步骤见<a href="platforms.html">平台支持</a>。</p>
+        <p>下载地址、体积与 SHA-256 以<a href="../release/">发布中心</a>和 GitHub Releases 为准；签名清单（sequence 5）、发布中心与上表三处哈希一致。各平台的能力与安装步骤见<a href="platforms.html">平台支持</a>。</p>
 
         <h2 id="verify-download">如何核对下载</h2>
         <p><a href="../release/">发布中心</a>与 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a> 是权威来源。下载后先核对 SHA-256；<strong>如果哈希不符，不要运行安装包</strong>，删掉它并从发布中心重新下载。</p>
         <ul>
-          <li>Windows（PowerShell）：<code>Get-FileHash -Algorithm SHA256 .\FairyAI_Setup_3.0.0-alpha.1.exe</code></li>
-          <li>Windows（命令提示符）：<code>certutil -hashfile FairyAI_Setup_3.0.0-alpha.1.exe SHA256</code></li>
-          <li>Linux / macOS：<code>sha256sum FairyAI-Linux-3.0.0-alpha.1-linux-x64.tar.gz</code></li>
-          <li>Android APK：把文件名换成 <code>FairyAI-Android-3.0.0-alpha.1.apk</code>，用上面的命令核对。</li>
+          <li>Windows（PowerShell）：<code>Get-FileHash -Algorithm SHA256 .\FairyAI_Setup_3.0.0-alpha.2.exe</code></li>
+          <li>Windows（命令提示符）：<code>certutil -hashfile FairyAI_Setup_3.0.0-alpha.2.exe SHA256</code></li>
+          <li>Linux / macOS：<code>sha256sum FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz</code></li>
+          <li>Android APK：把文件名换成 <code>FairyAI-Android-3.0.0-alpha.2.apk</code>，用上面的命令核对。</li>
         </ul>
         <p>核对结果应与上表及发布中心卡片上的 64 位十六进制值完全一致。如果与发布中心或 GitHub Releases 不一致，先不要运行，并联系维护者确认。</p>
 
@@ -178,7 +178,7 @@
           <p class="sign-attrib">Free code signing provided by <a href="https://about.signpath.io" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener">SignPath Foundation</a>.</p>
           <p class="sign-attrib-note">这是 SignPath Foundation 免费代码签名项目要求的固定署名，说明本项目准备使用的签名服务与证书来源；它不代表当前安装包已经完成签名（见下方当前状态）。</p>
           <h3>当前状态：尚未签名</h3>
-          <p>当前发布的 Windows 安装包（v3.0.0-alpha.1，FairyAI_Setup_3.0.0-alpha.1.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对本页与发布中心的 SHA-256，不要仅凭文件名运行。</p>
+          <p>当前发布的 Windows 安装包（v3.0.0-alpha.2，FairyAI_Setup_3.0.0-alpha.2.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对本页与发布中心的 SHA-256，不要仅凭文件名运行。</p>
           <h3>角色与成员：单维护者项目</h3>
           <p>当前是单维护者项目：仓库只有一位维护者，以下三个角色均由仓库所有者 @projectfangzhou 担任。这不是长期承诺；如果增加维护者或调整分工，本页与产品站会同步更新。</p>
           <ul class="sign-roles">
@@ -217,7 +217,7 @@
 
         <h2 id="maintainers">给维护者与测试者</h2>
         <ul>
-          <li><strong>到期前必须重签</strong>：清单有效期 90 天，当前到期日 2027-03-26；到期前用离线私钥重新签发并<strong>递增 sequence</strong>，否则客户端会拒绝新清单。</li>
+          <li><strong>到期前必须重签</strong>：清单有效期 90 天，当前到期日 2027-03-27；到期前用离线私钥重新签发并<strong>递增 sequence</strong>，否则客户端会拒绝新清单。</li>
           <li><strong>私钥不入库</strong>：签名私钥保存在仓库外，不写进仓库、安装包或文档。</li>
           <li><strong>同一 sequence 不能换内容</strong>：客户端会把“同一 sequence、不同摘要”当作回滚拒绝；换包必须递增 sequence。</li>
           <li><strong>换包流程</strong>：重新构建 → 上传 GitHub Release → 更新发布中心与下载区的体积 / 哈希 → 递增 sequence 并重签清单 → 跑站点自检与真实客户端验签。</li>

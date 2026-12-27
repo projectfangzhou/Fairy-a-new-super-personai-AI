@@ -6,7 +6,7 @@
 ; 写进去既读不出来，还会把已有配置覆盖掉。
 
 #define MyAppName "仙灵"
-#define MyAppVersion "3.0.0-alpha.1"
+#define MyAppVersion "3.0.0-alpha.2"
 #define MyAppPublisher "仙灵"
 #define MyAppExeName "MyAiAssistant.exe"
 ; /DVERIFY_BUILD 只用于本机验证：跳过 Add/Remove 卸载注册表项（火绒会拦截未签名安装器写 HKCU）。

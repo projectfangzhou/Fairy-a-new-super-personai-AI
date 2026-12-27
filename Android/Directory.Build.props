@@ -3,9 +3,9 @@
        release/3.0 uses 3.0.0-alpha.N; a milestone that passes acceptance bumps N,
        and only milestone 6 may produce a stable version. -->
   <PropertyGroup>
-    <Version>3.0.0-alpha.1</Version>
-    <ApplicationDisplayVersion>3.0.0-alpha.1</ApplicationDisplayVersion>
-    <ApplicationVersion>3000001</ApplicationVersion>
+    <Version>3.0.0-alpha.2</Version>
+    <ApplicationDisplayVersion>3.0.0-alpha.2</ApplicationDisplayVersion>
+    <ApplicationVersion>3000002</ApplicationVersion>
   </PropertyGroup>
 
   <!-- Android release signing is supplied by the environment, never committed.
