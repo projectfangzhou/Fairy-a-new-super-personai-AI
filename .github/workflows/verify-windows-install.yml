@@ -138,28 +138,22 @@ jobs:
           "INSTALL_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "INSTALL_EXIT=$exit" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Launch installed app and capture startup evidence
+      - name: First launch of a fresh install (first-run wizard)
         shell: pwsh
         run: |
           $artifacts = Join-Path $env:RUNNER_TEMP 'artifacts'
           $dir = Join-Path $env:RUNNER_TEMP 'FairyAI-installed'
           $exe = Join-Path $dir 'MyAiAssistant.exe'
-          $launch = [ordered]@{ step = 'launch'; exeExists = (Test-Path $exe); started = $false; pid = $null; aliveAfter20s = $false; mainWindowTitle = $null; screenshot = $false; screenshotError = $null; logExists = $false; logLines = @(); checks = [ordered]@{} }
+          $first = [ordered]@{ step = 'first-launch'; exeExists = (Test-Path $exe); started = $false; pid = $null; aliveAfter12s = $false; mainWindowTitle = $null; wizardLog = $false; wizardDetected = $false; screenshot = $false; screenshotError = $null; logExists = $false; logLines = @(); exitedAfterStop = $false }
           if (Test-Path $exe) {
-            $sw = [System.Diagnostics.Stopwatch]::StartNew()
             $p = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
-            $launch.started = $true
-            $launch.pid = $p.Id
-            Start-Sleep -Seconds 8
+            $first.started = $true
+            $first.pid = $p.Id
+            Start-Sleep -Seconds 10
             $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
-            $launch.aliveAfter8s = [bool]$proc
-            Start-Sleep -Seconds 12
-            $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
-            $launch.aliveAfter20s = [bool]$proc
-            if ($proc) { $launch.mainWindowTitle = $proc.MainWindowTitle }
-            $sw.Stop()
-            $launch.elapsedSeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
-            # screenshot attempt (may not be available on a headless runner; record the error)
+            $first.aliveAfter12s = [bool]$proc
+            if ($proc) { $first.mainWindowTitle = $proc.MainWindowTitle }
+            Start-Sleep -Seconds 2
             try {
               Add-Type -AssemblyName System.Windows.Forms
               Add-Type -AssemblyName System.Drawing
@@ -167,17 +161,80 @@ jobs:
               $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
               $g = [System.Drawing.Graphics]::FromImage($bmp)
               $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-              $bmp.Save((Join-Path $artifacts 'desktop-after-launch.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+              $bmp.Save((Join-Path $artifacts 'desktop-first-run.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+              $g.Dispose(); $bmp.Dispose()
+              $first.screenshot = $true
+            } catch { $first.screenshotError = $_.Exception.Message }
+            $log = Join-Path $dir 'fairy.log'
+            if (Test-Path $log) {
+              $first.logExists = $true
+              $lines = @(Get-Content $log -Encoding UTF8 -ErrorAction SilentlyContinue)
+              $first.logLines = @($lines | Select-Object -Last 30)
+              Copy-Item $log (Join-Path $artifacts 'fairy-first-run.log') -Force
+              $first.wizardLog = [bool]($lines -match 'First run detected')
+            }
+            $first.wizardDetected = ($first.mainWindowTitle -like '*首次配置*') -or $first.wizardLog
+            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 2
+            $first.exitedAfterStop = -not [bool](Get-Process -Id $p.Id -ErrorAction SilentlyContinue)
+          }
+          $first | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $artifacts 'launch-first.json') -Encoding UTF8
+          $first | ConvertTo-Json -Depth 8
+
+      - name: Seed a local test config and launch the configured app
+        shell: pwsh
+        run: |
+          $artifacts = Join-Path $env:RUNNER_TEMP 'artifacts'
+          $dir = Join-Path $env:RUNNER_TEMP 'FairyAI-installed'
+          $exe = Join-Path $dir 'MyAiAssistant.exe'
+          $launch = [ordered]@{ step = 'configured-launch'; exeExists = (Test-Path $exe); started = $false; pid = $null; aliveAfter20s = $false; mainWindowTitle = $null; screenshot = $false; screenshotError = $null; logExists = $false; logLines = @(); checks = [ordered]@{}; exitedAfterStop = $false }
+          if (Test-Path $exe) {
+            # A valid legacy short key (base64 of "test-key", <= 32 bytes is returned as-is) plus a
+            # placeholder endpoint. No model call is made; this only lets startup pass the first-run
+            # wizard so the real dashboard / approval-gate / tray startup path can be observed.
+            $config = @'
+{
+  "LLM": {
+    "Provider": "DeepSeek",
+    "ApiKey": "dGVzdC1rZXk=",
+    "BaseUrl": "https://api.deepseek.com/v1/chat/completions",
+    "Model": "deepseek-chat",
+    "RequireModelName": false
+  }
+}
+'@
+            Set-Content -Path (Join-Path $dir 'config.json') -Value $config -Encoding UTF8
+            Remove-Item (Join-Path $dir 'fairy.log') -Force -ErrorAction SilentlyContinue
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $p = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+            $launch.started = $true
+            $launch.pid = $p.Id
+            Start-Sleep -Seconds 10
+            $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+            $launch.aliveAfter20s = [bool]$proc
+            Start-Sleep -Seconds 10
+            $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+            $launch.aliveAfter20s = [bool]$proc
+            if ($proc) { $launch.mainWindowTitle = $proc.MainWindowTitle }
+            $sw.Stop()
+            $launch.elapsedSeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+            try {
+              Add-Type -AssemblyName System.Windows.Forms
+              Add-Type -AssemblyName System.Drawing
+              $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+              $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+              $bmp.Save((Join-Path $artifacts 'desktop-configured.png'), [System.Drawing.Imaging.ImageFormat]::Png)
               $g.Dispose(); $bmp.Dispose()
               $launch.screenshot = $true
             } catch { $launch.screenshotError = $_.Exception.Message }
-            # let startup finish / update check run
             Start-Sleep -Seconds 3
             $log = Join-Path $dir 'fairy.log'
             if (Test-Path $log) {
               $launch.logExists = $true
               $lines = @(Get-Content $log -Encoding UTF8 -ErrorAction SilentlyContinue)
-              $launch.logLines = @($lines | Select-Object -Last 60)
+              $launch.logLines = @($lines | Select-Object -Last 80)
               Copy-Item $log (Join-Path $artifacts 'fairy.log') -Force
               $launch.checks['startedBanner'] = [bool]($lines -match 'Fairy AI Starting')
               $launch.checks['dashboardListening'] = [bool]($lines -match 'Web dashboard listening on http://127\.0\.0\.1:8080/')
@@ -185,7 +242,6 @@ jobs:
               $launch.checks['trayShown'] = [bool]($lines -match 'Tray icon shown')
               $launch.checks['ready'] = [bool]($lines -match 'Fairy AI ready')
             }
-            # stop app and child WebView2 processes started from this install dir
             Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             Start-Sleep -Seconds 2
             $launch.exitedAfterStop = -not [bool](Get-Process -Id $p.Id -ErrorAction SilentlyContinue)
@@ -227,6 +283,7 @@ jobs:
           $artifacts = Join-Path $env:RUNNER_TEMP 'artifacts'
           $expect = "${{ inputs.expect_version }}"
           $install = Get-Content (Join-Path $artifacts 'install.json') -Raw | ConvertFrom-Json
+          $first = Get-Content (Join-Path $artifacts 'launch-first.json') -Raw | ConvertFrom-Json
           $launch = Get-Content (Join-Path $artifacts 'launch.json') -Raw | ConvertFrom-Json
           $uninstall = Get-Content (Join-Path $artifacts 'uninstall.json') -Raw | ConvertFrom-Json
           $checks = [ordered]@{
@@ -238,11 +295,15 @@ jobs:
             updatesJsonPresent = [bool]$install.updatesJsonExists
             updatesJsonValid = [bool]$install.updatesJsonOk
             uninstallKeyWritten = [bool]$install.uninstallKeyPresent
-            appStarted = [bool]$launch.started
-            appAliveAfter20s = [bool]$launch.aliveAfter20s
+            firstRunStarted = [bool]$first.started
+            firstRunAlive = [bool]$first.aliveAfter12s
+            firstRunWizardShown = [bool]$first.wizardDetected
+            configuredStart = [bool]$launch.started
+            configuredAliveAfter20s = [bool]$launch.aliveAfter20s
             startupBanner = [bool]$launch.checks.startedBanner
             dashboardListening = [bool]$launch.checks.dashboardListening
             approvalGateConnected = [bool]$launch.checks.approvalGateConnected
+            trayShown = [bool]$launch.checks.trayShown
             ready = [bool]$launch.checks.ready
             uninstallerRan = ($uninstall.exitCode -eq 0)
             uninstallKeyRemoved = (-not [bool]$uninstall.uninstallKeyPresentAfter)
@@ -258,6 +319,7 @@ jobs:
             failed = $failed
             pass = ($failed.Count -eq 0)
             install = $install
+            firstLaunch = $first
             launch = $launch
             uninstall = $uninstall
           }
