@@ -6,7 +6,7 @@
 
 > 本节是当前状态；下方 2026-12-26 的 alpha.1 记录保留为历史。
 
-- **版本与标签**：`v3.0.0-alpha.2`，标签/发布提交 `6aa3b92`；GitHub Release <https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.2>（release id `499099790`，prerelease）。alpha.1 保留；alpha.2 版本更高，旧客户端会收到更新提示。
+- **版本与标签**：`v3.0.0-alpha.2`。应用代码/发布提交为 `6aa3b92`；之后的 `a67e9de` 只追加验收记录、部署记录与文档（不改应用代码），标签 `v3.0.0-alpha.2` 现指向 `a67e9de`。GitHub Release <https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.2>（release id `499099790`，prerelease）。alpha.1 保留；alpha.2 版本更高，旧客户端会收到更新提示。
 - **资产（API digest 与下载 Content-Length 已核对）**：
   - Windows：`FairyAI_Setup_3.0.0-alpha.2.exe`，121,404,914 B，SHA-256 `bb7a4d88d774ce4a291c6e580c06e7fc19ff3345fafcb9af4bff601f0369506f`，`NotSigned`。
   - Android：`FairyAI-Android-3.0.0-alpha.2.apk`，62,551,834 B，SHA-256 `89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755`（`ApplicationDisplayVersion=3.0.0-alpha.2`，`ApplicationVersion=3000002`，发布密钥签名）。
