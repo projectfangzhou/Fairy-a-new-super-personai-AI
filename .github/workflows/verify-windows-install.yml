@@ -192,18 +192,16 @@ jobs:
             # A valid legacy short key (base64 of "test-key", <= 32 bytes is returned as-is) plus a
             # placeholder endpoint. No model call is made; this only lets startup pass the first-run
             # wizard so the real dashboard / approval-gate / tray startup path can be observed.
-            $config = @'
-{
-  "LLM": {
-    "Provider": "DeepSeek",
-    "ApiKey": "dGVzdC1rZXk=",
-    "BaseUrl": "https://api.deepseek.com/v1/chat/completions",
-    "Model": "deepseek-chat",
-    "RequireModelName": false
-  }
-}
-'@
-            Set-Content -Path (Join-Path $dir 'config.json') -Value $config -Encoding UTF8
+            $config = [ordered]@{
+              LLM = [ordered]@{
+                Provider = 'DeepSeek'
+                ApiKey = 'dGVzdC1rZXk='
+                BaseUrl = 'https://api.deepseek.com/v1/chat/completions'
+                Model = 'deepseek-chat'
+                RequireModelName = $false
+              }
+            }
+            $config | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $dir 'config.json') -Encoding UTF8
             Remove-Item (Join-Path $dir 'fairy.log') -Force -ErrorAction SilentlyContinue
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
             $p = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
