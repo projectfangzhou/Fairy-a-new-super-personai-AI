@@ -12,7 +12,7 @@ public class ConnectivityManager : IDisposable
     private readonly BluetoothSyncService _bluetooth;
     private readonly LanSyncService _lan;
     private readonly NatTraversalService _natTraversal;
-    private readonly SyncConfig _config;
+    private SyncConfig _config;
     private readonly string _logPath;
 
     public BluetoothSyncService Bluetooth => _bluetooth;
@@ -62,6 +62,9 @@ public class ConnectivityManager : IDisposable
 
     public async Task StartAllAsync()
     {
+        // Reload instead of reusing the config snapshot from construction: the pairing window
+        // turns Sync.Enabled on at runtime, and a stale snapshot would leave the LAN server down.
+        _config = ConfigManager.Load().Sync;
         if (!_config.Enabled)
         {
             Log("Sync disabled in config");
@@ -76,17 +79,35 @@ public class ConnectivityManager : IDisposable
 
         if (_config.EnableLan)
         {
-            await _lan.StartServerAsync(_config.FileServerPort);
-            await _lan.StartAsync();
-            Log("LAN sync started");
-
-            // Start NAT traversal if configured
-            var natConfig = ConfigManager.Load().NatTraversal;
-            if (natConfig.Enabled)
-            {
-                await _natTraversal.StartAsync(_config.FileServerPort);
-            }
+            var (ok, message) = await StartLanAsync();
+            if (!ok) Log("LAN sync failed: " + message);
         }
+    }
+
+    /// <summary>
+    /// Starts the phone-facing LAN server using the current saved config. Used at startup and by the
+    /// pairing window after it turns sync on; returns the endpoint or the concrete failure reason.
+    /// </summary>
+    public async Task<(bool Ok, string Message)> StartLanAsync()
+    {
+        _config = ConfigManager.Load().Sync;
+        if (!_config.EnableLan)
+            return (false, "局域网同步在配置中被关闭（EnableLan=false）");
+
+        await _lan.StartServerAsync(_config.FileServerPort);
+        if (!_lan.IsRunning)
+            return (false, $"局域网服务启动失败：{_lan.LastError ?? "端口被占用或权限不足"}");
+
+        Log($"LAN sync started on {_lan.LocalEndpoint}");
+
+        // Start NAT traversal if configured.
+        var natConfig = ConfigManager.Load().NatTraversal;
+        if (natConfig.Enabled)
+        {
+            await _natTraversal.StartAsync(_config.FileServerPort);
+        }
+
+        return (true, _lan.LocalEndpoint);
     }
 
     public async Task StopAllAsync()
@@ -95,6 +116,25 @@ public class ConnectivityManager : IDisposable
         await _lan.StopAsync();
         _natTraversal.Stop();
         Log("All sync services stopped");
+    }
+
+    /// <summary>
+    /// Stops the phone-facing LAN server and persists EnableLan=false, so the next launch does not
+    /// silently open the port again. Generating a new pairing code turns it back on.
+    /// </summary>
+    public async Task StopLanAsync()
+    {
+        await _lan.StopAsync();
+        _natTraversal.Stop();
+
+        var config = ConfigManager.Load();
+        if (config.Sync.EnableLan)
+        {
+            config.Sync.EnableLan = false;
+            ConfigManager.Save(config);
+        }
+        _config = config.Sync;
+        Log("LAN sync stopped by user");
     }
 
     public async Task SendCommandAsync(string command, string payload)

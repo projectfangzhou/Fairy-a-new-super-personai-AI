@@ -64,6 +64,9 @@ public partial class DevicesPage : ContentPage
         _ = LoadKnownDevicesAsync();
 
         if (ConfigManager.Load().Sync.SummarySyncEnabled) _summarySync.Start();
+        // Notes sync was only started from the toggle handler, so after a restart an already-enabled
+        // notes sync silently stayed stopped until the user toggled it off and on again.
+        if (ConfigManager.Load().Sync.NotesSyncEnabled) _noteSync.Start();
     }
 
     private async Task LoadKnownDevicesAsync()
@@ -164,20 +167,31 @@ public partial class DevicesPage : ContentPage
         var input = RemoteDeviceEntry.Text?.Trim();
         if (string.IsNullOrEmpty(input))
         {
-            LocalSendStatus.Text = "请输入 IP/域名";
+            LocalSendStatus.Text = "请输入电脑 IP 或 IP:端口（默认端口 9877）";
             return;
         }
 
-        LocalSendStatus.Text = $"连接 {input}…";
-        var host = input.Contains(':') ? input.Split(':')[0] : input;
+        var host = input;
         var port = 9877;
-        if (input.Contains(':')) int.TryParse(input.Split(':')[1], out port);
+        var colon = input.LastIndexOf(':');
+        if (colon > 0 && !input.Contains("::", StringComparison.Ordinal))
+        {
+            host = input[..colon].Trim();
+            if (!int.TryParse(input[(colon + 1)..].Trim(), out port) || port is < 1 or > 65535)
+            {
+                LocalSendStatus.Text = "端口需在 1–65535 之间，例如 192.168.1.20:9877";
+                return;
+            }
+        }
 
-        await _localSend.AddKnownDeviceAsync(host, port);
+        LocalSendStatus.Text = $"连接 {host}:{port}…";
+        var reachable = await _localSend.AddKnownDeviceAsync(host, port);
         _devices = await _localSend.GetDevicesAsync();
         DevicesList.ItemsSource = _devices;
         RemoteDeviceEntry.Text = "";
-        LocalSendStatus.Text = $"已添加, 共 {_devices.Count} 台设备";
+        LocalSendStatus.Text = reachable
+            ? $"已添加并收到电脑响应，共 {_devices.Count} 台设备。选中它，再输入配对码。"
+            : "已添加，但电脑没有响应：请确认电脑已打开「设备互联配对」并生成配对码、手机与电脑在同一 Wi-Fi、Windows 防火墙允许仙灵访问专用网络。";
     }
 
     private async Task DiscoverDevicesLoop()
@@ -206,24 +220,36 @@ public partial class DevicesPage : ContentPage
     {
         if (_selectedDevice == null)
         {
-            LocalSendStatus.Text = "请先选择设备";
+            LocalSendStatus.Text = "请先在列表中选择一台电脑（搜索不到就用上方「手动添加设备」）";
             return;
         }
 
         var code = PairingCodeEntry.Text?.Trim();
-        if (string.IsNullOrEmpty(code) || code.Length != 6)
+        if (string.IsNullOrEmpty(code) || code.Length != 6 || !code.All(char.IsDigit))
         {
-            LocalSendStatus.Text = "请输入 6 位配对码";
+            LocalSendStatus.Text = "请输入电脑「设备互联配对」窗口显示的 6 位数字配对码";
             return;
         }
 
-        LocalSendStatus.Text = $"正在配对 {_selectedDevice.DeviceName}…";
-        var ok = await _localSend.PairWithDeviceAsync(_selectedDevice, code);
-        LocalSendStatus.Text = ok
-            ? $"已配对 {_selectedDevice.DeviceName}"
-            : "配对失败, 请检查配对码";
+        // Save the edited device name before sending it: the token is bound to the name used at
+        // pairing, so typing a new name and only pressing 配对 later would silently mismatch.
+        SaveDeviceName(out var nameChanged);
+        LocalSendStatus.Text = nameChanged
+            ? $"设备名称已改为 {ConfigManager.Load().Sync.DeviceName}，正在配对…"
+            : $"正在配对 {_selectedDevice.DeviceName}…";
 
-        if (ok) RefreshSummarySync();
+        var (ok, message) = await _localSend.PairWithDeviceAsync(_selectedDevice, code);
+        LocalSendStatus.Text = message;
+        LocalSendStatus.TextColor = ok ? ThemeColors.ReadColor("Theme.Success") : ThemeColors.ReadColor("Theme.Error");
+
+        if (ok)
+        {
+            // DeviceInfo has no change notification; reset the source so the row shows 已配对.
+            DevicesList.ItemsSource = null;
+            DevicesList.ItemsSource = _devices;
+            RefreshSummarySync();
+            RefreshNotesSync();
+        }
     }
 
     private async void OnSyncDevice(object? sender, EventArgs e)
@@ -258,13 +284,51 @@ public partial class DevicesPage : ContentPage
 
     private void OnSaveConnectionClicked(object? sender, EventArgs e)
     {
-        var config = ConfigManager.Load();
-        config.Sync.DeviceName = string.IsNullOrWhiteSpace(DeviceNameEntry.Text)
-            ? "FairyAI-Android"
-            : DeviceNameEntry.Text!.Trim();
-        ConfigManager.Save(config);
+        var before = ConfigManager.Load().Sync;
+        var hadToken = !string.IsNullOrWhiteSpace(before.SummarySyncToken);
+        var oldName = before.DeviceName;
+
+        SaveDeviceName(out var nameChanged);
+
+        if (nameChanged && hadToken)
+        {
+            // The token is keyed by device name on the PC. Clearing it here turns a mysterious 403
+            // into an explicit "re-pair" message.
+            foreach (var device in _devices) device.IsPaired = false;
+            DevicesList.ItemsSource = null;
+            DevicesList.ItemsSource = _devices;
+            LocalSendStatus.Text = $"设备名称已从「{oldName}」改为「{ConfigManager.Load().Sync.DeviceName}」：旧配对令牌已清除，请重新配对。";
+            LocalSendStatus.TextColor = ThemeColors.ReadColor("Theme.Error");
+            return;
+        }
 
         LocalSendStatus.Text = "连接设置已保存";
+        LocalSendStatus.TextColor = ThemeColors.ReadColor("Theme.Success");
+    }
+
+    /// <summary>
+    /// Stores the device name field. Changing it while a token exists invalidates the old pairing
+    /// (the PC keys tokens by name), so the stale endpoint/token are cleared together.
+    /// </summary>
+    private void SaveDeviceName(out bool nameChanged)
+    {
+        var config = ConfigManager.Load();
+        var name = DeviceNameEntry.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(name)) name = "FairyAI-Android";
+        DeviceNameEntry.Text = name;
+
+        nameChanged = !string.Equals(config.Sync.DeviceName, name, StringComparison.Ordinal);
+        if (!nameChanged) return;
+
+        config.Sync.DeviceName = name;
+        if (!string.IsNullOrWhiteSpace(config.Sync.SummarySyncToken))
+        {
+            config.Sync.SummarySyncEndpoint = "";
+            config.Sync.SummarySyncToken = "";
+        }
+        ConfigManager.Save(config);
+        RefreshSummarySync();
+        RefreshNotesSync();
     }
 
     private void RefreshSummarySync()
@@ -287,6 +351,15 @@ public partial class DevicesPage : ContentPage
         if (_loadingSummarySync) return;
 
         var config = ConfigManager.Load();
+        if (e.Value && (string.IsNullOrWhiteSpace(config.Sync.SummarySyncEndpoint) || string.IsNullOrWhiteSpace(config.Sync.SummarySyncToken)))
+        {
+            _loadingSummarySync = true;
+            SummarySyncSwitch.IsToggled = false;
+            _loadingSummarySync = false;
+            SummarySyncStateLabel.Text = "还没有配对：先在上方连接到电脑并完成配对";
+            return;
+        }
+
         config.Sync.SummarySyncEnabled = e.Value;
         ConfigManager.Save(config);
 
@@ -485,6 +558,15 @@ public partial class DevicesPage : ContentPage
         if (_loadingNoteSync) return;
 
         var config = ConfigManager.Load();
+        if (e.Value && (string.IsNullOrWhiteSpace(config.Sync.SummarySyncEndpoint) || string.IsNullOrWhiteSpace(config.Sync.SummarySyncToken)))
+        {
+            _loadingNoteSync = true;
+            NotesSyncSwitch.IsToggled = false;
+            _loadingNoteSync = false;
+            NotesSyncStateLabel.Text = "还没有配对：先在上方连接到电脑并完成配对";
+            return;
+        }
+
         config.Sync.NotesSyncEnabled = e.Value;
         ConfigManager.Save(config);
 

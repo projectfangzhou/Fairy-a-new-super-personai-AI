@@ -86,7 +86,7 @@ public sealed class NoteSyncService : IDisposable
         var sync = _settings();
 
         if (!sync.Enabled)
-            return NoteSyncOutcome.Fail("笔记同步未开启：在「看板 → 设备连接」里打开开关");
+            return NoteSyncOutcome.Fail("笔记同步未开启：在底部「看板」→「设备连接」页打开开关");
 
         if (string.IsNullOrWhiteSpace(sync.Endpoint) || string.IsNullOrWhiteSpace(sync.Token))
             return NoteSyncOutcome.Fail("还没有和电脑配对，或电脑没有下发令牌");

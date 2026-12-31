@@ -61,11 +61,13 @@ PC 侧对应 `Services/PairedTaskBridge.cs`（纯逻辑，可测）与 `LanSyncS
 
 ## 五、没做的
 
-1. **Shizuku 没有接入**。它需要 `dev.rikka.shizuku:api` 的 AAR 绑定才能在 .NET 里调用官方 API，
-   而这台机器上没有 Android 设备可验证。我不想为了"看起来接完了"去写一段调用未绑定类的代码——
-   那会是又一个假协议。下一步要么做 AAR 绑定（有把 Android 构建弄坏的风险），要么先只把
-   "已安装/已授权/未授权"和能力白名单写成可测的判定层。两条路都要先问你一句。
+1. **Shizuku 本机屏幕操作已接入代码，但尚未真机验收；无障碍自动操作未实现**。官方
+   `dev.rikka.shizuku` AAR 绑定、主开关、逐能力授权、每次操作弹窗确认与工具注册已落进
+   `Android/Services/Screen/`、`Android/Platforms/Android/AndroidShizukuBridge.cs` 与
+   `Android/Services/Tools/PhoneScreenTools.cs`；默认关闭，未授权或未确认时不执行。
+   无障碍（AccessibilityService）自动操作没有实现，不宣称手机能自主操作其他 App；真机验收仍待补。
 2. **帧率/内存没有测**。清单要求按实机帧时间、FPS、内存优化聊天/设置页；这必须有真机。
-3. **没有真机联调**：手机上点允许、电脑上待审批消失这条链路，我只验到 PC 侧的桥接与 Android 侧
-   的编译；`/desk` 的 HTTP 层也没有像 `/summary` 那样走真实端口测试。
+3. **没有真机联调**：手机上点允许、电脑上待审批消失这条链路，PC 侧桥接与 `PC/Tests/LanPairing` 的
+   52 项检查（经真实 TCP 服务走 `/announce`、`/pair`、`/summary`、`/desk`、`/desk/answer`、`/notes/sync`、
+   `/send`、`/sync/config`）已覆盖；Android 侧只验证到编译与合并清单，真手机 + 真 PC 的端到端仍未跑。
 4. **任务页只有读取与回答**，没有暂停/继续/停止（桥里已经带了 `CanPause`/`CanStop` 字段，接口还没写）。

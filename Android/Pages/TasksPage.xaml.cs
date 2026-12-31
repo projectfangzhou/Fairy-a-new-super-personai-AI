@@ -31,7 +31,7 @@ public partial class TasksPage : ContentPage
     {
         if (!_desk.IsConfigured)
         {
-            StatusLabel.Text = "还没有和电脑配对：到设置里配对一次，电脑才会下发令牌。";
+            StatusLabel.Text = "还没有和电脑配对：到底部「看板」→「设备连接」→「连接到电脑」配对一次，电脑才会下发令牌。";
             StatusLabel.TextColor = ThemeColors.ReadColor("Theme.Error");
             PendingList.Clear();
             TaskList.Clear();

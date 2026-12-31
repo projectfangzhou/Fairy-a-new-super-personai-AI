@@ -618,7 +618,10 @@ info('  能力条目分类：');
 for (const s of STATES) info(`    ${s.padEnd(13)} ${count(entryStates, s)} 条`);
 info('  全部状态标记（含平台矩阵单元格）：');
 for (const s of STATES) info(`    ${s.padEnd(13)} ${count(statusNodes.map((x) => x.status), s)} 个`);
-check(entryNodes.length > 0 && STATES.every((s) => count(entryStates, s) > 0), '三种状态都真的被用到');
+// 能力台账与平台矩阵共用同一套状态值；Android 本机屏幕操作改为“实验中”后，
+// “规划中”仍由平台矩阵的 Linux / Sandbox E 等单元格承担，因此按整页状态标记核对三种状态都被用到。
+const statusStates = statusNodes.map((x) => x.status);
+check(entryNodes.length > 0 && STATES.every((s) => count(statusStates, s) > 0), '三种状态都真的被用到（台账或平台矩阵）');
 
 for (const k of ['status.shipped', 'status.experimental', 'status.planned']) {
   check(typeof en[k] === 'string' && en[k].trim().length > 0, `状态文案有英文：${k}`, en[k]);

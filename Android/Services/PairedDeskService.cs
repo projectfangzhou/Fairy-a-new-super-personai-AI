@@ -140,7 +140,7 @@ public sealed class PairedDeskService
         var sync = ConfigManager.Load().Sync;
 
         if (string.IsNullOrWhiteSpace(sync.SummarySyncEndpoint) || string.IsNullOrWhiteSpace(sync.SummarySyncToken))
-            return ("还没有和电脑配对：先在设置里配对一次，电脑才会下发令牌", "", "", "");
+            return ("还没有和电脑配对：先在底部「看板」→「设备连接」→「连接到电脑」配对一次，电脑才会下发令牌", "", "", "");
 
         return (null, sync.SummarySyncEndpoint.TrimEnd('/') + path, sync.DeviceName, sync.SummarySyncToken);
     }

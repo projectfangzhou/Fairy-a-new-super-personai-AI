@@ -418,6 +418,7 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:9px
   <section class="glass">
     <h2>配对设备组</h2>
     <p class="sub">配对是后面所有跨设备能力的底座：每个设备组有自己的密钥和自己的数据空间，组与组之间默认互相看不见。端口默认关闭，开了之后同一网络里的设备才能连进来。配对码只显示一次、十分钟内有效、错满次数就作废；配对成功不等于授权，任何能力都要你在这里逐项给。</p>
+    <p class="sub"><strong>Android 伴侣端不接入这套设备组流程</strong>：手机配对请打开托盘菜单「设备互联配对」，生成 6 位配对码（不是一次性、重新生成才失效），在手机「看板 → 设备连接 → 连接到电脑」输入；这里的 10 分钟一次性邀请码用于桌面设备组 / WebRTC 传输。</p>
     <div class="row">
       <span id="prState" class="mono">状态未知</span>
       <button id="prToggleBtn">切换配对端口</button>

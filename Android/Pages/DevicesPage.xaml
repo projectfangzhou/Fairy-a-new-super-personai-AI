@@ -19,6 +19,9 @@
                     <Label Text="配对后，电脑会下发一个只用于这台手机的令牌。电脑可以在任何时候撤销它。"
                            FontSize="13"
                            TextColor="{DynamicResource Theme.TextSecondary}"/>
+                    <Label Text="步骤：电脑托盘菜单「设备互联配对」→「生成新配对码」（窗口会显示 http://电脑IP:9877）→ 这里先点「启动发现服务」再「搜索设备」，或手动添加 IP:端口 → 选中电脑 → 输入 6 位配对码 → 「配对」。手机与电脑需在同一 Wi-Fi；连不上时允许 Windows 防火墙中的仙灵访问专用网络。多台手机请设置不同的设备名称。"
+                           FontSize="11"
+                           TextColor="{DynamicResource Theme.TextMuted}"/>
 
                     <VerticalStackLayout Spacing="8">
                         <Label Text="设备名称" FontSize="13" TextColor="{DynamicResource Theme.TextSecondary}"/>
@@ -31,7 +34,7 @@
 
 
                     <Button x:Name="StartLocalSendBtn"
-                            Text="启动本地同步服务"
+                            Text="启动发现服务"
                             Clicked="OnStartLocalSend"/>
 
                     <Button x:Name="DiscoverDevicesBtn"
@@ -40,10 +43,10 @@
                             Clicked="OnDiscoverDevices"/>
 
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="手动添加设备" FontSize="13" TextColor="{DynamicResource Theme.TextSecondary}"/>
+                        <Label Text="手动添加设备（搜不到电脑时用；端口默认 9877）" FontSize="13" TextColor="{DynamicResource Theme.TextSecondary}"/>
                         <Border Style="{StaticResource InputFrame}">
                             <Entry x:Name="RemoteDeviceEntry"
-                                   Placeholder="IP:端口"
+                                   Placeholder="例如 192.168.1.20:9877"
                                    VerticalOptions="Center"/>
                         </Border>
                         <Button Text="添加"

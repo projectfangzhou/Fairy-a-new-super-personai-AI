@@ -1,4 +1,4 @@
-# 独立产品站部署（2026-12-27 更新）
+# 独立产品站部署（2026-12-31 更新）
 
 本目录是纯静态产品站与账号门户；账号认证由独立的 Supabase Auth 提供。只发布 `dist`，不发布检查脚本、配置、凭据、`keepalive` Worker 源码或其他仓库目录。
 
@@ -24,6 +24,14 @@
 - **真实邮箱（维护者验收）**：注册 → 收验证邮件 → 点链接回跳 `/login/` → 登录已走通；生产 SMTP 已配置，QQ／163／Outlook 送达已测；找回密码邮件、限流与更广邮箱未确认。本轮未重复创建账号。
 - **本机火绒环境**：未签名正式包静默安装仍会因写 HKCU 卸载键被拦截并回滚；验证构建（去掉该写入）可安装，用于本机真实模型验收。从 `PC\Installer\Output` 直接 `Start-Process` 未签名安装器会触发隐藏的 “Open File - Security Warning”；从 `D:\cache\temp` 的副本用 `ProcessStartInfo(UseShellExecute=false)` 运行可安装（仅本机测试技巧，不改变正式包行为）。
 - **站点部署与公网验证**：`node site/build.mjs` 生成 27 个公开资源，`node site/check.mjs` 全部通过；Cloudflare Pages 部署 `https://7e16b4b5.fairyai-site.pages.dev`（前几轮 `d80d0c0f`、`bfa41b39`；最终轮把平台文档里的本机证据路径改为 Actions run 引用），自定义域名已生效。线上实测 `https://projectark-fairy.de5.net/`、`/release/`、`/docs/updates`、`/docs/guide`、`/update-manifest.json` 均 200：首页/发布中心/文档含 `v3.0.0-alpha.2` 与 Windows 新哈希，清单为 `sequence 5`。Release 资产 API `digest` 与上表一致；`curl -I -L` 对 Windows/Android 资产得到 `302 → 200`，`Content-Length` 121404914 / 62551834；本机对 `release-assets.githubusercontent.com` 的一次整包 GET 超时（0 字节），但 GitHub 干净 runner 已成功下载 Windows 包并校验 SHA-256，判定为本机网络偶发。`SignedUpdateService` 联网验证：`3.0.0-alpha.2` → `current`；`3.0.0-alpha.1` / `3.0.0-alpha.0` → `available` 并通知 `3.0.0-alpha.2`（`.tmp/update-live-alpha2/`、`.tmp/alpha2/update-live.log`）。
+
+### 2026-12-31 手机-PC 配对复核与文档修正（未发新包）
+
+- 复核发现 **alpha.2 发布包的手机-PC 配对不可用**：PC `LanSyncService` 的 `_lanEnabled` 从未置真且 `HttpListener` 非管理员只能绑 localhost；`Sync.Enabled` 默认 false 且无 UI 开关，启动日志为“配对未开启”；Android targetSdk 36 未允许明文 HTTP；配对窗口提示的路径与 Android 实际入口不符；两套配对流程（托盘 6 位码 vs 控制中心 10 分钟一次性邀请码）被指南混用。
+- 源码修复（未发布）：PC 改原始 TCP HTTP 服务并在 `EnableLan` 时监听 `0.0.0.0`；配对窗口「生成新配对码」同时启用 `Sync.Enabled`/`EnableLan` 并启动服务、显示真实端点与防火墙提示、列出持久化令牌、可关闭局域网服务；Android 增加 `usesCleartextTraffic`、按 `no_code`/`bad_code`/`rate_limited`/连接失败分别提示、配对前保存设备名、改名清除旧令牌、开关需已配对、启动时恢复笔记同步；配对入口文案按实际导航统一为「看板 → 设备连接 → 连接到电脑」（实际底部标签为 对话/看板/任务/设置，没有「设备」标签）；控制中心「配对设备组」页面注明 Android 不接入该流程。新增 `PC/Tests/LanPairing` 52 项（真实 TCP 服务、经 LAN 地址配对、摘要/待办/回答/笔记/上传/配置、限流、`ConnectivityManager` 启停），全量 PC 套件通过；Android Debug 构建 0 错误，合并清单确认 `usesCleartextTraffic="true"` 与 targetSdk 36。
+- Android 文件互传复核：发送入口与接收服务未接出；官网/指南/隐私说明与 README 已改为如实说明“尚未接出”，不再宣称“收发文件”。
+- 文档与站点：修正 Android Shizuku 表述（改为实验中：代码已接入、默认关闭、逐项授权/每次确认、未真机验收、无障碍未实现）；更新配对指南、旧文档（`PC/docs/linux-client.md`、`screen-control.md`、`android-bridge.md`、`v2.0-checklist.md`）；新增 `docs/checklists/formal-release-plan.md`；`node site/check.mjs` 通过。
+- 站点部署：`node site/build.mjs` → 27 个资源；Cloudflare Pages 最终部署 **`https://ae3e6814.fairyai-site.pages.dev`**（此前 `afeb6b80` 的指南仍写了旧的「设备」标签路径，已由本次部署修正）；自定义域名实测 `/`、`/release/`、`/docs/guide`、`/docs/platforms`、`/docs/privacy`、`/login/`、`/update-manifest.json` 均 200（`.html` 后缀 308 → 200）；线上已出现“alpha.2 配对不可用 / 修复未发布”的提示、Android 文件互传边界与按实际导航修正的「看板 → 设备连接 → 连接到电脑」入口。**GitHub Release 的三个 alpha.2 包与更新清单未变动；修复需随下一版（建议 alpha.3）重新构建、真机验收后再发布。**
 
 ## 构建与发布
 

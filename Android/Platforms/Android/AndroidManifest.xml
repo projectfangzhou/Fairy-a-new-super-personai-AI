@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+	<!-- android:usesCleartextTraffic is required for the LAN pairing / summary / LocalSend
+	     HTTP endpoints on the private network. The phone talks to the user's own PC over
+	     http://<lan-ip>:9877; targetSdk 36 blocks cleartext without this flag, which made every
+	     pairing attempt fail with "CLEARTEXT communication not permitted". Traffic is limited to
+	     the local network by the app's own address configuration; it is not end-to-end encrypted. -->
 	<application
 		android:allowBackup="true"
+		android:usesCleartextTraffic="true"
 		android:icon="@mipmap/appicon"
 		android:roundIcon="@mipmap/appicon_round"
 		android:supportsRtl="true"

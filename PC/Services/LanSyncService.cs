@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -11,58 +13,38 @@ namespace MyAiAssistant.Services;
 /// LAN sync and file transfer service using LocalSend-style HTTP protocol.
 /// Devices announce themselves via UDP broadcast, and files/configs are
 /// exchanged over a lightweight HTTP server.
+///
+/// The server deliberately uses a raw <see cref="TcpListener"/> instead of
+/// <see cref="HttpListener"/>: binding to a LAN address through HTTP.sys needs an
+/// administrator URL ACL on Windows, so a non-admin app could only ever listen on
+/// localhost. That is exactly the state the phone pairing silently found itself in:
+/// the desktop claimed to be serving a LAN endpoint while the phone could not reach it.
 /// </summary>
 public class LanSyncService : ISyncService, IFileTransferService
 {
-    private HttpListener? _httpListener;
+    private const int MaxHeaderBytes = 32 * 1024;
+    private const long MaxJsonBodyBytes = 2 * 1024 * 1024;
+    private const long MaxFileBytes = 2L * 1024 * 1024 * 1024;
+
+    // Rate limiting for /pair and /sync/config (per device name, in memory).
+    private readonly ConcurrentDictionary<string, (int Count, DateTime Reset)> _pairAttempts = new();
+    private readonly ConcurrentDictionary<string, (int Count, DateTime Reset)> _syncConfigAttempts = new();
+
+    // Paired device sessions shown by the tray pairing window (best-effort display only;
+    // the real credential lives in PairedDeviceTokens).
+    private static readonly ConcurrentDictionary<string, DateTime> _pairedDevices = new();
+
+    private readonly string _logPath;
+    private readonly PairedDeviceTokens _deviceTokens;
+    private readonly Func<SyncConfig> _configSource;
+    private readonly object _stateLock = new();
+
+    private SyncConfig _config;
+    private TcpListener? _listener;
     private CancellationTokenSource? _cts;
     private bool _isRunning;
-    private bool _lanEnabled; // LAN mode: when true, binds to all interfaces
-    // Rate limiting for /pair endpoint
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Count, DateTime Reset)> _pairAttempts = new();
-    // Paired device sessions
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _pairedDevices = new();
-
-    /// <summary>
-    /// Check whether the requesting device may use the paired endpoints.
-    ///
-    /// The device name is <em>not</em> the credential: a name is guessed in one try (it is usually the
-    /// model of the phone). What counts is the bearer token issued at pairing, whose hash is stored
-    /// here and which can be revoked per device. A request that carries only the name is refused.
-    /// </summary>
-    private bool IsDevicePaired(HttpListenerRequest request)
-    {
-        var fromDevice = request.Headers["X-From-Device"];
-        var token = request.Headers["X-Device-Token"];
-        return _deviceTokens.Verify(fromDevice, token);
-    }
-
-    /// <summary>Rate limit /pair attempts: max 5 per device per 10 minutes.</summary>
-    private static bool CheckPairRateLimit(string fromDevice)
-    {
-        var entry = _pairAttempts.GetOrAdd(fromDevice, _ => (0, DateTime.UtcNow.AddMinutes(10)));
-        if (DateTime.UtcNow > entry.Reset)
-        {
-            _pairAttempts[fromDevice] = (1, DateTime.UtcNow.AddMinutes(10));
-            return true;
-        }
-        if (entry.Count >= 5) return false;
-        _pairAttempts[fromDevice] = (entry.Count + 1, entry.Reset);
-        return true;
-    }
-
-    /// <summary>Mark a device as paired.</summary>
-    private static void MarkPaired(string deviceName)
-    {
-        _pairedDevices[deviceName] = DateTime.UtcNow;
-    }
-
-    /// <summary>Snapshot of currently paired devices (name → paired-at UTC).</summary>
-    public static IReadOnlyDictionary<string, DateTime> GetPairedDevices() =>
-        new Dictionary<string, DateTime>(_pairedDevices);
-    private readonly string _logPath;
-    private readonly SyncConfig _config;
-    private readonly PairedDeviceTokens _deviceTokens;
+    private bool _lanEnabled;
+    private int _boundPort;
     private string _localEndpoint = "";
 
     /// <summary>
@@ -82,151 +64,188 @@ public class LanSyncService : ISyncService, IFileTransferService
 
     public string ServiceName => "LAN (LocalSend)";
     public bool IsRunning => _isRunning;
+
+    /// <summary>True when the listener is bound to all interfaces, not just loopback.</summary>
+    public bool IsReachableFromNetwork => _isRunning && _lanEnabled;
+
+    /// <summary>The port actually bound (useful when the requested port was 0 in tests).</summary>
+    public int Port => _boundPort;
+
+    public string? LastError { get; private set; }
+
     public string LocalEndpoint => _localEndpoint;
 
     public event EventHandler<SyncMessageReceivedEventArgs>? MessageReceived;
     public event EventHandler<FileTransferEventArgs>? FileReceived;
     public event EventHandler<FileTransferProgressEventArgs>? ProgressChanged;
 
-    public LanSyncService(PairedDeviceTokens? deviceTokens = null)
+    public LanSyncService(PairedDeviceTokens? deviceTokens = null, Func<SyncConfig>? configSource = null)
     {
         _logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fairy.log");
-        _config = ConfigManager.Load().Sync;
+        _configSource = configSource ?? (() => ConfigManager.Load().Sync);
+        _config = _configSource();
         // Injectable so a bench can point the store at a scratch directory; the app keeps the shared one.
         _deviceTokens = deviceTokens ?? PairedDeviceTokens.Shared;
     }
 
-    public async Task StartAsync()
-    {
-        if (_isRunning) return;
+    public Task StartAsync() => StartCoreAsync(null);
 
+    public Task StartServerAsync(int port) => StartCoreAsync(port);
+
+    private Task StartCoreAsync(int? requestedPort)
+    {
+        lock (_stateLock)
+        {
+            if (_isRunning) return Task.CompletedTask;
+        }
+
+        var config = _configSource();
+        _config = config;
+        var port = requestedPort ?? config.FileServerPort;
+        var lanEnabled = config.EnableLan;
+        var address = lanEnabled ? IPAddress.Any : IPAddress.Loopback;
+
+        TcpListener? listener = null;
         try
         {
-            _cts = new CancellationTokenSource();
-            var port = _config.FileServerPort;
+            listener = new TcpListener(address, port);
+            listener.Start();
 
-            _httpListener = new HttpListener();
-            // Security: bind localhost by default; LAN mode requires explicit enable
-            if (_lanEnabled)
-                _httpListener.Prefixes.Add($"http://+:{port}/");
-            else
-                _httpListener.Prefixes.Add($"http://localhost:{port}/");
-            _httpListener.Start();
-            _isRunning = true;
-            _localEndpoint = $"http://{GetLocalIPAddress()}:{port}";
+            var cts = new CancellationTokenSource();
+            lock (_stateLock)
+            {
+                if (_isRunning)
+                {
+                    try { listener.Stop(); } catch { /* raced with another start */ }
+                    cts.Dispose();
+                    return Task.CompletedTask;
+                }
 
-            Log($"LAN file server started on {_localEndpoint}");
-            _ = ListenForRequestsAsync(_cts.Token);
-            _ = BroadcastAnnouncementAsync(_cts.Token);
-            await Task.CompletedTask;
+                _listener = listener;
+                _cts = cts;
+                _isRunning = true;
+                _lanEnabled = lanEnabled;
+                _boundPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+                _localEndpoint = $"http://{(lanEnabled ? GetLocalIPAddress() : "127.0.0.1")}:{_boundPort}";
+                LastError = null;
+            }
+
+            Log($"LAN server started on {_localEndpoint} (bind {(lanEnabled ? "0.0.0.0" : "127.0.0.1")}:{_boundPort})");
+            _ = AcceptLoopAsync(listener, cts.Token);
+            _ = BroadcastAnnouncementAsync(cts.Token);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is SocketException or IOException or InvalidOperationException)
         {
-            Log($"LAN start error: {ex.Message}");
+            LastError = $"{ex.GetType().Name}: {ex.Message}";
+            try { listener?.Stop(); } catch { /* nothing bound */ }
+            Log($"LAN start error: {LastError}");
         }
+
+        return Task.CompletedTask;
     }
 
     public Task StopAsync()
     {
-        _cts?.Cancel();
-        _isRunning = false;
+        TcpListener? listener;
+        CancellationTokenSource? cts;
 
-        try { _httpListener?.Stop(); } catch { }
-        _httpListener = null;
+        lock (_stateLock)
+        {
+            listener = _listener;
+            cts = _cts;
+            _listener = null;
+            _cts = null;
+            _isRunning = false;
+            _lanEnabled = false;
+        }
 
-        Log("LAN file server stopped");
+        try { cts?.Cancel(); } catch { /* already stopped */ }
+        try { listener?.Stop(); } catch { /* already stopped */ }
+
+        if (listener is not null) Log("LAN server stopped");
         return Task.CompletedTask;
     }
 
-    private async Task ListenForRequestsAsync(CancellationToken ct)
+    private async Task AcceptLoopAsync(TcpListener listener, CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested && _httpListener != null)
+        while (!ct.IsCancellationRequested)
         {
+            TcpClient client;
             try
             {
-                var context = await _httpListener.GetContextAsync();
-                _ = HandleRequestAsync(context, ct);
+                client = await listener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { break; }
-            catch { }
+            catch (ObjectDisposedException) { break; }
+            catch (SocketException) { if (ct.IsCancellationRequested) break; continue; }
+            catch { break; }
+
+            _ = Task.Run(() => HandleClientAsync(client, ct), CancellationToken.None);
         }
     }
 
-    private async Task HandleRequestAsync(HttpListenerContext context, CancellationToken ct)
+    private async Task HandleClientAsync(TcpClient client, CancellationToken ct)
     {
-        var request = context.Request;
-        var response = context.Response;
-
-        try
+        using (client)
         {
-            if (request.HttpMethod == "GET" && request.Url?.LocalPath == "/announce")
+            try
             {
-                // Device announcement
-                var info = new
-                {
-                    deviceId = Environment.MachineName,
-                    deviceName = _config.DeviceName,
-                    endpoint = _localEndpoint,
-                    version = "1.3.0"
-                };
-                var json = JsonSerializer.Serialize(info);
-                var buffer = Encoding.UTF8.GetBytes(json);
-                response.ContentType = "application/json";
-                await response.OutputStream.WriteAsync(buffer, ct);
+                client.ReceiveTimeout = 30_000;
+                client.SendTimeout = 30_000;
+
+                using var stream = client.GetStream();
+                var request = await ReadRequestHeadAsync(stream, ct).ConfigureAwait(false);
+                if (request is null) return;
+
+                await DispatchAsync(stream, request, ct).ConfigureAwait(false);
             }
-            else if (request.HttpMethod == "POST" && request.Url?.LocalPath == "/send")
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or SocketException)
             {
-                // Auth: require paired device
-                if (!IsDevicePaired(request))
-                {
-                    response.StatusCode = 403;
-                    return;
-                }
-                // Receive file — sanitize filename to prevent path traversal (CVE fix)
-                var rawFileName = request.Headers["X-File-Name"] ?? "unknown";
-                var fileName = Path.GetFileName(rawFileName); // strips directory components
-                if (string.IsNullOrWhiteSpace(fileName) || fileName == ".." || fileName == ".")
-                    fileName = "unknown_" + Guid.NewGuid().ToString("N")[..8];
-                // Additional: reject if still contains invalid chars
-                foreach (var c in Path.GetInvalidFileNameChars())
-                    fileName = fileName.Replace(c, '_');
-                var tempDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "received_files");
-                Directory.CreateDirectory(tempDir);
-                var tempPath = Path.Combine(tempDir, fileName);
-
-                using (var fs = File.Create(tempPath))
-                {
-                    await request.InputStream.CopyToAsync(fs, ct);
-                }
-
-                var fileSize = new FileInfo(tempPath).Length;
-                Log($"File received: {fileName} ({fileSize} bytes)");
-
-                FileReceived?.Invoke(this, new FileTransferEventArgs
-                {
-                    FileName = fileName,
-                    TempPath = tempPath,
-                    Size = fileSize
-                });
-
-                var okBuffer = Encoding.UTF8.GetBytes("{\"status\":\"ok\"}");
-                response.ContentType = "application/json";
-                await response.OutputStream.WriteAsync(okBuffer, ct);
+                Log($"Request error: {ex.Message}");
             }
-            else if (request.HttpMethod == "POST" && request.Url?.LocalPath == "/command")
-            {
-                // Auth: require paired device
-                if (!IsDevicePaired(request))
-                {
-                    response.StatusCode = 403;
-                    return;
-                }
-                // Receive command
-                using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-                var body = await reader.ReadToEndAsync(ct);
-                var msg = JsonSerializer.Deserialize<CommandMessage>(body);
+        }
+    }
 
-                if (msg != null)
+    private async Task DispatchAsync(NetworkStream stream, HttpRequestHead request, CancellationToken ct)
+    {
+        // .NET's HttpClient does not send Expect by default, but other clients may; answer it
+        // explicitly so they do not wait for a timeout before uploading the body.
+        if (request.Headers.TryGetValue("Expect", out var expect) &&
+            expect.Contains("100-continue", StringComparison.OrdinalIgnoreCase))
+        {
+            var continueBytes = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+            await stream.WriteAsync(continueBytes, ct).ConfigureAwait(false);
+        }
+
+        if (request.Method == "GET" && request.Path == "/announce")
+        {
+            var info = new
+            {
+                deviceId = Environment.MachineName,
+                deviceName = _configSource().DeviceName,
+                endpoint = _localEndpoint,
+                version = "1.3.0"
+            };
+            await WriteJsonAsync(stream, 200, info, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.Method == "POST" && request.Path == "/send")
+        {
+            await HandleSendAsync(stream, request, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.Method == "POST" && request.Path == "/command")
+        {
+            if (!IsDevicePaired(request)) { await WriteJsonAsync(stream, 403, new { success = false, error = "unpaired" }, ct).ConfigureAwait(false); return; }
+            var body = await ReadBodyAsync(stream, request, MaxJsonBodyBytes, ct).ConfigureAwait(false);
+            if (body is null) { await WriteJsonAsync(stream, 400, new { success = false, error = "bad_body" }, ct).ConfigureAwait(false); return; }
+
+            try
+            {
+                var msg = JsonSerializer.Deserialize<CommandMessage>(Encoding.UTF8.GetString(body));
+                if (msg is not null)
                 {
                     MessageReceived?.Invoke(this, new SyncMessageReceivedEventArgs
                     {
@@ -235,155 +254,115 @@ public class LanSyncService : ISyncService, IFileTransferService
                         Payload = msg.Payload
                     });
                 }
-
-                var okBuffer = Encoding.UTF8.GetBytes("{\"status\":\"ok\"}");
-                response.ContentType = "application/json";
-                await response.OutputStream.WriteAsync(okBuffer, ct);
+                await WriteJsonAsync(stream, 200, new { status = "ok" }, ct).ConfigureAwait(false);
             }
-            else if (request.HttpMethod == "POST" && request.Url?.LocalPath == "/pair")
+            catch (JsonException)
             {
-                // Rate limiting: max 5 attempts per device per 10 minutes
-                var fromDevice = request.Headers["X-From-Device"] ?? "unknown";
-                if (!CheckPairRateLimit(fromDevice))
-                {
-                    Log($"Pair rate limited: {fromDevice}");
-                    response.StatusCode = 429;
-                    return;
-                }
-
-                // Pairing verification
-                using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-                var body = await reader.ReadToEndAsync(ct);
-                var doc = JsonDocument.Parse(body);
-                var code = doc.RootElement.TryGetProperty("code", out var c) ? c.GetString() ?? "" : "";
-                var pairFromDevice = request.Headers["X-From-Device"] ?? "unknown";
-
-                var config = ConfigManager.Load();
-                var storedHash = config.Sync.PairingCode;
-
-                if (string.IsNullOrEmpty(storedHash))
-                {
-                    // PC 端尚未生成配对码 —— 要求用户先在"设备互联"窗口生成并在手机端输入
-                    Log($"Pair rejected (no pairing code set on PC): {fromDevice}");
-                    response.StatusCode = 409;
-                    var noCodeBuffer = Encoding.UTF8.GetBytes(
-                        JsonSerializer.Serialize(new { success = false, error = "no_code" }));
-                    response.ContentType = "application/json";
-                    await response.OutputStream.WriteAsync(noCodeBuffer, ct);
-                    return;
-                }
-
-                bool success = ConfigManager.VerifyPairingCode(code, storedHash);
-                Log($"Pairing verification: {success}, device: {fromDevice}");
-                if (success) MarkPaired(fromDevice);
-
-                // A device name is not a secret, so a new endpoint must not treat it as one. Pairing
-                // issues a bearer token here; only its hash is kept, and it is handed out once.
-                var issued = success ? _deviceTokens.Issue(fromDevice) : null;
-
-                var result = JsonSerializer.Serialize(new { success, deviceToken = issued });
-                var resultBuffer = Encoding.UTF8.GetBytes(result);
-                response.ContentType = "application/json";
-                await response.OutputStream.WriteAsync(resultBuffer, ct);
+                await WriteJsonAsync(stream, 400, new { success = false, error = "bad_json" }, ct).ConfigureAwait(false);
             }
-            else if (request.HttpMethod == "GET" && request.Url?.LocalPath == "/summary")
+            return;
+        }
+
+        if (request.Method == "POST" && request.Path == "/pair")
+        {
+            await HandlePairAsync(stream, request, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.Method == "GET" && request.Path == "/summary")
+        {
+            var config = _configSource();
+            var rejection = SummarySyncAccess.RejectReason(
+                config.SummarySyncEnabled,
+                _deviceTokens.Verify(request.HeaderOrNull("X-From-Device"), request.HeaderOrNull("X-Device-Token")));
+
+            if (rejection is not null)
             {
-                // Task summaries for a paired phone. Opt-in on the PC side, token-authenticated, and
-                // the payload is the summary shape only — see SummarySyncPayload.
-                var config = ConfigManager.Load();
-                var summaryDevice = request.Headers["X-From-Device"];
-                var summaryToken = request.Headers["X-Device-Token"];
-                var rejection = SummarySyncAccess.RejectReason(
-                    config.Sync.SummarySyncEnabled, _deviceTokens.Verify(summaryDevice, summaryToken));
-
-                if (rejection is not null)
-                {
-                    Log($"Summary request rejected ({rejection}): {summaryDevice ?? "unknown"}");
-                    response.StatusCode = 403;
-                    var denied = Encoding.UTF8.GetBytes(
-                        JsonSerializer.Serialize(new { success = false, error = rejection }));
-                    response.ContentType = "application/json";
-                    await response.OutputStream.WriteAsync(denied, ct);
-                    return;
-                }
-
-                var summaries = SummarySource?.Invoke() ?? Array.Empty<TaskSummary>();
-                var payload = Encoding.UTF8.GetBytes(SummarySyncPayload.Build(summaries));
-                response.ContentType = "application/json";
-                await response.OutputStream.WriteAsync(payload, ct);
+                Log($"Summary request rejected ({rejection}): {request.HeaderOrNull("X-From-Device") ?? "unknown"}");
+                await WriteJsonAsync(stream, 403, new { success = false, error = rejection }, ct).ConfigureAwait(false);
+                return;
             }
-            else if (request.HttpMethod == "GET" && request.Url?.LocalPath == "/desk")
+
+            var summaries = SummarySource?.Invoke() ?? Array.Empty<TaskSummary>();
+            await WriteRawJsonAsync(stream, 200, SummarySyncPayload.Build(summaries), ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.Method == "GET" && request.Path == "/desk")
+        {
+            var bridge = TaskBridge;
+            if (bridge is null)
             {
-                var bridge = TaskBridge;
-                if (bridge is null)
-                {
-                    response.StatusCode = 503;
-                    await WriteJsonAsync(response, new { success = false, error = "pair_control_unavailable" }, ct);
-                    return;
-                }
-
-                var refusal = bridge.RejectReason(request.Headers["X-From-Device"], request.Headers["X-Device-Token"]);
-                if (refusal is not null)
-                {
-                    Log($"Desk request rejected ({refusal}): {request.Headers["X-From-Device"] ?? "unknown"}");
-                    response.StatusCode = 403;
-                    await WriteJsonAsync(response, new { success = false, error = refusal }, ct);
-                    return;
-                }
-
-                var desk = bridge.Read();
-                await WriteJsonAsync(response, new
-                {
-                    success = true,
-                    generatedAt = desk.GeneratedAt,
-                    tasks = desk.Tasks.Select(task => new
-                    {
-                        taskId = task.TaskId,
-                        title = task.Title,
-                        state = task.State,
-                        canPause = task.CanPause,
-                        canStop = task.CanStop,
-                        updatedAt = task.UpdatedAt
-                    }),
-                    pending = desk.Pending.Select(item => new
-                    {
-                        interactionId = item.InteractionId,
-                        taskId = item.TaskId,
-                        kind = item.Kind,
-                        prompt = item.Prompt,
-                        risk = item.Risk,
-                        createdAt = item.CreatedAt
-                    })
-                }, ct);
+                await WriteJsonAsync(stream, 503, new { success = false, error = "pair_control_unavailable" }, ct).ConfigureAwait(false);
+                return;
             }
-            else if (request.HttpMethod == "POST" && request.Url?.LocalPath == "/desk/answer")
+
+            var refusal = bridge.RejectReason(request.HeaderOrNull("X-From-Device"), request.HeaderOrNull("X-Device-Token"));
+            if (refusal is not null)
             {
-                var bridge = TaskBridge;
-                if (bridge is null)
+                Log($"Desk request rejected ({refusal}): {request.HeaderOrNull("X-From-Device") ?? "unknown"}");
+                await WriteJsonAsync(stream, 403, new { success = false, error = refusal }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var desk = bridge.Read();
+            await WriteJsonAsync(stream, 200, new
+            {
+                success = true,
+                generatedAt = desk.GeneratedAt,
+                tasks = desk.Tasks.Select(task => new
                 {
-                    response.StatusCode = 503;
-                    await WriteJsonAsync(response, new { success = false, error = "pair_control_unavailable" }, ct);
-                    return;
-                }
-
-                var refusal = bridge.RejectReason(request.Headers["X-From-Device"], request.Headers["X-Device-Token"]);
-                if (refusal is not null)
+                    taskId = task.TaskId,
+                    title = task.Title,
+                    state = task.State,
+                    canPause = task.CanPause,
+                    canStop = task.CanStop,
+                    updatedAt = task.UpdatedAt
+                }),
+                pending = desk.Pending.Select(item => new
                 {
-                    response.StatusCode = 403;
-                    await WriteJsonAsync(response, new { success = false, error = refusal }, ct);
-                    return;
-                }
+                    interactionId = item.InteractionId,
+                    taskId = item.TaskId,
+                    kind = item.Kind,
+                    prompt = item.Prompt,
+                    risk = item.Risk,
+                    createdAt = item.CreatedAt
+                })
+            }, ct).ConfigureAwait(false);
+            return;
+        }
 
-                string body;
-                using (var reader = new StreamReader(request.InputStream, Encoding.UTF8))
-                    body = await reader.ReadToEndAsync(ct);
+        if (request.Method == "POST" && request.Path == "/desk/answer")
+        {
+            var bridge = TaskBridge;
+            if (bridge is null)
+            {
+                await WriteJsonAsync(stream, 503, new { success = false, error = "pair_control_unavailable" }, ct).ConfigureAwait(false);
+                return;
+            }
 
-                PairedDecision decision;
+            var refusal = bridge.RejectReason(request.HeaderOrNull("X-From-Device"), request.HeaderOrNull("X-Device-Token"));
+            if (refusal is not null)
+            {
+                await WriteJsonAsync(stream, 403, new { success = false, error = refusal }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var body = await ReadBodyAsync(stream, request, MaxJsonBodyBytes, ct).ConfigureAwait(false);
+            PairedDecision decision;
+            if (body is null)
+            {
+                decision = new PairedDecision(false, "请求体不合法或过大");
+            }
+            else
+            {
                 try
                 {
                     using var document = JsonDocument.Parse(body);
                     var root = document.RootElement;
-                    var interactionId = root.TryGetProperty("interactionId", out var idElement) ? idElement.GetString() : null;
+                    var interactionId = root.TryGetProperty("interactionId", out var idElement) && idElement.ValueKind == JsonValueKind.String
+                        ? idElement.GetString()
+                        : null;
 
                     if (root.TryGetProperty("approved", out var approvedElement) &&
                         approvedElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -397,89 +376,275 @@ public class LanSyncService : ISyncService, IFileTransferService
                 {
                     decision = new PairedDecision(false, "请求体不是合法 JSON");
                 }
-
-                response.StatusCode = decision.Ok ? 200 : 409;
-                await WriteJsonAsync(response, new { success = decision.Ok, message = decision.Message }, ct);
             }
-            else if (request.HttpMethod == "POST" && request.Url?.LocalPath == "/notes/sync")
-            {
-                var bridge = NoteBridge;
-                if (bridge is null)
-                {
-                    response.StatusCode = 503;
-                    await WriteJsonAsync(response, new { success = false, error = "note_sync_unavailable" }, ct);
-                    return;
-                }
 
-                var refusal = bridge.RejectReason(request.Headers["X-From-Device"], request.Headers["X-Device-Token"]);
-                if (refusal is not null)
-                {
-                    Log($"Note sync rejected ({refusal}): {request.Headers["X-From-Device"] ?? "unknown"}");
-                    response.StatusCode = 403;
-                    await WriteJsonAsync(response, new { success = false, error = refusal }, ct);
-                    return;
-                }
-
-                string body;
-                using (var reader = new StreamReader(request.InputStream, Encoding.UTF8))
-                    body = await reader.ReadToEndAsync(ct);
-
-                var (ok, message, json) = bridge.Handle(body);
-                if (!ok) Log("Note sync failed: " + message);
-
-                response.StatusCode = ok ? 200 : 409;
-                response.ContentType = "application/json";
-                await response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(json), ct);
-            }
-            else if (request.HttpMethod == "POST" && request.Url?.LocalPath == "/sync/config")
-            {
-                // Config sync — send personality + provider info to mobile
-                using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-                var body = await reader.ReadToEndAsync(ct);
-                var doc = JsonDocument.Parse(body);
-                var code = doc.RootElement.TryGetProperty("code", out var c) ? c.GetString() ?? "" : "";
-                var fromDevice = request.Headers["X-From-Device"] ?? "unknown";
-
-                var config = ConfigManager.Load();
-                bool verified = !string.IsNullOrEmpty(config.Sync.PairingCode) &&
-                                ConfigManager.VerifyPairingCode(code, config.Sync.PairingCode);
-
-                if (verified)
-                {
-                    var syncJson = ConfigManager.ExportForSync();
-                    Log($"Config synced to {fromDevice}");
-                    var buffer = Encoding.UTF8.GetBytes(syncJson);
-                    response.ContentType = "application/json";
-                    await response.OutputStream.WriteAsync(buffer, ct);
-                }
-                else
-                {
-                    response.StatusCode = 403;
-                    var errBuffer = Encoding.UTF8.GetBytes("{\"error\":\"pairing required\"}");
-                    response.ContentType = "application/json";
-                    await response.OutputStream.WriteAsync(errBuffer, ct);
-                }
-            }
-            else
-            {
-                response.StatusCode = 404;
-            }
+            await WriteJsonAsync(stream, decision.Ok ? 200 : 409, new { success = decision.Ok, message = decision.Message }, ct).ConfigureAwait(false);
+            return;
         }
-        catch (Exception ex)
+
+        if (request.Method == "POST" && request.Path == "/notes/sync")
         {
-            Log($"Request error: {ex.Message}");
-            response.StatusCode = 500;
+            var bridge = NoteBridge;
+            if (bridge is null)
+            {
+                await WriteJsonAsync(stream, 503, new { success = false, error = "note_sync_unavailable" }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var refusal = bridge.RejectReason(request.HeaderOrNull("X-From-Device"), request.HeaderOrNull("X-Device-Token"));
+            if (refusal is not null)
+            {
+                Log($"Note sync rejected ({refusal}): {request.HeaderOrNull("X-From-Device") ?? "unknown"}");
+                await WriteJsonAsync(stream, 403, new { success = false, error = refusal }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var body = await ReadBodyAsync(stream, request, PairedNoteBridge.MaxRequestBytes + 1L, ct).ConfigureAwait(false);
+            if (body is null)
+            {
+                await WriteJsonAsync(stream, 413, new { success = false, error = "payload_too_large" }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var (ok, message, json) = bridge.Handle(Encoding.UTF8.GetString(body));
+            if (!ok) Log("Note sync failed: " + message);
+            await WriteRawJsonAsync(stream, ok ? 200 : 409, json, ct).ConfigureAwait(false);
+            return;
         }
-        finally
+
+        if (request.Method == "POST" && request.Path == "/sync/config")
         {
-            response.Close();
+            var fromDevice = (request.HeaderOrNull("X-From-Device") ?? "unknown").Trim();
+            if (!CheckRateLimit(_syncConfigAttempts, fromDevice))
+            {
+                await WriteJsonAsync(stream, 429, new { success = false, error = "rate_limited" }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var body = await ReadBodyAsync(stream, request, 64 * 1024, ct).ConfigureAwait(false);
+            if (body is null)
+            {
+                await WriteJsonAsync(stream, 400, new { success = false, error = "bad_body" }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            string code;
+            try
+            {
+                using var document = JsonDocument.Parse(body);
+                code = document.RootElement.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String
+                    ? c.GetString() ?? ""
+                    : "";
+            }
+            catch (JsonException)
+            {
+                await WriteJsonAsync(stream, 400, new { success = false, error = "bad_json" }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var storedHash = _configSource().PairingCode;
+            var verified = !string.IsNullOrEmpty(storedHash) && ConfigManager.VerifyPairingCode(code, storedHash);
+            if (!verified)
+            {
+                await WriteJsonAsync(stream, 403, new { success = false, error = "pairing required" }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            Log($"Config synced to {fromDevice}");
+            await WriteRawJsonAsync(stream, 200, ConfigManager.ExportForSync(), ct).ConfigureAwait(false);
+            return;
+        }
+
+        await WriteJsonAsync(stream, 404, new { success = false, error = "not_found" }, ct).ConfigureAwait(false);
+    }
+
+    private async Task HandlePairAsync(NetworkStream stream, HttpRequestHead request, CancellationToken ct)
+    {
+        var fromDevice = (request.HeaderOrNull("X-From-Device") ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(fromDevice))
+        {
+            await WriteJsonAsync(stream, 400, new { success = false, error = "missing_device", message = "缺少设备名称（X-From-Device）" }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (!CheckRateLimit(_pairAttempts, fromDevice))
+        {
+            Log($"Pair rate limited: {fromDevice}");
+            await WriteJsonAsync(stream, 429, new { success = false, error = "rate_limited", message = "配对尝试过多，请 10 分钟后再试" }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var body = await ReadBodyAsync(stream, request, 64 * 1024, ct).ConfigureAwait(false);
+        if (body is null)
+        {
+            await WriteJsonAsync(stream, 400, new { success = false, error = "bad_body" }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        string code;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            code = document.RootElement.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String
+                ? c.GetString() ?? ""
+                : "";
+        }
+        catch (JsonException)
+        {
+            await WriteJsonAsync(stream, 400, new { success = false, error = "bad_json" }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var storedHash = _configSource().PairingCode;
+        if (string.IsNullOrEmpty(storedHash))
+        {
+            // PC 端尚未生成配对码 —— 要求用户先在「设备互联配对」窗口生成并在手机端输入。
+            Log($"Pair rejected (no pairing code set on PC): {fromDevice}");
+            await WriteJsonAsync(stream, 409, new
+            {
+                success = false,
+                error = "no_code",
+                message = "电脑上还没有生成配对码：打开托盘菜单「设备互联配对」并点「生成新配对码」。"
+            }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var success = ConfigManager.VerifyPairingCode(code, storedHash);
+        Log($"Pairing verification: {success}, device: {fromDevice}");
+        if (!success)
+        {
+            await WriteJsonAsync(stream, 403, new
+            {
+                success = false,
+                error = "bad_code",
+                message = "配对码不正确，或电脑已重新生成配对码。"
+            }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        MarkPaired(fromDevice);
+        // A device name is not a secret, so the endpoint does not treat it as one. Pairing
+        // issues a bearer token here; only its hash is kept, and it is handed out once.
+        var issued = _deviceTokens.Issue(fromDevice);
+        await WriteJsonAsync(stream, 200, new { success = true, deviceToken = issued }, ct).ConfigureAwait(false);
+    }
+
+    private async Task HandleSendAsync(NetworkStream stream, HttpRequestHead request, CancellationToken ct)
+    {
+        if (!IsDevicePaired(request))
+        {
+            await WriteJsonAsync(stream, 403, new { success = false, error = "unpaired" }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.ContentLength > MaxFileBytes)
+        {
+            await WriteJsonAsync(stream, 413, new { success = false, error = "file_too_large" }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var fileName = SanitizeFileName(request.HeaderOrNull("X-File-Name"));
+        var tempDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "received_files");
+        var tempPath = Path.Combine(tempDir, fileName);
+
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            long copied;
+            await using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                copied = 0;
+                if (request.Prefix.Length > 0)
+                {
+                    var prefixCount = (int)Math.Min(request.Prefix.Length, request.ContentLength);
+                    await output.WriteAsync(request.Prefix.AsMemory(0, prefixCount), ct).ConfigureAwait(false);
+                    copied = prefixCount;
+                }
+
+                var remaining = request.ContentLength - copied;
+                var buffer = new byte[81920];
+                while (remaining > 0)
+                {
+                    var want = (int)Math.Min(buffer.Length, remaining);
+                    var read = await stream.ReadAsync(buffer.AsMemory(0, want), ct).ConfigureAwait(false);
+                    if (read == 0) throw new IOException("上传中断");
+                    await output.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                    copied += read;
+                    remaining -= read;
+                }
+            }
+
+            if (copied != request.ContentLength) throw new IOException("上传长度不足");
+
+            var fileSize = new FileInfo(tempPath).Length;
+            Log($"File received: {fileName} ({fileSize} bytes)");
+            FileReceived?.Invoke(this, new FileTransferEventArgs
+            {
+                FileName = fileName,
+                TempPath = tempPath,
+                Size = fileSize
+            });
+
+            await WriteJsonAsync(stream, 200, new { status = "ok" }, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException)
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
+            Log($"File receive failed: {ex.Message}");
+            if (ex is IOException && ct.IsCancellationRequested == false)
+            {
+                try
+                {
+                    await WriteJsonAsync(stream, 400, new { success = false, error = "upload_failed" }, ct).ConfigureAwait(false);
+                }
+                catch { /* the client may already be gone */ }
+            }
         }
     }
+
+    private static string SanitizeFileName(string? rawFileName)
+    {
+        var name = Path.GetFileName(rawFileName ?? "unknown");
+        if (string.IsNullOrWhiteSpace(name) || name is "." or "..") name = "unknown_" + Guid.NewGuid().ToString("N")[..8];
+        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+        return name.Length > 180 ? name[..180] : name;
+    }
+
+    private bool IsDevicePaired(HttpRequestHead request) =>
+        _deviceTokens.Verify(request.HeaderOrNull("X-From-Device"), request.HeaderOrNull("X-Device-Token"));
+
+    private static bool CheckRateLimit(ConcurrentDictionary<string, (int Count, DateTime Reset)> attempts, string key)
+    {
+        var entry = attempts.GetOrAdd(key, _ => (0, DateTime.UtcNow.AddMinutes(10)));
+        if (DateTime.UtcNow > entry.Reset)
+        {
+            attempts[key] = (1, DateTime.UtcNow.AddMinutes(10));
+            return true;
+        }
+        if (entry.Count >= 5) return false;
+        attempts[key] = (entry.Count + 1, entry.Reset);
+        return true;
+    }
+
+    /// <summary>Mark a device as paired.</summary>
+    private static void MarkPaired(string deviceName)
+    {
+        _pairedDevices[deviceName] = DateTime.UtcNow;
+    }
+
+    /// <summary>Snapshot of currently paired devices (name → paired-at UTC).</summary>
+    public static IReadOnlyDictionary<string, DateTime> GetPairedDevices() =>
+        new Dictionary<string, DateTime>(_pairedDevices);
 
     private async Task BroadcastAnnouncementAsync(CancellationToken ct)
     {
         using var udp = new UdpClient();
         udp.EnableBroadcast = true;
+        var broadcastEndpoints = new[]
+        {
+            new IPEndPoint(IPAddress.Broadcast, 53317),
+            new IPEndPoint(IPAddress.Broadcast, 53318)
+        };
 
         while (!ct.IsCancellationRequested)
         {
@@ -488,29 +653,25 @@ public class LanSyncService : ISyncService, IFileTransferService
                 var info = new
                 {
                     deviceId = Environment.MachineName,
-                    deviceName = _config.DeviceName,
+                    deviceName = _configSource().DeviceName,
                     endpoint = _localEndpoint,
                     app = "FairyAI"
                 };
-                var json = JsonSerializer.Serialize(info);
-                var data = Encoding.UTF8.GetBytes(json);
-
-                // Broadcast on common ports used by LocalSend
-                var broadcastEndpoints = new[]
-                {
-                    new IPEndPoint(IPAddress.Broadcast, 53317),
-                    new IPEndPoint(IPAddress.Broadcast, 53318)
-                };
-
+                var data = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(info));
                 foreach (var ep in broadcastEndpoints)
                 {
-                    await udp.SendAsync(data, data.Length, ep);
+                    try { await udp.SendAsync(data, data.Length, ep).ConfigureAwait(false); } catch { /* one broadcast target may be unavailable */ }
                 }
-
-                await Task.Delay(5000, ct); // Broadcast every 5 seconds
             }
             catch (OperationCanceledException) { break; }
-            catch { await Task.Delay(1000, ct); }
+            catch (Exception ex) when (ex is SocketException or ObjectDisposedException)
+            {
+                // Socket closed while stopping.
+                break;
+            }
+
+            try { await Task.Delay(5000, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
         }
     }
 
@@ -528,8 +689,9 @@ public class LanSyncService : ISyncService, IFileTransferService
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
         try
         {
-            var targetUrl = $"http://127.0.0.1:{_config.FileServerPort}/command";
-            await client.PostAsync(targetUrl, data);
+            var port = _boundPort > 0 ? _boundPort : _config.FileServerPort;
+            var targetUrl = $"http://127.0.0.1:{port}/command";
+            await client.PostAsync(targetUrl, data).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -542,7 +704,8 @@ public class LanSyncService : ISyncService, IFileTransferService
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
-            var response = await client.GetStringAsync($"http://127.0.0.1:{_config.FileServerPort}/announce");
+            var port = _boundPort > 0 ? _boundPort : _config.FileServerPort;
+            var response = await client.GetStringAsync($"http://127.0.0.1:{port}/announce").ConfigureAwait(false);
             var info = JsonSerializer.Deserialize<JsonElement>(response);
 
             return new SyncDeviceInfo
@@ -562,64 +725,63 @@ public class LanSyncService : ISyncService, IFileTransferService
             return "File not found";
 
         var fileName = Path.GetFileName(filePath);
-        var fileBytes = await File.ReadAllBytesAsync(filePath);
+        var fileBytes = await File.ReadAllBytesAsync(filePath).ConfigureAwait(false);
 
         using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         using var content = new ByteArrayContent(fileBytes);
         content.Headers.Add("X-File-Name", fileName);
         content.Headers.Add("X-From-Device", Environment.MachineName);
 
-        var response = await client.PostAsync($"{targetEndpoint}/send", content);
+        var response = await client.PostAsync($"{targetEndpoint}/send", content).ConfigureAwait(false);
         return response.IsSuccessStatusCode ? "ok" : $"Error: {response.StatusCode}";
     }
 
-    async Task IFileTransferService.StartServerAsync(int port)
-    {
-        await StartServerAsync(port);
-    }
+    async Task IFileTransferService.StartServerAsync(int port) => await StartServerAsync(port).ConfigureAwait(false);
 
-    Task IFileTransferService.StopServerAsync()
-    {
-        return StopAsync();
-    }
+    Task IFileTransferService.StopServerAsync() => StopAsync();
 
-    public async Task StartServerAsync(int port)
-    {
-        if (_isRunning) return;
-
-        try
-        {
-            _cts = new CancellationTokenSource();
-            _httpListener = new HttpListener();
-            // Security: bind localhost by default; LAN mode requires explicit enable
-            if (_lanEnabled)
-                _httpListener.Prefixes.Add($"http://+:{port}/");
-            else
-                _httpListener.Prefixes.Add($"http://localhost:{port}/");
-            _httpListener.Start();
-            _isRunning = true;
-            _localEndpoint = $"http://{GetLocalIPAddress()}:{port}";
-
-            Log($"LAN file server started on {_localEndpoint}");
-            _ = ListenForRequestsAsync(_cts.Token);
-            _ = BroadcastAnnouncementAsync(_cts.Token);
-            await Task.CompletedTask;
-        }
-        catch (Exception ex)
-        {
-            Log($"LAN file server start error: {ex.Message}");
-        }
-    }
-
+    /// <summary>
+    /// Best-effort LAN address. UDP connect does not send a packet; it only asks the routing table
+    /// which local address would be used. Falls back to enumerating active interfaces when offline.
+    /// </summary>
     private static string GetLocalIPAddress()
     {
         try
         {
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
             socket.Connect("8.8.8.8", 53);
-            return ((IPEndPoint)socket.LocalEndPoint!).Address.ToString();
+            var address = ((IPEndPoint)socket.LocalEndPoint!).Address.ToString();
+            if (!IPAddress.IsLoopback(IPAddress.Parse(address))) return address;
         }
-        catch { return "127.0.0.1"; }
+        catch { /* fall through to interface enumeration */ }
+
+        try
+        {
+            var candidates = new List<(int Score, string Address)>();
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != OperationalStatus.Up) continue;
+                if (nic.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
+
+                var properties = nic.GetIPProperties();
+                var hasGateway = properties.GatewayAddresses.Any(g =>
+                    g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
+
+                foreach (var unicast in properties.UnicastAddresses)
+                {
+                    if (unicast.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    var ip = unicast.Address.ToString();
+                    if (IPAddress.IsLoopback(unicast.Address) || ip.StartsWith("169.254.", StringComparison.Ordinal)) continue;
+                    candidates.Add((hasGateway ? 0 : 1, ip));
+                }
+            }
+
+            var best = candidates.OrderBy(candidate => candidate.Score).Select(candidate => candidate.Address).FirstOrDefault();
+            if (!string.IsNullOrEmpty(best)) return best;
+        }
+        catch { /* no usable interface */ }
+
+        return "127.0.0.1";
     }
 
     public void Dispose()
@@ -629,14 +791,136 @@ public class LanSyncService : ISyncService, IFileTransferService
 
     private void Log(string msg)
     {
-        try { File.AppendAllText(_logPath, $"[{DateTime.Now:HH:mm:ss}] [LAN] {msg}\n"); } catch { }
+        try { File.AppendAllText(_logPath, $"[{DateTime.Now:HH:mm:ss}] [LAN] {msg}\n"); } catch { /* logging must not break the service */ }
     }
 
-    private static async Task WriteJsonAsync(HttpListenerResponse response, object payload, CancellationToken ct)
+    // ---------------------------------------------------------------- minimal HTTP/1.1 plumbing
+
+    private sealed class HttpRequestHead
     {
-        response.ContentType = "application/json; charset=utf-8";
-        var buffer = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
-        await response.OutputStream.WriteAsync(buffer, ct);
+        public string Method { get; init; } = "";
+        public string Path { get; init; } = "";
+        public Dictionary<string, string> Headers { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+        public byte[] Prefix { get; init; } = Array.Empty<byte>();
+        public long ContentLength { get; init; }
+
+        public string? HeaderOrNull(string name) => Headers.TryGetValue(name, out var value) ? value : null;
+    }
+
+    private static async Task<HttpRequestHead?> ReadRequestHeadAsync(NetworkStream stream, CancellationToken ct)
+    {
+        var buffer = new byte[MaxHeaderBytes];
+        var total = 0;
+        var headerEnd = -1;
+
+        while (total < buffer.Length)
+        {
+            var read = await stream.ReadAsync(buffer.AsMemory(total), ct).ConfigureAwait(false);
+            if (read == 0) break;
+            total += read;
+            headerEnd = IndexOfHeaderEnd(buffer, total);
+            if (headerEnd >= 0) break;
+        }
+
+        if (headerEnd < 0) return null;
+
+        var head = Encoding.UTF8.GetString(buffer, 0, headerEnd);
+        var lines = head.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        if (lines.Length == 0) return null;
+
+        var parts = lines[0].Split(' ');
+        if (parts.Length < 2) return null;
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var separator = lines[i].IndexOf(':');
+            if (separator <= 0) continue;
+            headers[lines[i][..separator].Trim()] = lines[i][(separator + 1)..].Trim();
+        }
+
+        long contentLength = 0;
+        if (headers.TryGetValue("Content-Length", out var lengthText) &&
+            !long.TryParse(lengthText, out contentLength)) return null;
+        if (contentLength < 0) return null;
+
+        var bodyStart = headerEnd + 4;
+        var prefixLength = Math.Max(0, total - bodyStart);
+        prefixLength = (int)Math.Min(prefixLength, contentLength);
+        var prefix = new byte[prefixLength];
+        if (prefixLength > 0) Buffer.BlockCopy(buffer, bodyStart, prefix, 0, prefixLength);
+
+        var target = parts[1];
+        var queryIndex = target.IndexOf('?', StringComparison.Ordinal);
+        if (queryIndex >= 0) target = target[..queryIndex];
+
+        return new HttpRequestHead
+        {
+            Method = parts[0].ToUpperInvariant(),
+            Path = target,
+            Headers = headers,
+            ContentLength = contentLength,
+            Prefix = prefix
+        };
+    }
+
+    private static async Task<byte[]?> ReadBodyAsync(NetworkStream stream, HttpRequestHead request, long maxBytes, CancellationToken ct)
+    {
+        if (request.ContentLength > maxBytes || request.ContentLength > int.MaxValue) return null;
+
+        var body = new byte[request.ContentLength];
+        var copied = Math.Min(request.Prefix.Length, body.Length);
+        if (copied > 0) Buffer.BlockCopy(request.Prefix, 0, body, 0, copied);
+
+        var offset = copied;
+        while (offset < body.Length)
+        {
+            var read = await stream.ReadAsync(body.AsMemory(offset, Math.Min(81920, body.Length - offset)), ct).ConfigureAwait(false);
+            if (read == 0) return null;
+            offset += read;
+        }
+
+        return body;
+    }
+
+    private static int IndexOfHeaderEnd(byte[] buffer, int length)
+    {
+        for (var i = 0; i + 3 < length; i++)
+            if (buffer[i] == '\r' && buffer[i + 1] == '\n' && buffer[i + 2] == '\r' && buffer[i + 3] == '\n')
+                return i;
+        return -1;
+    }
+
+    private static Task WriteJsonAsync<T>(NetworkStream stream, int status, T payload, CancellationToken ct) =>
+        WriteRawJsonAsync(stream, status, JsonSerializer.Serialize(payload), ct);
+
+    private static async Task WriteRawJsonAsync(NetworkStream stream, int status, string json, CancellationToken ct)
+    {
+        var payload = Encoding.UTF8.GetBytes(json);
+        var reason = status switch
+        {
+            200 => "OK",
+            400 => "Bad Request",
+            403 => "Forbidden",
+            404 => "Not Found",
+            409 => "Conflict",
+            413 => "Payload Too Large",
+            429 => "Too Many Requests",
+            500 => "Internal Server Error",
+            503 => "Service Unavailable",
+            _ => "Error"
+        };
+
+        var head = new StringBuilder()
+            .Append($"HTTP/1.1 {status} {reason}\r\n")
+            .Append("Content-Type: application/json; charset=utf-8\r\n")
+            .Append($"Content-Length: {payload.Length}\r\n")
+            .Append("Cache-Control: no-store\r\n")
+            .Append("Connection: close\r\n\r\n");
+
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(head.ToString()), ct).ConfigureAwait(false);
+        if (payload.Length > 0) await stream.WriteAsync(payload, ct).ConfigureAwait(false);
+        await stream.FlushAsync(ct).ConfigureAwait(false);
     }
 
     private class CommandMessage

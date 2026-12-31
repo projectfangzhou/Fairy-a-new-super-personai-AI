@@ -5,7 +5,8 @@
 | 文件 | 状态 | 已完成 / 未完成 |
 | --- | --- | --- |
 | [new-version-checklist.md](new-version-checklist.md) | alpha.2 已发布；正式版前仍缺同步入口/数据桥、真机验收与签名 | 59 / 39 |
-| [v2.0-checklist.md](v2.0-checklist.md) | 实施中 | 51 / 73 |
+| [v2.0-checklist.md](v2.0-checklist.md) | 实施中；2026-12-31 手机-PC 配对修复待真机验收 | 50 / 74 |
+| [formal-release-plan.md](formal-release-plan.md) | 正式版阻断项、验收标准与顺序（2026-12-31 基线） | — |
 
 重新统计：
 

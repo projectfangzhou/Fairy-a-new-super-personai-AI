@@ -61,10 +61,7 @@
 
 ## 六、没做的
 
-1. **Windows-MCP 受控后端没接**。这是清单第五条的下一条：把 MCP 当可选感知/操作后端，同样过审批、
-   暂停/停止与审计。顺带说清楚一件事：现有的 `Services/MCPClient.cs` **不是 MCP 协议**——它自己发明
-   了 `/tools`、`/call`、`/connect` 三个 HTTP 端点，而 MCP 是 JSON-RPC 2.0（`initialize`、
-   `tools/list`、`tools/call`，stdio 或 SSE 传输）。要用它就得先有真客户端，这是下一步。
+1. **MCP 受控后端已接入**（见 `mcp-backend.md`：stdio JSON-RPC 2.0、控制中心启停、42 项测试、每次调用过审批门与审计）；未对真实 Windows-MCP 服务器验收，安装包未内置隔离 Python 3.14。
 2. **没有跑过一次"让 agent 真的点鼠标"的会话**。上面所有断言都是单元层面：门控、审批、状态机、
    审计。真实桌面上的端到端操作（含暂停在两次点击之间生效）需要你在机器上跑一次。
-3. **Linux/Android 的屏幕操作没有实现**：Linux 按未验证禁用；Android Shizuku 属于里程碑第 5 条。
+3. **Linux 的屏幕操作没有实现**：Linux 按未验证禁用，X11 下的实际注入没有写。**Android 本机屏幕操作（Shizuku）**已接入代码但默认关闭、需逐项授权并每次确认，尚未真机验收；无障碍自动操作未实现。

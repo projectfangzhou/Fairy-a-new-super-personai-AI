@@ -89,7 +89,7 @@
             <span class="download-flag">伴侣端</span>
           </div>
           <h3>Android 7.0+</h3>
-          <p class="download-desc">配对一台运行仙灵的电脑后，读任务摘要、回答待审批、收发文件；不在手机上跑重模型或虚拟机。</p>
+          <p class="download-desc">配对一台运行仙灵的电脑后，读任务摘要、回答待审批；文件互传尚未接出；不在手机上跑重模型或虚拟机。</p>
           <p class="download-meta mono"><span>v3.0.0-alpha.2</span><span aria-hidden="true">·</span><span>59.7 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-27">2026-12-27</time></p>
           <p class="hash-line"><span class="mono hash-label">SHA-256</span><code class="mono hash-value">89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755</code></p>
           <div class="download-actions release-actions">
@@ -143,6 +143,7 @@
             <li>端到端加密同步仍为实验且<strong>不可用</strong>：无界面入口、应用数据未接入、新设备无法加入、同步开关不持久化、无自动同步；真实 Nextcloud/NAS 未测（本地严格 loopback 已通过）；记录路径/时间/内容哈希明文。</li>
             <li>真实邮箱只确认了注册/验证/登录、生产 SMTP 与 QQ／163／Outlook；找回密码、限流与更广邮箱覆盖未确认。</li>
             <li>干净机验收使用 GitHub 托管的 Windows Server 2025，不是 Windows 11 实体机；真实模型验收使用安装后的验证构建（正式包只差卸载注册表项）。验收时本机 Win11 的托盘图标未出现在可见通知区，溢出面板也未枚举到，因此无法通过托盘菜单点“退出”；脚本以窗口消息正常结束进程（未执行 <code>OnExit</code>），托盘显示需后续排查。</li>
+            <li><strong>手机-PC 配对在本发布包中不可用</strong>：电脑端局域网服务只监听本机回环，Android 端未允许局域网明文 HTTP；2026-12-31 已完成源码修复与 52 项测试，但尚未发布、未真机验收。</li>
             <li>Sandbox E 无管理界面、未在 VirtualBox 真机验收；主题包无导入 UI；动态壁纸未真实播放；Android 仅模拟器；Linux 未在真机启动；屏幕操作真实桌面 E2E 仍未验收。</li>
             <li>Windows 安装包内置的更新检查只做提示，不自动下载或安装；当前清单 sequence 5，有效期 90 天，到期前需重新签发。</li>
             <li>这是 alpha 预发布，不代表稳定版承诺。</li>

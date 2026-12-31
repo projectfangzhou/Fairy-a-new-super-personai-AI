@@ -1,8 +1,8 @@
 <Window x:Class="MyAiAssistant.Windows.DevicePairingWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="设备互联 - 仙灵"
-        Width="420" Height="520"
+        Title="设备互联（Android 手机配对）- 仙灵"
+        Width="440" Height="600"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}">
     <Grid Margin="16">
@@ -21,6 +21,8 @@
                 <TextBlock Text="局域网服务" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
                 <TextBlock x:Name="LanStatusText" Text="检测中…" Foreground="{DynamicResource TextPrimaryBrush}"
                            FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                <Button x:Name="StopLanButton" Content="关闭局域网服务" Margin="0,8,0,0"
+                        Height="28" Click="OnStopLanClick"/>
             </StackPanel>
         </Border>
 
@@ -32,7 +34,10 @@
                            HorizontalAlignment="Center" Margin="0,8"/>
                 <TextBlock x:Name="PairingHintText" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"
                            TextWrapping="Wrap" TextAlignment="Center"
-                           Text="在手机端 设置 → 设备互联 中输入此配对码完成配对"/>
+                           Text="手机端：底部「看板」→「设备连接」→「连接到电脑」→ 输入此配对码完成配对"/>
+                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"
+                           Text="生成配对码会同时开启局域网服务；手机与电脑需在同一 Wi-Fi。控制中心「配对设备组」的邀请码属于另一套设备组流程，Android 暂未接入。"/>
                 <Button x:Name="GenerateButton" Content="生成新配对码" Margin="0,12,0,0"
                         Height="32" Background="{DynamicResource AccentBrush}" Foreground="White"
                         BorderThickness="0" Click="OnGenerateCodeClick"/>
