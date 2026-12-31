@@ -15,7 +15,10 @@ Directory.CreateDirectory(workspace);
 
 try
 {
-    var clock = DateTimeOffset.UtcNow;
+    // Fixed midday, not DateTimeOffset.UtcNow: the quiet-hours block below uses a 0–23 window,
+    // which by definition cannot cover the 23:xx hour. A live clock made the suite fail whenever
+    // it ran between 23:00 and midnight; the behaviour under test is the window, not the wall time.
+    var clock = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.FromHours(8));
     DateTimeOffset Clock() => clock;
 
     // ---- 1. Preferences decide what is wanted and what counts as quiet ----
