@@ -4,7 +4,7 @@
 
 ## 一句话
 
-**2026-12-31 源码已实现自动更新（PC / Android / Linux），但没有发布 alpha.3。** 当前下载的 `v3.0.0-alpha.2` 仍然只做更新提示：Windows 验签后只提示、不自动下载或安装；Android 与 Linux 的 alpha.2 包没有 `updates.json`，不会自动检查。下面描述的自动下载与安装行为，要等下一版构建、发布并验收后才出现在下载包里。
+**2027-01-01 已发布 `仙灵  alpha 3`（内部更新号 `3.0.0-alpha.3`），自动更新随本版启用。** 当前下载的三端包都内置 `updates.json`：Windows 默认自动下载并校验，退出时静默安装或更新窗口「立即重启并安装」；Android 自动下载 APK 后经系统安装器由用户确认；Linux 只下载暂存、不自动安装。**已发布的 alpha.2 只提示、不会自动下载**，因此从 alpha.2 升级到本版必须手动下载安装包；本版之后的真实自动更新全链路（真实下载 → 退出/重启安装）尚未验收。下面描述的行为已在 alpha 3 包中，但离线测试/构建通过不等于真实链路已验收；边界见「验证到哪一步」。
 
 ## 为什么这样做
 
@@ -66,25 +66,25 @@
 - **随包配置**：`Linux/updates.json`（与 `PC/Installer/updates.json` 逐字节相同；`~/.config/fairyai/updates.json` 可覆盖）；偏好与回滚状态在 `~/.config/fairyai/update-settings.json`、`~/.config/fairyai/updates-state.json`。
 - **行为**：`Update.CheckAutomatically` 控制自动检查并下载；开启时启动检查一次、之后每 6 小时一次，发现新版自动下载 `FairyAI-Linux-<版本>-linux-x64.tar.gz` 到 `~/.local/share/fairyai/updates/` 并校验 SHA-256；关闭后停止自动检查并取消在途自动下载，手动检查/下载仍可点。
 - **不自动安装**：不解压、不覆盖、不运行下载的归档；`SignedUpdateService.TryStartInstall` 在非 Windows 直接拒绝并返回说明。就绪后状态栏/设置页显示路径与「Linux 预览版不自动安装；退出后解压替换（或到发布中心手动下载）」。
-- **当前包不含该接线**：已发布的 alpha.2 tar 没有 `updates.json`，二进制仍是旧的 `AssemblyVersion` 比较；需重新打包后才生效（本轮未打新包）。详见 [linux-client.md](linux-client.md)。
+- **本版包已包含该接线**：`FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz` 随带 `updates.json`，二进制使用技术版本 `3.0.0-alpha.3`（显示名映射为 `仙灵  alpha 3`）；已发布 alpha.2 tar 没有更新接线。详见 [linux-client.md](linux-client.md)。
 
 ## 验证到哪一步
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
-| PC `SignedUpdates` | **106 项通过**（验签、防回滚、SemVer、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策；含模拟 Linux 分支的 `ubuntu` 条目选择、tar.gz 暂存路径与拒绝安装） | `PC/Tests/SignedUpdates`（`.tmp/suite-run/SignedUpdates.out.txt`） |
+| PC `SignedUpdates` | **118 项通过**（验签、防回滚、SemVer、公开显示名/内部更新号分离、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策；含模拟 Linux 分支的 `ubuntu` 条目选择、tar.gz 暂存路径与拒绝安装） | `PC/Tests/SignedUpdates`（`.tmp/alpha3/`，2027-01-01 复跑） |
 | PC `Startup` 接线 | **19 项通过**（订阅 `UpdateAvailable`/`UpdateReady`、`Start()`、`OnExit` 的 `TryStartInstallOnExit`/`InstallStarted`、`DownloadUpdateAsync`） | `PC/Tests/Startup`（`.tmp/suite-run/Startup.out.txt`） |
 | 更新助手（假安装器 smoke） | **17 项通过**：`/SILENT` + 退出 0 重启、`/VERYSILENT` 不重启、退出码 3 不重启、日志、脚本自删 | `.tmp/update-install-smoke/smoke.log`（`SMOKE=17 checks passed`） |
 | 真实清单联网检查 | **PASS**（`LIVE_UPDATE_CHECK=PASS`）：`3.0.0-alpha.2` = `current`；`3.0.0-alpha.1` = `available` 并通知 `3.0.0-alpha.2`；清单外层与三条平台条目验签通过；线上清单与 `site/update-manifest.json` 逐字节一致 | `.tmp/alpha2/update-live.log`、`.tmp/linux-update/live-manifest.txt` |
 | 真实小文件公网 HTTPS 下载 + 哈希 | **PASS**（`LIVE_PUBLIC_DOWNLOAD=PASS`）：用同一个 `UpdateDownloader` 下载 `https://projectark-fairy.de5.net/update-manifest.json`，落盘文件与 `site/update-manifest.json` 逐字节一致（SHA-256 `35779727…`） | `.tmp/update-live-alpha2/stage-public/update-manifest.json` |
 | 121 MB GitHub 安装包真实下载 | **本机未完成**：本机 Steam++ 加速器会缓冲 GitHub 大文件；无 Range 请求时 0 字节/超时，未在本机跑通；GitHub 干净 runner 的正式包下载 + SHA-256 校验可佐证包本身可下载 | `site/DEPLOYMENT.md`（2026-12-27 整包 GET 0 字节超时记录）、`.tmp/gh-probe/`（网络探针）、`.tmp/clean-install/alpha2/` |
-| Android `SignedUpdates` | **115 项通过**（`All 115 checks passed.`）；Debug 构建成功（Debug APK 为 fast deployment 壳，不是最终自包含包）；**Release 签名构建成功**（`RELEASE_BUILD_EXIT=0`，6 警告/0 错误，9:38；Release APK 62,413,829 B / 2026-12-31 22:36:19 / SHA-256 `6334454c4803feaf6b14520873a2a3ca6e8378920ada9881db8116299c0ab240`，1076 条目；`apksigner verify` v2+v3 通过，1 个签名者 `CN=ProjectARK`，证书 SHA-256 `540651f744cefa788c9cbef3926839cede83ae7e4cd79fab3c0abd211ea78b82`；含 `assets/updates.json`、`res/xml/file_paths.xml` 与合并清单 `REQUEST_INSTALL_PACKAGES` + FileProvider；Release APK 是自包含最终安装包）；**真机/模拟器安装未验收**，新 Release APK 未发布 | `.tmp/android-update/tests.log`、`debug-build.log`、`release-build.log`、`apk-inspect-debug.txt`、`apk-inspect-release.txt`、`release-signing.txt`、`release-manifest-full.txt`、`REPORT.md` |
-| Linux 套件 | **110 项通过**；`dotnet build Linux/Linux.csproj -c Release` 0 错误；publish 输出含 `updates.json` | `.tmp/linux-update/REPORT.md`、`.tmp/linux-update/tests.log` |
+| Android `SignedUpdates` | **124 项通过**（`All 124 checks passed.`）；Release 签名构建成功（`RELEASE_BUILD_EXIT=0`，24 警告/0 错误，9:10；APK 62,719,903 B / SHA-256 `e241b86ab146510462d86fd68a2809376a5731d70299fddead3ab0c4a4f1fbfe`，`versionName=仙灵  alpha 3`、`versionCode=3000003`；`apksigner` v2+v3，`CN=ProjectARK`，证书 SHA-256 `540651f744cefa788c9cbef3926839cede83ae7e4cd79fab3c0abd211ea78b82`；含 `assets/updates.json`、`res/xml/file_paths.xml` 与合并清单 `REQUEST_INSTALL_PACKAGES` + FileProvider）；**真机安装未验收**（本版 Release APK 已发布） | `.tmp/alpha3/android-build.log`、`.tmp/alpha3/FairyAI-Android-3.0.0-alpha.3.apk` |
+| Linux 套件 | **121 项通过**；`dotnet publish Linux/Linux.csproj -c Release -r linux-x64 --self-contained true` 0 错误；publish 输出含 `updates.json`；归档 217 文件 / 40,604,649 B / SHA-256 `0d427690135fad0f07753501269321bfd4c34d63dc8271294303ff37bd12724c` | `.tmp/alpha3/` |
 | 真实清单的 Android/live 下载 | 清单检查 PASS；APK 实际下载在本环境未完成：第一次返回 HTTP 502，第二次等待响应头超时（「下载服务器长时间没有响应，已停止等待。」），未取得暂存 APK | `.tmp/android-update/live-run.log`、`.tmp/android-update/live-run-attempt1.log` |
 
 **未验证 / 未做（不要当成已验收）**：
 
-- **alpha.2 → alpha.3 全链路**：真实下载、SHA-256 校验、退出时静默安装、重启安装、安装后版本正确——未做，因为 alpha.3 尚未构建/发布。
+- **本版之后的真实自动更新全链路**：已安装的 alpha 3 发现更高版本 → 真实下载、SHA-256 校验、退出时静默安装、重启安装、安装后版本正确——未做。alpha.2 只提示、不会自动下载，所以“alpha.2 → alpha.3 自动安装”不是一条存在的路径；alpha.2 用户需手动下载本版。
 - **真实网络下载失败路径**：响应头超时、15 分钟总超时、断网、GitHub 302 后的失败/限流只在单元测试（FakeHandler）与真实小文件上验证；真实 121 MB 安装包/59.7 MB APK 未完成下载。
 - **Android 真机/模拟器**：系统安装器、未知来源授权、升级后版本、无安装器提示未验收；Debug APK 为 fast deployment 壳（非最终包），Release APK 已本地构建成功但未发布、未上传 Release、未真机安装。
 - **Linux 真机**：真实网络/TLS、`ubuntu` 分支选择、tar.gz 暂存、更新卡片/状态栏渲染、退出后手动解压替换均未在 Linux 上运行。
@@ -104,7 +104,7 @@
 
 ## 对外口径（站点/发布）
 
-- 当前已发布/可下载的 `v3.0.0-alpha.2`：Windows 只提示、不自动下载或安装；Android 与 Linux 的 alpha.2 包不含更新配置，不自动检查。
-- 下一版（`alpha.3`，源码已实现、尚未发布）：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载后交系统安装器由用户确认；Linux 只下载暂存，不自动安装。
+- 当前已发布/可下载的 `仙灵  alpha 3`（内部更新号 `3.0.0-alpha.3`）：三端都已启用自动更新；Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载后交系统安装器由用户确认；Linux 只下载暂存，不自动安装。
+- 已发布的 `alpha.2` 只提示、不会自动下载；从 alpha.2 升级到本版需手动下载。本版之后的真实自动更新全链路、Android 真机、Linux 真机、手机-PC 真机配对尚未验收。
 - 清单签名 ≠ 安装包/APK 代码签名；Windows 安装包仍未签名，SignPath 尚未获批。
 - 详见 [site/docs/updates.html](../../site/docs/updates.html)。

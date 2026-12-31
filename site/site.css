@@ -40,6 +40,8 @@ body {
 }
 
 .mono { font-family: var(--mono); }
+/* 版本显示名 仙灵  alpha 3 中间是两个空格；普通流式排版会把连续空格折叠成一个。 */
+.ver { white-space: pre-wrap; }
 [hidden] { display: none !important; }
 ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 

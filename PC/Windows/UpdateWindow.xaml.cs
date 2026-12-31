@@ -24,7 +24,7 @@ public partial class UpdateWindow : Window
         InitializeComponent();
         _service = service;
         _restartRequested = restartRequested;
-        VersionText.Text = $"当前版本 v{service.CurrentVersion}";
+        VersionText.Text = $"当前版本 {ProductVersion.DisplayFor(service.CurrentVersion)}";
         AutoUpdateCheck.IsChecked = service.AutoUpdate;
         _initializing = false;
         _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -44,6 +44,7 @@ public partial class UpdateWindow : Window
 
         var state = _service.DownloadState;
         var available = _service.AvailableVersion;
+        var availableLabel = ProductVersion.DisplayFor(available);
         var ready = _service.IsReady;
         var error = _service.DownloadError;
         var downloading = state == "downloading";
@@ -51,17 +52,17 @@ public partial class UpdateWindow : Window
         if (_checking)
             StatusText.Text = "正在检查更新…";
         else if (downloading)
-            StatusText.Text = $"正在下载 v{available}…";
+            StatusText.Text = $"正在下载 {availableLabel}…";
         else if (ready)
             StatusText.Text = _service.AutoUpdate
-                ? $"v{available} 已下载并通过 SHA-256 校验。退出仙灵时会自动安装；也可以立即重启安装。"
-                : $"v{available} 已下载并通过 SHA-256 校验。自动更新已关闭；可以立即重启安装。";
+                ? $"{availableLabel} 已下载并通过 SHA-256 校验。退出仙灵时会自动安装；也可以立即重启安装。"
+                : $"{availableLabel} 已下载并通过 SHA-256 校验。自动更新已关闭；可以立即重启安装。";
         else if (state == "failed")
-            StatusText.Text = $"下载 v{available} 失败，可重试。";
+            StatusText.Text = $"下载 {availableLabel} 失败，可重试。";
         else if (available is not null)
             StatusText.Text = _service.AutoUpdate
-                ? $"发现新版本 v{available}，正在准备自动下载…"
-                : $"发现新版本 v{available}。自动更新已关闭，可点「下载更新」。";
+                ? $"发现新版本 {availableLabel}，正在准备自动下载…"
+                : $"发现新版本 {availableLabel}。自动更新已关闭，可点「下载更新」。";
         else
             StatusText.Text = _service.Status switch
             {

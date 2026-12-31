@@ -437,13 +437,9 @@ public partial class App : Application
             _transferControl = _services.GetRequiredService<TransferControl>();
             if (pairingStart.Started) _transferControl.Start();
 
-            // Log security event
+            // Log security event (public release name, never the retired V3.0.0 codename).
             var auditService = _services.GetRequiredService<SecurityAuditService>();
-            var version = typeof(App).Assembly
-                .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion
-                ?? typeof(App).Assembly.GetName().Version?.ToString()
-                ?? "unknown";
-            auditService.LogEvent("APP_START", $"FairyAI v{version} started");
+            auditService.LogEvent("APP_START", $"{ProductVersion.Display} started");
 
             // Auto-deploy Blender addon
             BlenderService.DeployAddon();
@@ -538,12 +534,10 @@ public partial class App : Application
             _dock.Show();
             Log("Desktop dock shown");
 
-            // Compare the release version, not AssemblyVersion (3.0.0.0): the manifest is
-            // written as 3.0.0-alpha.N, and only the informational version can order alphas.
-            var updateVersion = typeof(App).Assembly
-                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
-                ?? typeof(App).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
-            _signedUpdates = new SignedUpdateService(updateVersion);
+            // Compare the technical release version, not the public label or AssemblyVersion
+            // (3.0.0.0): the signed manifest is written as SemVer (3.0.0-alpha.N) so alpha.2
+            // clients can order it, while the display label "仙灵  alpha 3" cannot be compared.
+            _signedUpdates = new SignedUpdateService(ProductVersion.Technical);
             // An update is an ordinary notification, not a task event: it goes through the same
             // contract as everything else, so it lands in the app's history and in the OS
             // notification only when the user allows system notifications.
@@ -1012,15 +1006,16 @@ public partial class App : Application
                 // UpdateReady notification (or its dedupe key) covers the visible notice.
                 return;
             }
+            var label = ProductVersion.DisplayFor(version);
             if (_signedUpdates.AutoUpdate)
             {
-                Log($"更新：发现 {version}，开始自动下载");
+                Log($"更新：发现 {version}（{label}），开始自动下载");
                 _ = DownloadUpdateAsync();
             }
             else
             {
-                Log($"更新：发现 {version}，自动更新已关闭");
-                NotifyUpdate("仙灵有新版本", $"发现版本 {version}；自动更新已关闭。打开「检查更新」可手动下载安装。", "update:" + version);
+                Log($"更新：发现 {version}（{label}），自动更新已关闭");
+                NotifyUpdate("仙灵有新版本", $"发现版本 {label}；自动更新已关闭。打开「检查更新」可手动下载安装。", "update:" + version);
             }
         }));
     }
@@ -1031,9 +1026,10 @@ public partial class App : Application
         Dispatcher.BeginInvoke(new Action(() =>
         {
             Log($"更新：{version} 已下载并通过 SHA-256 校验");
+            var label = ProductVersion.DisplayFor(version);
             var body = _signedUpdates is { AutoUpdate: true }
-                ? $"v{version} 已下载并通过校验；退出时自动安装，也可立即重启安装。"
-                : $"v{version} 已下载并通过校验；自动更新已关闭。打开「检查更新」可立即重启安装。";
+                ? $"{label} 已下载并通过校验；退出时自动安装，也可立即重启安装。"
+                : $"{label} 已下载并通过校验；自动更新已关闭。打开「检查更新」可立即重启安装。";
             NotifyUpdate("仙灵更新已就绪", body, "update-ready:" + version);
         }));
     }

@@ -179,7 +179,7 @@
           <span class="idx mono">05</span>
           <div class="row-main">
             <h3 data-i18n="cap05.h">配对与局域网协作</h3>
-            <p data-i18n="cap05.p">手机配对走电脑托盘「设备互联配对」生成的 6 位配对码加每设备令牌：配对码不是一次性的，重新生成新配对码后旧码才失效；手机可读任务摘要、回答待审批。当前 v3.0.0-alpha.2 发布包的手机-PC 配对不可用（电脑端只监听本机回环、Android 未允许局域网明文 HTTP）；2026-12-31 已完成源码修复并新增 52 项测试，尚未真机验收、修复未进入任何已发布包。LocalSend 文件互传在 Android 端尚未接出（发送入口与接收服务未接，暂不可用）。配对材料只保存在本机。控制中心「配对设备组」的 10 分钟一次性邀请码属于设备组 / WebRTC 传输流程，Android 伴侣端尚未接入。</p>
+            <p data-i18n="cap05.p">手机配对走电脑托盘「设备互联配对」生成的 6 位配对码加每设备令牌：配对码不是一次性的，重新生成新配对码后旧码才失效；手机可读任务摘要、回答待审批。当前 alpha 3 已包含 2026-12-31 的配对修复（PC 局域网服务按开关监听、Android 允许局域网明文 HTTP，新增 52 项测试）；仍未做真机配对验收，请不要把它当作已在手机上验证可用的承诺。LocalSend 文件互传在 Android 端尚未接出（发送入口与接收服务未接，暂不可用）。配对材料只保存在本机。控制中心「配对设备组」的 10 分钟一次性邀请码属于设备组 / WebRTC 传输流程，Android 伴侣端尚未接入。</p>
           </div>
           <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
@@ -187,7 +187,7 @@
           <span class="idx mono">06</span>
           <div class="row-main">
             <h3 data-i18n="cap06.h">签名更新</h3>
-            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。当前发布的 v3.0.0-alpha.2 仍只提示、不自动下载或安装；下一版（alpha.3，源码已实现、尚未发布）将自动下载并校验：Windows 退出时静默安装或「立即重启并安装」，Android 自动下载后经系统安装器由你确认，Linux 只下载暂存、不自动安装。安装包不从页面自动执行。更新清单签名只用于更新校验，不是安装包代码签名——Windows 安装包目前仍未签名。</p>
+            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。当前 alpha 3 已启用自动更新：Windows 默认自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载后经系统安装器由你确认（不允许静默安装）；Linux 只下载暂存、不自动安装。离线测试、构建与清单验签已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 与 Linux 真机尚未验收。安装包不从页面自动执行。更新清单签名只用于更新校验，不是安装包代码签名——Windows 安装包目前仍未签名。</p>
           </div>
           <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
         </li>
@@ -299,7 +299,7 @@
           <span class="idx mono">20</span>
           <div class="row-main">
             <h3 data-i18n="cap20.h">Linux 桌面端</h3>
-            <p data-i18n="cap20.p">Avalonia 独立外壳已能交叉发布为 x64 预览包（见下载区），与桌面端共用同一套更新验签公钥；目前只有文本对话与设置，屏幕操作一律禁用。已发布的 alpha.2 更新检查尚未接通；下一版（alpha.3，源码已实现、尚未发布）已接通检查与下载暂存，但不自动安装、不解压。还没在 Ubuntu/Debian 真机验收，也没有安装器、托盘、自启动或账号入口。</p>
+            <p data-i18n="cap20.p">Avalonia 独立外壳已能交叉发布为 x64 预览包（见下载区），与桌面端共用同一套更新验签公钥；目前只有文本对话与设置，屏幕操作一律禁用。当前 alpha 3 已随包携带 updates.json，接通签名检查与自动下载暂存，但不自动安装、不解压；仍未在 Ubuntu/Debian 真机验收，也没有安装器、托盘、自启动或账号入口。</p>
           </div>
           <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
@@ -375,7 +375,7 @@
         <p><b data-i18n="plat.n1.k">版本</b><span data-i18n="plat.n1.t">Windows 端为 .NET 10 WPF 应用；Android 端最低 Android 7.0（API 24）。当前版本、构建日期与校验和写在本页「下载」区，安装包按平台分别发布。</span></p>
         <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows、Android 与 Linux 三端：Linux 是独立 Avalonia 外壳，已提供实验性 x64 预览包，尚未在目标发行版真机验收；鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
         <p><b data-i18n="plat.n3.k">Android 的定位</b><span data-i18n="plat.n3.t">它是已配对电脑的伴侣端：读摘要、回答待审批、用手机麦克风和摄像头；文件互传尚未接出。不在手机上跑虚拟机，也不在手机上跑重模型。</span></p>
-        <p><b data-i18n="plat.n4.k">更新</b><span data-i18n="plat.n4.t">当前发布的 v3.0.0-alpha.2 只有 Windows 内置签名更新检查，且只提示、不自动下载或安装；Android 与 Linux 的 alpha.2 包不含更新配置。下一版（alpha.3，源码已实现、尚未发布）：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只下载暂存、不自动安装。alpha.2 → alpha.3 全链路、Android 真机与 Linux 真机均未验收。</span></p>
+        <p><b data-i18n="plat.n4.k">更新</b><span data-i18n="plat.n4.t">当前 alpha 3 三端均已内置更新配置：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只下载暂存、不自动安装。离线测试与构建已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 真机与 Linux 真机均未验收。</span></p>
       </div>
     </div>
   </section>
@@ -390,7 +390,7 @@
         </div>
         <div class="dl-links">
           <a class="text-link" data-release-center href="release/" data-i18n="dl.center">发布中心</a>
-          <a class="text-link" data-release-page href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.2" rel="noopener" data-i18n="dl.release">在 GitHub 查看这一版</a>
+          <a class="text-link" data-release-page href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.3" rel="noopener" data-i18n="dl.release">在 GitHub 查看这一版</a>
           <a class="text-link" href="#code-signing-policy" data-i18n="dl.signing">代码签名政策</a>
         </div>
       </div>
@@ -403,13 +403,13 @@
           </div>
           <h3 data-i18n="dl.win.title">Windows 10 / 11 · x64</h3>
           <p class="download-desc" data-i18n="dl.win.desc">完整功能：本机对话、模型自配、工具审批、屏幕操作、Fairy Code、控制中心与账号面板。</p>
-          <p class="download-meta mono"><span data-release-version>v3.0.0-alpha.2</span><span aria-hidden="true">·</span><span data-release-size>115.8 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-27" data-release-date>2026-12-27</time></p>
+          <p class="download-meta mono"><span class="ver" data-release-version>仙灵  alpha 3</span><span aria-hidden="true">·</span><span data-release-size>115.8 MB</span><span aria-hidden="true">·</span><time datetime="2027-01-01" data-release-date>2027-01-01</time></p>
           <div class="download-actions">
-            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.2/FairyAI_Setup_3.0.0-alpha.2.exe" download><span data-i18n="dl.win.cta">下载 Windows 安装包</span><span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.3/FairyAI_Setup_3.0.0-alpha.3.exe" download><span data-i18n="dl.win.cta">下载 Windows 安装包</span><span class="arrow" aria-hidden="true">↓</span></a>
             <button class="text-button" type="button" data-copy-target="sha-win"><span data-i18n="dl.copy">复制 SHA-256</span></button>
             <span class="copy-status" data-copy-status role="status" aria-live="polite"></span>
           </div>
-          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-win" class="mono hash-value" data-release-hash>bb7a4d88d774ce4a291c6e580c06e7fc19ff3345fafcb9af4bff601f0369506f</code></p>
+          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-win" class="mono hash-value" data-release-hash>38a7a925609b3b9b9d555d83a3689a131864ebe0b690c85f931eeef0c3543bdb</code></p>
           <p class="fine" data-i18n="dl.win.req">需要 .NET 10 桌面运行时与 WebView2；安装器会检查并按需安装。Windows 10 / 11 x64。</p>
         </article>
 
@@ -420,13 +420,13 @@
           </div>
           <h3 data-i18n="dl.android.title">Android 7.0+</h3>
           <p class="download-desc" data-i18n="dl.android.desc">配对一台运行仙灵的电脑后，读任务摘要、回答待审批；文件互传尚未接出；不在手机上跑重模型或虚拟机。</p>
-          <p class="download-meta mono"><span data-release-version>v3.0.0-alpha.2</span><span aria-hidden="true">·</span><span data-release-size>59.7 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-27" data-release-date>2026-12-27</time></p>
+          <p class="download-meta mono"><span class="ver" data-release-version>仙灵  alpha 3</span><span aria-hidden="true">·</span><span data-release-size>59.8 MB</span><span aria-hidden="true">·</span><time datetime="2027-01-01" data-release-date>2027-01-01</time></p>
           <div class="download-actions">
-            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.2/FairyAI-Android-3.0.0-alpha.2.apk" download><span data-i18n="dl.android.cta">下载 Android APK</span><span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.3/FairyAI-Android-3.0.0-alpha.3.apk" download><span data-i18n="dl.android.cta">下载 Android APK</span><span class="arrow" aria-hidden="true">↓</span></a>
             <button class="text-button" type="button" data-copy-target="sha-android"><span data-i18n="dl.copy">复制 SHA-256</span></button>
             <span class="copy-status" data-copy-status role="status" aria-live="polite"></span>
           </div>
-          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-android" class="mono hash-value" data-release-hash>89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755</code></p>
+          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-android" class="mono hash-value" data-release-hash>e241b86ab146510462d86fd68a2809376a5731d70299fddead3ab0c4a4f1fbfe</code></p>
           <p class="fine" data-i18n="dl.android.req">最低 Android 7.0（API 24）。安装包使用发布密钥签名；系统可能要求允许安装未知来源应用。</p>
         </article>
 
@@ -437,13 +437,13 @@
           </div>
           <h3 data-i18n="dl.linux.title">Ubuntu 22.04 / 24.04 · Debian 12 · x64</h3>
           <p class="download-desc" data-i18n="dl.linux.desc">Avalonia 独立外壳，目前只有文本对话与设置；屏幕操作、账号、配对与 Fairy Code 尚未接入。未在目标发行版真机验收。</p>
-          <p class="download-meta mono"><span data-release-version>v3.0.0-alpha.2</span><span aria-hidden="true">·</span><span data-release-size>38.7 MB</span><span aria-hidden="true">·</span><time datetime="2026-12-27" data-release-date>2026-12-27</time></p>
+          <p class="download-meta mono"><span class="ver" data-release-version>仙灵  alpha 3</span><span aria-hidden="true">·</span><span data-release-size>38.7 MB</span><span aria-hidden="true">·</span><time datetime="2027-01-01" data-release-date>2027-01-01</time></p>
           <div class="download-actions">
-            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.2/FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz" download><span data-i18n="dl.linux.cta">下载 Linux 预览包</span><span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="cta dark" data-download href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.3/FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz" download><span data-i18n="dl.linux.cta">下载 Linux 预览包</span><span class="arrow" aria-hidden="true">↓</span></a>
             <button class="text-button" type="button" data-copy-target="sha-linux"><span data-i18n="dl.copy">复制 SHA-256</span></button>
             <span class="copy-status" data-copy-status role="status" aria-live="polite"></span>
           </div>
-          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-linux" class="mono hash-value" data-release-hash>4b8c52547ab8ad22bc6528257c79f8bab81ad37be6261324702bb5070883774f</code></p>
+          <p class="hash-line"><span class="mono hash-label">SHA-256</span><code id="sha-linux" class="mono hash-value" data-release-hash>0d427690135fad0f07753501269321bfd4c34d63dc8271294303ff37bd12724c</code></p>
           <p class="fine" data-i18n="dl.linux.req">解压后运行 ./fairyai.sh；需要 X11/XWayland 与 fontconfig、ICU、OpenSSL 等系统库。没有安装器、托盘与自启动；仅建议愿意承担实验风险的测试者。</p>
         </article>
       </div>
@@ -458,8 +458,8 @@
       </div>
 
       <div class="dl-notes">
-        <p class="fine" data-i18n="dl.caveat">代码签名政策已公布，但签名尚未生效：Windows 安装包仍没有数字代码签名，系统可能提示“未知发布者”或触发 SmartScreen；Android APK 使用发布密钥签名；Linux 预览包未签名。本站页面不会自动下载、安装或执行安装包（应用内更新见下方说明：当前 alpha.2 只提示，下一版将自动更新）；下载后请对照上面的 SHA-256。</p>
-        <p class="fine" data-i18n="dl.update">当前发布的 v3.0.0-alpha.2 仍只提示更新：Windows 安装包每 6 小时读取本站的 update-manifest.json，清单与产物哈希由 ECDSA P-256 签名、防回滚，有效期 90 天；发现新版只通知，不自动下载或安装。下一版（alpha.3，源码已实现、尚未发布）：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后经系统安装器由你确认；Linux 只下载暂存、不自动安装。Android 与 Linux 的 alpha.2 包不含更新配置。自动更新尚未做 alpha.2 → alpha.3 全链路与真机验收。更新清单签名只用于更新校验，不是安装包代码签名。</p>
+        <p class="fine" data-i18n="dl.caveat">代码签名政策已公布，但签名尚未生效：Windows 安装包仍没有数字代码签名，系统可能提示“未知发布者”或触发 SmartScreen；Android APK 使用发布密钥签名；Linux 预览包未签名。本站页面不会自动下载、安装或执行安装包（应用内更新见下方说明：当前 alpha 3 已启用自动更新）；下载后请对照上面的 SHA-256。</p>
+        <p class="fine" data-i18n="dl.update">当前 alpha 3 已启用自动更新：Windows 默认自动下载并校验安装包，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后经系统安装器由你确认；Linux 只下载暂存、不自动安装。更新清单与产物哈希由 ECDSA P-256 签名、防回滚，有效期 90 天；当前清单 sequence 6。离线测试、构建与清单验签已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 与 Linux 真机尚未验收。更新清单签名只用于更新校验，不是安装包代码签名。</p>
         <p class="fine" data-i18n="dl.linux.note">Linux 预览包在 Windows 上交叉发布，未在 Ubuntu/Debian 真机启动过；没有安装器、托盘、自启动与账号入口。它只适合愿意承担实验风险的测试者。</p>
       </div>
     </div>
@@ -619,7 +619,7 @@
         <p class="sign-attrib">Free code signing provided by <a href="https://about.signpath.io" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener">SignPath Foundation</a>.</p>
         <p class="sign-attrib-note" data-i18n="sign.attrib.zh">这是 SignPath Foundation 免费代码签名项目要求的固定署名，说明本项目准备使用的签名服务与证书来源；它不代表当前安装包已经完成签名（见下方当前状态）。</p>
         <h3 data-i18n="sign.status.h">当前状态：尚未签名</h3>
-        <p data-i18n="sign.status.p">当前发布的 Windows 安装包（v3.0.0-alpha.2，FairyAI_Setup_3.0.0-alpha.2.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对发布中心的 SHA-256，不要仅凭文件名运行。</p>
+        <p data-i18n="sign.status.p">当前发布的 Windows 安装包（仙灵  alpha 3，FairyAI_Setup_3.0.0-alpha.3.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对发布中心的 SHA-256，不要仅凭文件名运行。</p>
         <h3 data-i18n="sign.roles.h">角色与成员：单维护者项目</h3>
         <p data-i18n="sign.roles.intro">当前是单维护者项目：仓库只有一位维护者，以下三个角色均由仓库所有者 @projectfangzhou 担任。这不是长期承诺；如果增加维护者或调整分工，本页与发布中心会同步更新。</p>
         <ul class="sign-roles">
@@ -676,7 +676,7 @@
         </details>
         <details>
           <summary data-i18n="faq.q6">怎么下载和更新？</summary>
-          <p data-i18n="faq.a6">在「下载」区选择对应平台的安装包；文件托管在 GitHub Releases，SHA-256 列在卡片下方。当前发布的 v3.0.0-alpha.2 仍只提示更新：Windows 每 6 小时读取本站 update-manifest.json，发现新版只通知、不自动下载或安装；Android 与 Linux 的 alpha.2 包不含更新配置，新版本请回到本页下载。下一版（alpha.3，源码已实现、尚未发布）将自动更新：Windows 自动下载并在退出或重启时安装，Android 自动下载后交系统安装器由你确认，Linux 只下载暂存、不自动安装；alpha.2 → alpha.3 全链路与真机验收尚未完成。本站页面不会自动运行安装包。</p>
+          <p data-i18n="faq.a6">在「下载」区选择对应平台的安装包；文件托管在 GitHub Releases，SHA-256 列在卡片下方。当前 alpha 3 已启用自动更新：Windows 启动时与之后每 6 小时读取本站 update-manifest.json，默认自动下载并校验安装包，退出时静默安装或「立即重启并安装」；Android 自动下载后交系统安装器由你确认；Linux 只下载暂存、不自动安装。离线测试与构建已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 与 Linux 真机验收尚未完成。本站页面不会自动运行安装包。</p>
         </details>
         <details>
           <summary data-i18n="faq.q7">可以退款吗？</summary>

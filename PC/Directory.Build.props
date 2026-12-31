@@ -3,9 +3,12 @@
        release/3.0 uses 3.0.0-alpha.N; a milestone that passes acceptance bumps N,
        and only milestone 6 may produce a stable version. -->
   <PropertyGroup>
-    <Version>3.0.0-alpha.2</Version>
+    <Version>3.0.0-alpha.3</Version>
     <AssemblyVersion>3.0.0.0</AssemblyVersion>
     <FileVersion>3.0.0.0</FileVersion>
-    <InformationalVersion>3.0.0-alpha.2</InformationalVersion>
+    <!-- Public label shown in file properties and the app: 仙灵  alpha 3 (two spaces).
+         V3.0.0 is a retired test codename. The technical update version lives in ProductVersion.Technical. -->
+    <InformationalVersion>仙灵  alpha 3</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

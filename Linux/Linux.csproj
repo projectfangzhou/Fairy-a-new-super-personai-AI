@@ -9,7 +9,10 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>FairyAI.Linux</RootNamespace>
     <AssemblyName>fairyai</AssemblyName>
-    <Version>3.0.0-alpha.2</Version>
+    <!-- Technical SemVer only: update ordering and archive names. The public label is 仙灵  alpha 3. -->
+    <Version>3.0.0-alpha.3</Version>
+    <InformationalVersion>仙灵  alpha 3</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,6 +31,7 @@
     <Compile Include="..\PC\Services\UpdateDownloader.cs" Link="Shared\UpdateDownloader.cs" />
     <Compile Include="..\PC\Services\UpdatePreferences.cs" Link="Shared\UpdatePreferences.cs" />
     <Compile Include="..\PC\Services\PinnedUpdateKey.cs" Link="Shared\PinnedUpdateKey.cs" />
+    <Compile Include="..\PC\Services\ProductVersion.cs" Link="Shared\ProductVersion.cs" />
     <!-- SignedUpdateService 的默认构造参数引用 UpdateInstaller.TryLaunch/UpdateInstallPlan，所以类型
          必须在场才能编译。Linux 上 TryStartInstall 在非 Windows 分支直接拒绝，永远不会走到安装器；
          Linux 窗口也从不调用 TryStartInstall/TryStartInstallOnExit，这个 PowerShell 助手在 Linux 包

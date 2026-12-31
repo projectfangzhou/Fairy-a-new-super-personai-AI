@@ -161,8 +161,38 @@ Assert(SignedUpdateService.IsNewer("not-a-version", "3.0.0") is null &&
     "unparseable versions fail closed");
 Assert(SignedUpdateService.CheckInterval == TimeSpan.FromHours(6), "six hour foreground interval");
 
+// ── Public label 仙灵  alpha 3 vs the technical update version ─────────────────────────────────
+Assert(ProductVersion.Display == "仙灵  alpha 3" && ProductVersion.Display.Split(' ').Length == 4 &&
+       ProductVersion.Display.Contains("仙灵  alpha ", StringComparison.Ordinal),
+    "the public label is 仙灵  alpha 3 with the two spaces required by the product owner");
+Assert(ProductVersion.DisplayFor("3.0.0-alpha.3") == ProductVersion.Display,
+    "the technical version maps to the public label");
+Assert(ProductVersion.DisplayFor("3.0.0-alpha.2") == "仙灵  alpha 2" &&
+       ProductVersion.DisplayFor("3.0.0-alpha.10") == "仙灵  alpha 10",
+    "older and future alphas map to the same public form, not the retired V3.0.0");
+Assert(ProductVersion.DisplayFor(null) == "" && ProductVersion.DisplayFor("3.0.0") == "3.0.0",
+    "empty and stable versions do not get a made-up alpha label");
+Assert(SignedUpdateService.IsNewer(ProductVersion.Display, "3.0.0-alpha.2") is null,
+    "the display label cannot order updates, which is why the service gets the technical version");
+Assert(SignedUpdateService.IsNewer(ProductVersion.Technical, "3.0.0-alpha.2") == true,
+    "alpha.3 is offered to an alpha.2 client through the technical version");
+
 // ── Bundled config + embedded pinned trust anchor ──────────────────────────────────────────────
 var repoRoot = FindRepoRoot();
+var mauiSource = File.ReadAllText(Path.Combine(repoRoot, "Android", "MauiProgram.cs"));
+Assert(mauiSource.Contains("ProductVersion.Technical", StringComparison.Ordinal) &&
+       !mauiSource.Contains("AppInfo.Current.VersionString", StringComparison.Ordinal),
+    "the update service gets the technical version, never the display versionName");
+var androidProps = File.ReadAllText(Path.Combine(repoRoot, "Android", "Directory.Build.props"));
+Assert(androidProps.Contains("<ApplicationDisplayVersion>仙灵  alpha 3</ApplicationDisplayVersion>", StringComparison.Ordinal) &&
+       androidProps.Contains("<ApplicationVersion>3000003</ApplicationVersion>", StringComparison.Ordinal) &&
+       androidProps.Contains("<Version>3.0.0-alpha.3</Version>", StringComparison.Ordinal),
+    "Android carries the public versionName 仙灵  alpha 3 and increasing internal versionCode 3000003");
+var androidAppSource = File.ReadAllText(Path.Combine(repoRoot, "Android", "App.xaml.cs"));
+var androidSettingsSource = File.ReadAllText(Path.Combine(repoRoot, "Android", "Pages", "SettingsPage.xaml.cs"));
+Assert(androidAppSource.Contains("ProductVersion.DisplayFor(version)", StringComparison.Ordinal) &&
+       androidSettingsSource.Contains("ProductVersion.DisplayFor(_updates.CurrentVersion)", StringComparison.Ordinal),
+    "Android dialogs and the settings card show the public label, not the raw technical version");
 using (var bundled = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(repoRoot, "Android", "Resources", "Raw", "updates.json"))))
 using (var pcConfig = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(repoRoot, "PC", "Installer", "updates.json"))))
 {

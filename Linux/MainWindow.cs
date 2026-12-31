@@ -370,7 +370,7 @@ public sealed class MainWindow : Window
         });
         panel.Children.Add(new TextBlock
         {
-            Text = $"当前版本 {LinuxUpdate.CurrentVersion()}。更新检查读取随包的 {LinuxUpdate.ConfigFileName}" +
+            Text = $"当前版本 {ProductVersion.DisplayFor(LinuxUpdate.CurrentVersion())}。更新检查读取随包的 {LinuxUpdate.ConfigFileName}" +
                    $"（签名清单 {LinuxUpdate.DefaultManifestUrl}）；下载的 tar.gz 经 SHA-256 校验后只暂存到 " +
                    $"{LinuxPaths.UpdatesDirectory}。Linux 预览版不自动安装、不自动解压或覆盖当前程序。",
             FontSize = 12,

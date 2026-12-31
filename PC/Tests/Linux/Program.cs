@@ -144,12 +144,12 @@ internal static class Program
 
     private static void UpdateWiring(string root)
     {
-        // --- version comparison: informational version, not AssemblyVersion ---
+        // --- version comparison: technical SemVer, not AssemblyVersion or the public label ---
         var asm = typeof(Program).Assembly;
         Check(asm.GetName().Version?.ToString() == "3.0.0.0",
             "the test assembly's numeric version is 3.0.0.0, like the Linux app's");
-        Check(LinuxUpdate.CurrentVersion(asm) == "3.0.0-alpha.2",
-            "the update version comes from AssemblyInformationalVersion, not AssemblyVersion");
+        Check(LinuxUpdate.CurrentVersion() == "3.0.0-alpha.3" && LinuxUpdate.CurrentVersion() == ProductVersion.Technical,
+            "the update version is the technical SemVer 3.0.0-alpha.3, not AssemblyVersion 3.0.0.0");
         Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0-alpha.1") == true,
             "alpha.2 is newer than alpha.1");
         Check(SignedUpdateService.IsNewer("3.0.0-alpha.10", "3.0.0-alpha.2") == true,
@@ -158,18 +158,36 @@ internal static class Program
             "beta.1 is newer than alpha.9");
         Check(SignedUpdateService.IsNewer("3.0.0", "3.0.0-rc.1") == true,
             "stable is newer than its release candidate");
-        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0-alpha.2") == false,
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.3", "3.0.0-alpha.3") == false,
             "the same version is not an update");
-        Check(SignedUpdateService.IsNewer("3.0.0-alpha.1", "3.0.0-alpha.2") == false,
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0-alpha.3") == false,
             "an older manifest does not offer an update");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.3", "3.0.0-alpha.2") == true,
+            "alpha.3 is offered to an alpha.2 client");
         Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0.0") == false,
             "the old AssemblyVersion 3.0.0.0 bug: as a stable 3.0.0.0, alpha.2 would never look newer");
-        Check(SignedUpdateService.IsNewer("3.0.0-alpha.3", LinuxUpdate.CurrentVersion(asm)) == true,
-            "a newer alpha than the informational version is offered");
-        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", LinuxUpdate.CurrentVersion(asm)) == false,
-            "the current informational version is not re-offered");
-        Check(SignedUpdateService.IsNewer("not-a-version", LinuxUpdate.CurrentVersion(asm)) is null,
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.4", LinuxUpdate.CurrentVersion()) == true,
+            "a newer alpha than the running technical version is offered");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.3", LinuxUpdate.CurrentVersion()) == false,
+            "the current technical version is not re-offered");
+        Check(SignedUpdateService.IsNewer("not-a-version", LinuxUpdate.CurrentVersion()) is null,
             "an unparseable manifest version fails closed");
+
+        // --- public label: 仙灵  alpha 3; technical version stays SemVer for ordering ---
+        Check(ProductVersion.Display == "仙灵  alpha 3" && ProductVersion.Display.Split(' ').Length == 4 &&
+              ProductVersion.Display.Contains("仙灵  alpha ", StringComparison.Ordinal),
+            "the public label is 仙灵  alpha 3 with the two spaces required by the product owner");
+        Check(ProductVersion.DisplayFor("3.0.0-alpha.3") == ProductVersion.Display,
+            "the technical version maps to the public label");
+        Check(ProductVersion.DisplayFor("3.0.0-alpha.2") == "仙灵  alpha 2" &&
+              ProductVersion.DisplayFor("3.0.0-alpha.10") == "仙灵  alpha 10",
+            "older and future alphas map to the same public form, not the retired V3.0.0");
+        Check(ProductVersion.DisplayFor(null) == "" && ProductVersion.DisplayFor("3.0.0") == "3.0.0",
+            "empty and stable versions do not get a made-up alpha label");
+        Check(SignedUpdateService.IsNewer(ProductVersion.Display, "3.0.0-alpha.2") is null,
+            "the display label cannot order updates, which is why it is never passed to the service");
+        Check(ProductVersion.Technical != ProductVersion.Display,
+            "the public label and the update-comparison version are separate values");
 
         // --- repo facts: bundled config, csproj, source wiring ---
         var repo = RepoRoot();
@@ -212,13 +230,23 @@ internal static class Program
             Check(ubuntu is not null &&
                   ubuntu.Url.AbsoluteUri.EndsWith("/FairyAI-Linux-" + ubuntu.Version + "-linux-x64.tar.gz", StringComparison.Ordinal),
                 "the release asset name matches the staged archive name FairyAI-Linux-<version>-linux-x64.tar.gz");
-            Check(ubuntu is not null && SignedUpdateService.IsNewer(ubuntu.Version, LinuxUpdate.CurrentVersion(asm)) is not null,
+            Check(ubuntu is not null && SignedUpdateService.IsNewer(ubuntu.Version, LinuxUpdate.CurrentVersion()) is not null,
                 "the published ubuntu version can be ordered against the running informational version");
         }
 
         var csproj = File.ReadAllText(Path.Combine(repo, "Linux", "Linux.csproj"));
-        Check(csproj.Contains("<Version>3.0.0-alpha.2</Version>", StringComparison.Ordinal),
-            "Linux.csproj carries the prerelease informational version 3.0.0-alpha.2");
+        Check(csproj.Contains("<Version>3.0.0-alpha.3</Version>", StringComparison.Ordinal),
+            "Linux.csproj carries the technical prerelease version 3.0.0-alpha.3");
+        Check(csproj.Contains("<InformationalVersion>仙灵  alpha 3</InformationalVersion>", StringComparison.Ordinal) &&
+              csproj.Contains("<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>", StringComparison.Ordinal),
+            "Linux.csproj shows the public label 仙灵  alpha 3, without a +commit suffix");
+        Check(csproj.Contains("ProductVersion.cs", StringComparison.Ordinal),
+            "the Linux project links the shared public-label mapper");
+        var linuxUpdateSource = File.ReadAllText(Path.Combine(repo, "Linux", "LinuxUpdate.cs"));
+        Check(linuxUpdateSource.Contains("CurrentVersion() => ProductVersion.Technical", StringComparison.Ordinal) &&
+              !linuxUpdateSource.Contains("AssemblyInformationalVersion", StringComparison.Ordinal) &&
+              !linuxUpdateSource.Contains("GetName().Version", StringComparison.Ordinal),
+            "Linux update comparison reads the technical constant, never the display informational version or AssemblyVersion");
         Check(csproj.Contains("CopyToOutputDirectory=\"PreserveNewest\"", StringComparison.Ordinal) &&
               csproj.Contains("CopyToPublishDirectory=\"PreserveNewest\"", StringComparison.Ordinal),
             "updates.json is copied to the build output and publish directory (so the next tar carries it)");
@@ -229,6 +257,8 @@ internal static class Program
         var windowSource = File.ReadAllText(Path.Combine(repo, "Linux", "MainWindow.cs"));
         Check(windowSource.Contains("LinuxUpdate.CurrentVersion()", StringComparison.Ordinal),
             "the window passes the informational version to the update service");
+        Check(windowSource.Contains("ProductVersion.DisplayFor(LinuxUpdate.CurrentVersion())", StringComparison.Ordinal),
+            "the window shows the public label, not the raw technical version");
         Check(!windowSource.Contains("GetName().Version", StringComparison.Ordinal),
             "the window no longer compares against AssemblyVersion 3.0.0.0");
         Check(!windowSource.Contains("TryStartInstall(", StringComparison.Ordinal) &&
@@ -264,17 +294,17 @@ internal static class Program
         var configDirectory = LinuxPaths.ConfigDirectory;
         var updatesDirectory = LinuxPaths.UpdatesDirectory;
         using (var service = new SignedUpdateService(
-                   LinuxUpdate.CurrentVersion(asm),
+                   LinuxUpdate.CurrentVersion(),
                    directory: configDirectory,
                    updateDirectory: updatesDirectory))
         {
-            Check(service.CurrentVersion == "3.0.0-alpha.2", "the service compares the informational version");
+            Check(service.CurrentVersion == "3.0.0-alpha.3", "the service compares the technical SemVer version");
             Check(service.AutoUpdate, "automatic downloading is on by default in the shared preferences");
             Check(service.Status == "disabled" && service.AvailableVersion is null && service.DownloadState == "idle" &&
                   service.ReadyPath is null && service.DownloadError is null,
                 "a fresh service with no bundled/override config performs no check and stays idle");
             var captured = LinuxUpdate.Capture(service, checking: true);
-            Check(captured.CurrentVersion == "3.0.0-alpha.2" && captured.Status == "disabled" && captured.Checking,
+            Check(captured.CurrentVersion == "3.0.0-alpha.3" && captured.Status == "disabled" && captured.Checking,
                 "Capture reflects the shared service state");
             Check(!service.TryStartInstall(relaunch: false, quiet: true, out var installMessage),
                 "nothing is installed when no verified archive is ready");
@@ -285,7 +315,7 @@ internal static class Program
                 "the auto-update choice persists under the Linux config directory");
         }
         using (var reloaded = new SignedUpdateService(
-                   LinuxUpdate.CurrentVersion(asm),
+                   LinuxUpdate.CurrentVersion(),
                    directory: configDirectory,
                    updateDirectory: updatesDirectory))
         {
@@ -294,25 +324,25 @@ internal static class Program
         }
 
         // --- status text: every state the window can show ---
-        const string currentVersion = "3.0.0-alpha.2";
-        const string nextVersion = "3.0.0-alpha.3";
-        const string archivePath = "/home/me/.local/share/fairyai/updates/FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz";
+        const string currentVersion = "3.0.0-alpha.3";
+        const string nextVersion = "3.0.0-alpha.4";
+        const string archivePath = "/home/me/.local/share/fairyai/updates/FairyAI-Linux-3.0.0-alpha.4-linux-x64.tar.gz";
         var idle = new LinuxUpdateState(currentVersion, "disabled", null, "idle", null, null, 0, null, true);
         Check(LinuxUpdate.Describe(idle) == "尚未检查更新。", "an idle state says no check has run");
         Check(LinuxUpdate.Describe(idle with { Checking = true }) == "正在检查更新…", "checking is visible in the status line");
-        Check(LinuxUpdate.Describe(idle with { Status = "current" }) == "已是最新版本（v3.0.0-alpha.2）。",
-            "up-to-date names the running informational version");
+        Check(LinuxUpdate.Describe(idle with { Status = "current" }) == "已是最新版本（仙灵  alpha 3）。",
+            "up-to-date names the public label, with the exact two-space form");
         var availableAuto = idle with { Status = "available", AvailableVersion = nextVersion, AutoUpdate = true };
-        Check(LinuxUpdate.Describe(availableAuto).Contains("发现新版本 v3.0.0-alpha.3", StringComparison.Ordinal) &&
+        Check(LinuxUpdate.Describe(availableAuto).Contains("发现新版本 仙灵  alpha 4", StringComparison.Ordinal) &&
               LinuxUpdate.Describe(availableAuto).Contains("正在准备下载", StringComparison.Ordinal),
-            "with auto updates on, an available release announces the automatic download");
+            "with auto updates on, an available release announces the automatic download using the public label");
         var availableManual = availableAuto with { AutoUpdate = false };
         Check(LinuxUpdate.Describe(availableManual).Contains("自动更新已关闭", StringComparison.Ordinal) &&
               LinuxUpdate.Describe(availableManual).Contains("下载更新", StringComparison.Ordinal),
             "with auto updates off, the status points to the manual download button");
         var downloading = availableAuto with { DownloadState = "downloading", DownloadedBytes = 50, DownloadTotal = 100 };
-        Check(LinuxUpdate.Describe(downloading) == "正在下载更新 v3.0.0-alpha.3… 50%",
-            "download progress is shown while downloading");
+        Check(LinuxUpdate.Describe(downloading) == "正在下载更新 仙灵  alpha 4… 50%",
+            "download progress is shown while downloading, with the public label");
         var ready = availableAuto with { DownloadState = "ready", ReadyPath = archivePath, DownloadedBytes = 100, DownloadTotal = 100 };
         var readyText = LinuxUpdate.Describe(ready);
         Check(readyText.Contains(archivePath, StringComparison.Ordinal) &&

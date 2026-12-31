@@ -6,7 +6,12 @@
 ; 写进去既读不出来，还会把已有配置覆盖掉。
 
 #define MyAppName "仙灵"
-#define MyAppVersion "3.0.0-alpha.2"
+; 对外版本名：仙灵  alpha 3（两个空格）；V3.0.0 只是测试代号，不再作为对外版本号。
+#define MyAppVersion "仙灵  alpha 3"
+; 内部更新号：只用于更新清单排序与包文件名，必须保持 SemVer 形状，alpha.2 客户端才能发现本版。
+#define MyAppTechnicalVersion "3.0.0-alpha.3"
+; 安装器 PE 版本资源必须是数字，不能显示中文/空格。
+#define MyAppVersionNumeric "3.0.0.3"
 #define MyAppPublisher "仙灵"
 #define MyAppExeName "MyAiAssistant.exe"
 ; /DVERIFY_BUILD 只用于本机验证：跳过 Add/Remove 卸载注册表项（火绒会拦截未签名安装器写 HKCU）。
@@ -21,11 +26,13 @@
 AppId={{F8A3B2C1-D4E5-6F78-9A0B-C1D2E3F4A5B6}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppVerName={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+VersionInfoVersion={#MyAppVersionNumeric}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 OutputDir=Output
-OutputBaseFilename=FairyAI_Setup_{#MyAppVersion}{#BuildSuffix}
+OutputBaseFilename=FairyAI_Setup_{#MyAppTechnicalVersion}{#BuildSuffix}
 ; 构建机 8 GB，ultra64 在浏览器/模拟器并行时会 OOM；fast 让打包可稳定重复。
 Compression=lzma2/fast
 SolidCompression=yes

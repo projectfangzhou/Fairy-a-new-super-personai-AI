@@ -5,9 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Linux.Tests</RootNamespace>
-    <!-- Same prerelease as Linux/Linux.csproj: lets the update tests prove that the informational
-         version (3.0.0-alpha.2), not AssemblyVersion (3.0.0.0), is what update comparison sees. -->
-    <Version>3.0.0-alpha.2</Version>
+    <!-- Same technical prerelease as Linux/Linux.csproj: lets the update tests prove that the
+         technical SemVer (3.0.0-alpha.3), not AssemblyVersion (3.0.0.0) or the public label
+         仙灵  alpha 3, is what update comparison sees. -->
+    <Version>3.0.0-alpha.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- The Linux client's headless half. The Avalonia window is not linked: a WPF-style test rig
@@ -25,6 +26,7 @@
     <Compile Include="../../Services/SignedUpdateManifest.cs" Link="Services/SignedUpdateManifest.cs" />
     <Compile Include="../../Services/SignedUpdateService.cs" Link="Services/SignedUpdateService.cs" />
     <Compile Include="../../Services/PinnedUpdateKey.cs" Link="Services/PinnedUpdateKey.cs" />
+    <Compile Include="../../Services/ProductVersion.cs" Link="Services/ProductVersion.cs" />
     <Compile Include="../../Services/UpdateDownloader.cs" Link="Services/UpdateDownloader.cs" />
     <Compile Include="../../Services/UpdatePreferences.cs" Link="Services/UpdatePreferences.cs" />
     <Compile Include="../../Services/UpdateInstaller.cs" Link="Services/UpdateInstaller.cs" />

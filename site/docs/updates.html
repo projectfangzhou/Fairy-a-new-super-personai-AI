@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>更新与签名 · 仙灵 FairyAI 文档</title>
-<meta name="description" content="仙灵 FairyAI 的更新检查与签名机制：当前发布的 v3.0.0-alpha.2 仍只提示、不自动下载或安装；下一版（alpha.3，源码已实现、尚未发布）将自动下载并安装——Windows 退出时静默安装或立即重启安装，Android 经系统安装器由用户确认，Linux 仅下载暂存。含清单 ECDSA P-256 验签、防回滚、90 天有效期与三平台包 SHA-256。">
+<meta name="description" content="仙灵 FairyAI 的更新检查与签名机制：当前版本仙灵  alpha 3（内部更新号 3.0.0-alpha.3）已启用三端自动更新——Windows 自动下载、校验并在退出时静默安装或立即重启安装，Android 经系统安装器由用户确认，Linux 仅下载暂存；含清单 ECDSA P-256 验签、防回滚、90 天有效期、三平台包 SHA-256 与尚未验收的真实链路边界。">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#14211d">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -55,7 +55,7 @@
       <nav class="docs-toc" aria-label="本页目录">
         <p>本页目录</p>
         <a href="#status">01 当前状态</a>
-        <a href="#next">02 下一版自动更新</a>
+        <a href="#next">02 自动更新怎么工作</a>
         <a href="#config">03 客户端配置</a>
         <a href="#manifest">04 清单与验签</a>
         <a href="#current">05 当前版本与哈希</a>
@@ -65,7 +65,7 @@
         <a href="#maintainers">09 维护者与测试者</a>
       </nav>
       <div class="docs-side-foot">
-        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.2</span><br>最后更新 2026-12-31</p>
+        <p class="fine">当前版本 <span class="ver mono">仙灵  alpha 3</span><br>最后更新 2027-01-01</p>
         <a class="text-link" href="../release/">发布中心 <span aria-hidden="true">↗</span></a>
         <a class="text-link" href="../login/">登录 / 注册 <span aria-hidden="true">↗</span></a>
       </div>
@@ -75,49 +75,48 @@
       <header class="doc-head">
         <p class="mono doc-kicker">§ 02 · 发布与更新</p>
         <h1>更新与签名</h1>
-        <p class="doc-lede">当前发布、可下载的 <strong>v3.0.0-alpha.2</strong> 仍只做更新提示：Windows 验签后只提示、不自动下载或安装，Android 与 Linux 的 alpha.2 包不含更新配置。2026-12-31 源码已实现下一版自动更新（Windows 自动下载并在退出或重启时安装、Android 自动下载后交系统安装器、Linux 只下载暂存），但 <strong>alpha.3 尚未发布</strong>，也还没做 alpha.2 → alpha.3 全链路与真机验收。</p>
-        <p class="doc-meta mono">最后更新 2026-12-31 · 适用于 v3.0.0-alpha.2（并预告 alpha.3）· 阅读约 7 分钟</p>
+        <p class="doc-lede">当前发布、可下载的版本是 <strong><span class="ver">仙灵  alpha 3</span></strong>（内部更新号 <code>3.0.0-alpha.3</code>）。本版在三端启用自动更新：Windows 自动下载并校验安装包，退出仙灵时静默安装，或在更新窗口点「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只自动下载暂存、不自动安装。离线测试、三端构建与清单验签通过；<strong>本版之后的真实自动更新全链路、Android/Linux 真机与手机-PC 真机配对尚未验收</strong>。旧的 V3.0.0 只是测试代号，不再作为对外版本名。</p>
+        <p class="doc-meta mono">最后更新 2027-01-01 · 适用于 仙灵  alpha 3（内部更新号 3.0.0-alpha.3）· 阅读约 8 分钟</p>
       </header>
 
       <div class="doc-body">
         <div class="doc-callout">
           <b>先看结论</b>
-          <p><strong>现在下载到的 alpha.2 不会自动更新</strong>：Windows 安装包只验签并提示新版本，不自动下载、不安装，也不打开清单里的下载链接；Android 与 Linux 的 alpha.2 包没有内置 <code>updates.json</code>，不会自动检查。新版本请回<a href="../release/">发布中心</a>手动下载。</p>
-          <p><strong>下一版（alpha.3，尚未发布）</strong>源码已实现自动更新：Windows 默认自动下载并校验安装包，退出仙灵时静默安装，或在更新窗口点「立即重启并安装」；Android 自动下载并校验 APK 后提示「安装」，由系统安装器让你确认（Android 不允许静默安装）；Linux 只自动下载并暂存 tar.gz，不自动安装、不解压。源码与离线测试已到位，但还没有发布包，也没有做真实下载 → 退出安装 → 重启安装的端到端验收。</p>
+          <p><strong>alpha.2 不会自动下载本版</strong>：已发布的 alpha.2 只验签并提示新版本，不会自动下载、安装或打开下载链接。从 alpha.2 升级到本版需要回<a href="../release/">发布中心</a>手动下载安装包。</p>
+          <p><strong>本版（仙灵  alpha 3）已启用自动更新</strong>：Windows 默认自动下载并校验安装包，退出仙灵时静默安装，或在更新窗口点「立即重启并安装」；Android 自动下载并校验 APK 后提示「安装」，由系统安装器让你确认（Android 不允许静默安装）；Linux 只自动下载并暂存 tar.gz，不自动安装、不解压。源码、测试、构建与清单验签已到位，但<strong>本版之后的真实下载 → 退出安装 → 重启安装、Android 真机与 Linux 真机尚未验收</strong>。</p>
           <p>更新清单的签名只用于更新校验，不是安装包代码签名——Windows 安装包本身没有数字代码签名；项目已公布 Code signing policy，但签名尚未生效。自动更新不会改变安装包未签名的事实。</p>
         </div>
 
-        <h2 id="status">当前状态：已发布的 alpha.2 仍只提示；下一版自动更新源码已实现、尚未发布</h2>
-        <p>当前发布、可下载的版本是 <strong>v3.0.0-alpha.2</strong>（2026-12-27 构建）。2026-12-31 工作区为 PC、Android 与 Linux 加入了自动更新代码与测试，但<strong>没有构建或发布 alpha.3</strong>：发布中心、产品站下载区与 GitHub Releases 上的三个包仍是 alpha.2，清单也仍是 alpha.2 的 sequence 5。</p>
+        <h2 id="status">当前状态：三端自动更新已随 alpha 3 启用；真实链路待验收</h2>
+        <p>当前发布、可下载的版本是 <strong><span class="ver">仙灵  alpha 3</span></strong>（2027-01-01 构建；内部更新号 <code>3.0.0-alpha.3</code>）。发布中心、产品站下载区、GitHub Releases 上的三个包与签名清单（<strong>sequence 6</strong>）一致。对外显示名为“仙灵  alpha 3”（两个空格）；清单、包文件名与内部比较仍用 SemVer <code>3.0.0-alpha.3</code>，因为 alpha.2 旧客户端与清单结构只认这个形状。V3.0.0 是已退役的测试代号。</p>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
-              <tr><th scope="col">平台</th><th scope="col">当前已发布的 alpha.2</th><th scope="col">下一版（alpha.3，未发布）</th></tr>
+              <tr><th scope="col">平台</th><th scope="col">当前版本（仙灵  alpha 3）的更新行为</th><th scope="col">尚未验收</th></tr>
             </thead>
             <tbody>
               <tr>
                 <td data-label="平台">Windows</td>
-                <td data-label="当前已发布的 alpha.2"><strong>只提示</strong>：启动时与之后每 6 小时验签清单；发现新版只通知，不自动下载、不安装，也不打开下载链接。</td>
-                <td data-label="下一版（alpha.3，未发布）">默认开启自动更新：自动下载并 SHA-256 校验，退出仙灵时静默安装，或更新窗口「立即重启并安装」；关闭自动更新后仍可手动检查、下载、重启安装。</td>
+                <td data-label="当前行为">默认开启自动更新：启动与每 6 小时验签清单；发现新版自动下载并 SHA-256 校验；退出仙灵时静默安装，或更新窗口「立即重启并安装」。关闭自动更新后仍可手动检查、下载、重启安装（退出不安装）。</td>
+                <td data-label="尚未验收">本版之后的真实下载 → 退出静默安装 → 重启安装；更新窗口/托盘真实点击；本机 GitHub 大文件完整下载。</td>
               </tr>
               <tr>
                 <td data-label="平台">Android</td>
-                <td data-label="当前已发布的 alpha.2">APK 未内置 <code>updates.json</code>，不会自动检查更新；新版本回发布中心手动下载。</td>
-                <td data-label="下一版（alpha.3，未发布）">APK 内置 <code>updates.json</code>；前台每 6 小时检查，默认自动下载并校验 APK；完成后提示「安装」，经系统安装器由用户确认；关闭自动更新后仍可手动。</td>
+                <td data-label="当前行为">APK 内置 <code>updates.json</code>；前台激活/恢复时检查并每 6 小时一次；默认自动下载并校验 APK；完成后提示「安装」，经系统安装器由用户确认；Android 8+ 需允许安装未知应用；关闭自动更新后仍可手动检查/下载/安装。</td>
+                <td data-label="尚未验收">真机下载、系统安装器确认、未知来源授权、安装后版本显示；真机运行。</td>
               </tr>
               <tr>
                 <td data-label="平台">Linux</td>
-                <td data-label="当前已发布的 alpha.2">预览包未内置 <code>updates.json</code>，更新未接通；新版本回发布中心手动下载。</td>
-                <td data-label="下一版（alpha.3，未发布）">随包 <code>updates.json</code>；检查并自动下载 tar.gz 到暂存目录并校验 SHA-256；<strong>不自动安装、不解压、不覆盖</strong>；就绪后提示路径，退出后手动解压替换；关闭自动更新后仍可手动。</td>
+                <td data-label="当前行为">预览包随带 <code>updates.json</code>；自动检查并下载 tar.gz 到 <code>~/.local/share/fairyai/updates/</code> 校验 SHA-256；<strong>不自动安装、不解压、不覆盖</strong>；就绪后提示路径，退出后手动解压替换；关闭自动更新后仍可手动。</td>
+                <td data-label="尚未验收">Linux 真机运行、真实网络/TLS、自动下载暂存与退出后手动解压替换。</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p><strong>为什么现在还不能说“已支持自动更新”</strong>：alpha.3 未发布；alpha.2 → alpha.3 的真实下载、校验、退出安装与重启安装尚未验收；本机环境未能完成对 GitHub 大文件的真实下载（PC 安装包 121 MB 在本机以 0 字节或超时收场、Android APK 下载返回 HTTP 502 或超时，成功下载由 GitHub 干净 runner 的安装验收佐证）；Android 真机系统安装器/未知来源授权与 Linux 真机均未验收。</p>
-        <p><strong>已完成的验证</strong>：PC <code>SignedUpdates</code> 106 项、<code>Startup</code> 19 项、Linux 套件 110 项、Android <code>SignedUpdates</code> 115 项通过；Android Debug 构建成功（Debug APK 为 fast deployment 壳，不是最终自包含包）；Android Release 签名构建成功（<code>RELEASE_BUILD_EXIT=0</code>，6 警告/0 错误，9:38；Release APK 62,413,829 B / SHA-256 <code>6334454c4803feaf6b14520873a2a3ca6e8378920ada9881db8116299c0ab240</code>，<code>apksigner verify</code> v2+v3 通过，发布证书 CN=ProjectARK；含 <code>assets/updates.json</code>、<code>res/xml/file_paths.xml</code> 与合并清单 <code>REQUEST_INSTALL_PACKAGES</code> + FileProvider；Release APK 才是自包含最终安装包）；更新助手用假安装器 smoke 17 项通过；真实清单联网检查通过（当前 <code>3.0.0-alpha.2</code> 得到 <code>current</code>，旧版 <code>3.0.0-alpha.1</code> 得到 <code>available</code> 并指向 alpha.2；清单外层与三条平台条目均验签通过）。边界见<a href="#maintainers">维护者与测试者</a>。</p>
+        <p><strong>已完成的验证（2027-01-01）</strong>：PC <code>SignedUpdates</code> 118 项、<code>Startup</code> 19 项、Linux 套件 121 项、Android <code>SignedUpdates</code> 124 项通过；更新助手假安装器 smoke 17 项通过；Android Release 签名构建成功（<code>apksigner</code> v2+v3 通过，发布证书 CN=ProjectARK），随包含 <code>assets/updates.json</code> 与 FileProvider 清单；三端包与签名清单（sequence 6）哈希一致；站点自检离线验签通过。</p>
 
-        <h2 id="next">下一版自动更新怎么工作（alpha.3，源码已实现、未发布）</h2>
-        <p>下面描述的是工作区里已经实现、并已被离线测试覆盖的行为，<strong>不是当前已发布 alpha.2 包的行为</strong>。要等 alpha.3 重新构建、发布并完成验收后才会出现在下载包里。</p>
+        <h2 id="next">自动更新怎么工作</h2>
+        <p>下面描述的是 alpha 3 包里已经实现、并被离线测试覆盖的行为。离线测试与构建通过，不等于真实网络、真实安装器和真机链路已经验收；边界见<a href="#maintainers">维护者与测试者</a>。</p>
 
         <h3>Windows 桌面端</h3>
         <ul>
@@ -125,7 +124,7 @@
           <li><strong>退出时安装</strong>：正常退出仙灵时，如果自动更新开启且已有校验通过的安装包，更新助手会等旧进程退出后静默运行安装器（<code>/VERYSILENT</code>，不重启、不自动拉起应用）；下次启动就是新版本。安装助手是一个 PowerShell 脚本，日志写入 <code>%LOCALAPPDATA%\FairyAI\Updates\install.log</code>，完成后自删。</li>
           <li><strong>立即重启并安装</strong>：在更新窗口点「立即重启并安装」，安装器以 <code>/SILENT</code> 显示安装进度；仙灵退出后由助手安装并重新启动应用。</li>
           <li><strong>不会在运行中安装</strong>：自动更新只在用户退出仙灵或主动点击「立即重启并安装」时执行；不会在用户工作期间自行关闭或替换应用。</li>
-          <li><strong>更新窗口与托盘</strong>：托盘「检查更新」打开更新窗口，显示当前版本、检查/下载/安装按钮、进度、自动更新开关与「打开发布页」。</li>
+          <li><strong>更新窗口与托盘</strong>：托盘「检查更新」打开更新窗口，显示当前版本（仙灵  alpha 3）、检查/下载/安装按钮、进度、自动更新开关与「打开发布页」。当前版本与可用版本都显示对外名字；日志与清单仍记录内部更新号。</li>
           <li><strong>关闭自动更新</strong>：仍可手动检查、下载，并在更新窗口点「立即重启并安装」；但不会自动下载，退出时也不会安装。发现新版时只提示你手动处理。</li>
           <li><strong>权限</strong>：安装器仍是 per-user（<code>PrivilegesRequired=lowest</code>），安装助手不请求管理员权限或 UAC。</li>
         </ul>
@@ -141,10 +140,9 @@
           <li><strong>检查与自动下载</strong>：版本比较与 PC 一致（SemVer 形状）；应用在前台时激活/恢复立即检查，之后每 6 小时一次。默认「自动更新」开启：发现新版自动下载 APK 到应用目录，边下边算 SHA-256，只有与签名清单一致才就绪；下载仅 HTTPS、手动跟随最多 5 跳并逐跳校验、有体积上限。已有哈希一致的文件会复用。</li>
           <li><strong>安装必须由你确认</strong>：APK 校验通过后弹出「更新已下载…现在安装吗？」；点「安装」才经 FileProvider 调起 Android 系统安装器（<code>application/vnd.android.package-archive</code>），系统安装器还会再弹确认，并校验 APK 的发布密钥签名。Android 不允许普通应用静默安装，这里没有静默安装路径。</li>
           <li><strong>未知来源授权</strong>：Android 8+ 若尚未允许「安装未知应用」，应用会打开系统设置页并给出可读提示；没有可用安装器或打开失败时也有提示，不会声称已经安装成功。</li>
-          <li><strong>设置页「软件更新」卡片</strong>：显示当前版本、自动更新开关（「发现新版本后自动下载并校验」）、检查更新、下载更新、安装更新、进度与状态。</li>
+          <li><strong>设置页「软件更新」卡片</strong>：显示当前版本（仙灵  alpha 3）、自动更新开关（「发现新版本后自动下载并校验」）、检查更新、下载更新、安装更新、进度与状态。</li>
           <li><strong>关闭自动更新</strong>：仍会检查并提示「发现新版本」，可在设置页手动下载与安装；自动下载失败每个版本提示一次，可手动重试。</li>
-          <li><strong>签名边界</strong>：清单验签只用于验证版本、URL 与 SHA-256，<strong>不等于 APK 代码签名</strong>；APK 仍由发布密钥签名，由系统安装器核验。</li>
-          <li><strong>构建与验收边界</strong>：Debug 构建成功，但 Debug APK 是 fast deployment 壳，不是最终自包含安装包；<strong>Release 签名构建成功</strong>（<code>RELEASE_BUILD_EXIT=0</code>，6 警告/0 错误，9:38；Release APK 62,413,829 B / 22:36:19 / SHA-256 <code>6334454c4803feaf6b14520873a2a3ca6e8378920ada9881db8116299c0ab240</code>，1076 条目；<code>apksigner verify</code> v2+v3 通过，发布证书 CN=ProjectARK、证书 SHA-256 <code>540651f744cefa788c9cbef3926839cede83ae7e4cd79fab3c0abd211ea78b82</code>；含 <code>assets/updates.json</code>、<code>res/xml/file_paths.xml</code> 与合并清单 <code>REQUEST_INSTALL_PACKAGES</code> + FileProvider；Release APK 是自包含最终安装包）。<strong>真机/模拟器安装、未知来源授权与真实 APK 下载仍未验收</strong>；新 Release APK 尚未发布、未上传 Release，已发布的 alpha.2 仍不含自动更新。</li>
+          <li><strong>签名与构建边界</strong>：清单验签只用于验证版本、URL 与 SHA-256，<strong>不等于 APK 代码签名</strong>；APK 仍由发布密钥签名，由系统安装器核验。本版 Release APK 已本地签名构建成功并校验 v2+v3，但<strong>真机下载、系统安装器确认、未知来源授权与真实 APK 下载仍未验收</strong>。</li>
         </ul>
 
         <h3>Linux 预览端（实验）</h3>
@@ -153,12 +151,12 @@
           <li><strong>检查与自动下载</strong>：设置里的「自动检查并下载」对应 <code>Update.CheckAutomatically</code>；开启时启动检查一次、之后每 6 小时一次。发现新版自动下载 <code>FairyAI-Linux-&lt;版本&gt;-linux-x64.tar.gz</code> 到 <code>~/.local/share/fairyai/updates/</code>，并校验 SHA-256。</li>
           <li><strong>只暂存，不自动安装</strong>：Linux 预览包是 tar.gz，没有安装器；应用不会自动解压、覆盖运行目录或运行下载的文件。校验通过后，状态栏/设置页显示文件路径并提示「Linux 预览版不自动安装；退出后解压替换（或到发布中心手动下载）」。</li>
           <li><strong>设置页「更新」卡片</strong>：当前版本、自动检查并下载开关、检查更新、下载更新/重试下载与状态文案。关闭自动更新会停止自动检查并取消在途自动下载，手动下载仍可用。</li>
-          <li><strong>当前包不含该接线</strong>：已发布的 alpha.2 tar 没有 <code>updates.json</code>，二进制也还是旧的版本比较逻辑，不会自动检查；需要重新打包后才生效，本轮没有打新包。</li>
+          <li><strong>真机边界</strong>：本版包已随带 <code>updates.json</code> 并接通检查/下载暂存，但只在 Windows 测试宿主上验证了构建、配置、验签与状态文案；Linux 真机运行与手动解压替换未做。</li>
         </ul>
 
         <h2 id="config">客户端配置：updates.json</h2>
         <p>Windows 安装包把 <code>updates.json</code> 放在应用目录，与 <code>MyAiAssistant.exe</code> 同级；安装器不需要写用户的 AppData。应用启动时优先读取 <code>%APPDATA%\FairyAI\updates.json</code>，没有这个文件就回退到应用目录里的那一份。</p>
-        <p>下一版 Android 把同一份配置作为 APK 资源内置（AppData 可覆盖）；下一版 Linux 随包携带同一份配置（<code>~/.config/fairyai/updates.json</code> 可选覆盖）。<strong>已发布的 alpha.2 Android APK 与 Linux tar 都不含这个文件。</strong></p>
+        <p>Android 把同一份配置作为 APK 资源内置（AppData 可覆盖）；Linux 随包携带同一份配置（<code>~/.config/fairyai/updates.json</code> 可选覆盖）。三端本版包都包含这个文件。</p>
         <p>配置里只有两个字段，不含任何秘密：</p>
         <ul>
           <li><code>manifest_url</code>：更新清单地址，当前为 <code>https://projectark-fairy.de5.net/update-manifest.json</code>。</li>
@@ -169,21 +167,21 @@
         <h2 id="manifest">清单、验签与防回滚</h2>
         <p>清单地址是 <a href="https://projectark-fairy.de5.net/update-manifest.json">https://projectark-fairy.de5.net/update-manifest.json</a>；站点上也有一份同内容的 <a href="../update-manifest.json">update-manifest.json</a>。</p>
         <ul>
-          <li><strong>何时检查</strong>：当前 alpha.2 只有 Windows 会在启动后检查一次、之后每 6 小时一次，单次请求超时 15 秒，只接受 <code>200</code> 且内容类型为 <code>application/json</code> 的响应。下一版 Android 在前台激活/恢复时检查并每 6 小时一次，Linux 在自动更新开启时启动检查一次并每 6 小时一次；Windows 仍保持启动与每 6 小时一次。</li>
+          <li><strong>何时检查</strong>：Windows 在启动后检查一次、之后每 6 小时一次；Android 在前台激活/恢复时检查并每 6 小时一次；Linux 在自动更新开启时启动检查一次并每 6 小时一次。清单请求超时 15 秒，只接受 <code>200</code> 且内容类型为 <code>application/json</code> 的响应。</li>
           <li><strong>先验签再接受</strong>：使用 <strong>ECDSA P-256 + SHA-256（IEEE P1363）</strong>，公钥固定在客户端。清单本身、每个平台条目与产物 SHA-256 都在签名范围内；验签失败不会提示更新。</li>
-          <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 5</strong>。</li>
-          <li><strong>有效期</strong>：本次清单签发于 2026-12-27，到期日为 2027-03-27（有效期 90 天）；过期清单会被拒绝。</li>
-          <li><strong>版本比较</strong>：按 SemVer 形状比较（<code>3.0.0-alpha.1</code> &lt; <code>3.0.0-alpha.2</code> &lt; <code>3.0.0-alpha.10</code> &lt; <code>3.0.0-beta.1</code> &lt; <code>3.0.0</code>）；看不懂的版本号按“不更新”处理，不会猜。Windows 与 Android 的版本比较规则一致。</li>
-          <li><strong>下载与安装前再校验</strong>：下一版发现新版后才会请求安装包/APK 的下载地址；下载边写临时文件边算 SHA-256，哈希与签名清单不一致就丢弃；安装前会重新核对暂存文件哈希，被替换或损坏的文件不会交给安装器/系统安装器。</li>
+          <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 6</strong>。</li>
+          <li><strong>有效期</strong>：本次清单签发于 2026-12-31（UTC），到期日为 2027-03-31（UTC）（有效期 90 天）；过期清单会被拒绝。</li>
+          <li><strong>版本比较</strong>：按 SemVer 形状比较（<code>3.0.0-alpha.1</code> &lt; <code>3.0.0-alpha.2</code> &lt; <code>3.0.0-alpha.3</code> &lt; <code>3.0.0-alpha.10</code> &lt; <code>3.0.0-beta.1</code> &lt; <code>3.0.0</code>）；看不懂的版本号按“不更新”处理，不会猜。Windows 与 Android 的版本比较规则一致。<strong>对外显示名“仙灵  alpha 3”不参与比较</strong>，只由客户端把技术版本映射成显示文字。</li>
+          <li><strong>下载与安装前再校验</strong>：发现新版后才会请求安装包/APK 的下载地址；下载边写临时文件边算 SHA-256，哈希与签名清单不一致就丢弃；安装前会重新核对暂存文件哈希，被替换或损坏的文件不会交给安装器/系统安装器。</li>
         </ul>
         <p>安装当前版本后，首次检查的结果是“当前已是最新”，不会弹出更新提示。离线私钥不入库，也不随安装包或文档分发。</p>
         <div class="doc-callout">
-          <b>alpha.3 发布时清单也要重签</b>
-          <p>当前 sequence 5 的清单里，三个平台条目都还是 <code>3.0.0-alpha.2</code>，对应的是 alpha.2 的三个包。发布 alpha.3 时必须重新构建三平台包、上传 Release、更新站点哈希，并用离线私钥签发新的清单（<strong>递增 sequence</strong>）；同一 sequence 换内容会被客户端当作回滚拒绝。在这些完成之前，客户端只会看到 alpha.2，不会发现“新版本”。</p>
+          <b>版本显示名与内部更新号</b>
+          <p>对外版本名是“仙灵  alpha 3”（两个空格）；清单里的 <code>version</code>、包文件名与比较逻辑仍使用 <code>3.0.0-alpha.3</code>。原因有两个：已发布的 alpha.2 客户端只会比较 SemVer 形状；清单 schema 只接受这种形状。V3.0.0 是已退役的测试代号，不再出现在对外版本名或安装包显示名中。</p>
         </div>
 
         <h2 id="current">当前版本与三个包</h2>
-        <p>当前发布、可下载的版本是 <strong>v3.0.0-alpha.2</strong>，构建日期 2026-12-27。本页更新时没有重新打包或发布 alpha.3，下面三个包与签名清单（sequence 5）里的三个平台条目一致：</p>
+        <p>当前发布、可下载的版本是 <strong><span class="ver">仙灵  alpha 3</span></strong>（内部更新号 <code>3.0.0-alpha.3</code>），构建日期 2027-01-01。下面三个包与签名清单（sequence 6）里的三个平台条目一致：</p>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
@@ -192,43 +190,43 @@
             <tbody>
               <tr>
                 <td data-label="平台">Windows</td>
-                <td data-label="安装包与体积"><code>FairyAI_Setup_3.0.0-alpha.2.exe</code><br>115.8 MB（121,404,914 B）</td>
-                <td data-label="SHA-256"><code>bb7a4d88d774ce4a291c6e580c06e7fc19ff3345fafcb9af4bff601f0369506f</code></td>
+                <td data-label="安装包与体积"><code>FairyAI_Setup_3.0.0-alpha.3.exe</code><br>115.8 MB（121,432,007 B）</td>
+                <td data-label="SHA-256"><code>38a7a925609b3b9b9d555d83a3689a131864ebe0b690c85f931eeef0c3543bdb</code></td>
               </tr>
               <tr>
                 <td data-label="平台">Android</td>
-                <td data-label="安装包与体积"><code>FairyAI-Android-3.0.0-alpha.2.apk</code><br>59.7 MB（62,551,834 B）</td>
-                <td data-label="SHA-256"><code>89bb9600586c32b29fa955764e76907845459e86a81203ff39ed8644ee9d2755</code></td>
+                <td data-label="安装包与体积"><code>FairyAI-Android-3.0.0-alpha.3.apk</code><br>59.8 MB（62,719,903 B）</td>
+                <td data-label="SHA-256"><code>e241b86ab146510462d86fd68a2809376a5731d70299fddead3ab0c4a4f1fbfe</code></td>
               </tr>
               <tr>
                 <td data-label="平台">Linux</td>
-                <td data-label="安装包与体积"><code>FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz</code><br>38.7 MB（40,581,991 B）</td>
-                <td data-label="SHA-256"><code>4b8c52547ab8ad22bc6528257c79f8bab81ad37be6261324702bb5070883774f</code></td>
+                <td data-label="安装包与体积"><code>FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz</code><br>38.7 MB（40,604,649 B）</td>
+                <td data-label="SHA-256"><code>0d427690135fad0f07753501269321bfd4c34d63dc8271294303ff37bd12724c</code></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p>下载地址、体积与 SHA-256 以<a href="../release/">发布中心</a>和 GitHub Releases 为准；签名清单（sequence 5）、发布中心与上表三处哈希一致。各平台的能力与安装步骤见<a href="platforms.html">平台支持</a>。</p>
+        <p>下载地址、体积与 SHA-256 以<a href="../release/">发布中心</a>和 GitHub Releases 为准；签名清单（sequence 6）、发布中心与上表三处哈希一致。各平台的能力与安装步骤见<a href="platforms.html">平台支持</a>。</p>
 
         <h2 id="verify-download">如何核对下载</h2>
         <p><a href="../release/">发布中心</a>与 <a href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases" rel="noopener">GitHub Releases</a> 是权威来源。下载后先核对 SHA-256；<strong>如果哈希不符，不要运行安装包</strong>，删掉它并从发布中心重新下载。</p>
         <ul>
-          <li>Windows（PowerShell）：<code>Get-FileHash -Algorithm SHA256 .\FairyAI_Setup_3.0.0-alpha.2.exe</code></li>
-          <li>Windows（命令提示符）：<code>certutil -hashfile FairyAI_Setup_3.0.0-alpha.2.exe SHA256</code></li>
-          <li>Linux / macOS：<code>sha256sum FairyAI-Linux-3.0.0-alpha.2-linux-x64.tar.gz</code></li>
-          <li>Android APK：把文件名换成 <code>FairyAI-Android-3.0.0-alpha.2.apk</code>，用上面的命令核对。</li>
+          <li>Windows（PowerShell）：<code>Get-FileHash -Algorithm SHA256 .\FairyAI_Setup_3.0.0-alpha.3.exe</code></li>
+          <li>Windows（命令提示符）：<code>certutil -hashfile FairyAI_Setup_3.0.0-alpha.3.exe SHA256</code></li>
+          <li>Linux / macOS：<code>sha256sum FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz</code></li>
+          <li>Android APK：把文件名换成 <code>FairyAI-Android-3.0.0-alpha.3.apk</code>，用上面的命令核对。</li>
         </ul>
-        <p>核对结果应与上表及发布中心卡片上的 64 位十六进制值完全一致。如果与发布中心或 GitHub Releases 不一致，先不要运行，并联系维护者确认。下一版自动下载的文件也以同一份清单哈希为准；哈希不符时应用会丢弃/拒绝运行，但仍建议手动下载前自行核对。</p>
+        <p>核对结果应与上表及发布中心卡片上的 64 位十六进制值完全一致。如果与发布中心或 GitHub Releases 不一致，先不要运行，并联系维护者确认。自动下载的文件也以同一份清单哈希为准；哈希不符时应用会丢弃/拒绝运行，但仍建议手动下载前自行核对。</p>
 
         <h2 id="signing">安装包没有数字代码签名</h2>
         <p>Windows 安装包目前仍没有数字代码签名，SmartScreen 可能提示“未知发布者”。这与“已受信任的签名”不是一回事，也不代表安装包已通过 SmartScreen 或杀毒软件验证。Android APK 使用发布密钥签名（用于 Android 应用签名），Linux 预览包未签名。</p>
-        <p>项目已经公布代码签名政策（<strong>Code signing policy</strong>），正在按 SignPath Foundation 的免费代码签名要求准备 Windows 安装包签名；但尚未获得批准、也尚未签出安装包，所以签名尚未生效。政策全文、角色分工与隐私链接见产品站<a href="../index.html#code-signing-policy">代码签名政策</a>与发布中心<a href="../release/#code-signing-policy">代码签名政策</a>。下一版安装包同样尚未签名；自动更新依据的是清单签名与哈希，不会改变这一状态。</p>
+        <p>项目已经公布代码签名政策（<strong>Code signing policy</strong>），正在按 SignPath Foundation 的免费代码签名要求准备 Windows 安装包签名；但尚未获得批准、也尚未签出安装包，所以签名尚未生效。政策全文、角色分工与隐私链接见产品站<a href="../index.html#code-signing-policy">代码签名政策</a>与发布中心<a href="../release/#code-signing-policy">代码签名政策</a>。本版安装包同样尚未签名；自动更新依据的是清单签名与哈希，不会改变这一状态。</p>
         <h3 id="code-signing-policy">Code signing policy（代码签名政策）</h3>
         <div class="sign-policy" data-policy>
           <p class="sign-attrib">Free code signing provided by <a href="https://about.signpath.io" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener">SignPath Foundation</a>.</p>
           <p class="sign-attrib-note">这是 SignPath Foundation 免费代码签名项目要求的固定署名，说明本项目准备使用的签名服务与证书来源；它不代表当前安装包已经完成签名（见下方当前状态）。</p>
           <h3>当前状态：尚未签名</h3>
-          <p>当前发布的 Windows 安装包（v3.0.0-alpha.2，FairyAI_Setup_3.0.0-alpha.2.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对本页与发布中心的 SHA-256，不要仅凭文件名运行。</p>
+          <p>当前发布的 Windows 安装包（仙灵  alpha 3，FairyAI_Setup_3.0.0-alpha.3.exe）仍是未签名文件。项目尚未获得 SignPath Foundation 的批准，也没有任何安装包由该证书签出；在申请、审批与签名完成之前，Windows 下载保持未签名，SmartScreen 可能提示“未知发布者”。安装前请先核对本页与发布中心的 SHA-256，不要仅凭文件名运行。</p>
           <h3>角色与成员：单维护者项目</h3>
           <p>当前是单维护者项目：仓库只有一位维护者，以下三个角色均由仓库所有者 @projectfangzhou 担任。这不是长期承诺；如果增加维护者或调整分工，本页与产品站会同步更新。</p>
           <ul class="sign-roles">
@@ -261,8 +259,7 @@
         </div>
 
         <h2 id="offline">离线、失败与回退</h2>
-        <p><strong>当前 alpha.2</strong>：更新检查失败不会影响本地使用。离线、请求超时、响应不是 200 / JSON、验签失败、清单过期或回滚，都只会让本次检查记为失败或不提示，不会阻塞对话、工具与设备功能，也不会自动下载、安装或执行任何东西。检查结果只影响更新状态与“有新版”的提示；同一版本在一次运行里只通知一次。应用把状态记为 <code>error</code>、<code>uncomparable</code> 等，不会尝试自行修复或绕过校验。</p>
-        <p><strong>下一版（alpha.3，未发布）</strong>：</p>
+        <p><strong>当前 alpha 3</strong>：更新检查或自动下载失败不会影响本地使用。离线、请求超时、响应不是 200 / JSON、验签失败、清单过期或回滚，都只会让本次检查记为失败或不提示，不会阻塞对话、工具与设备功能，也不会运行任何未通过校验的文件。同一版本在一次运行里只通知一次。应用把状态记为 <code>error</code>、<code>uncomparable</code> 等，不会尝试自行修复或绕过校验。</p>
         <ul>
           <li><strong>下载失败可见、可重试</strong>：网络不可用、HTTP 非 200、超时、哈希不符、文件过大、写入失败等都会给出可读原因；Windows 在更新窗口与托盘通知里显示，Android 自动下载失败每个版本提示一次、可在设置页重试，Linux 在状态栏/设置页显示失败原因并可重试下载。</li>
           <li><strong>校验失败不安装</strong>：下载的临时文件在哈希不符时被删除；成为“可安装”状态前必须通过 SHA-256；安装前再次核对，文件被替换或损坏就拒绝启动安装并提示重新下载。</li>
@@ -271,30 +268,31 @@
           <li><strong>关闭自动更新</strong>：不自动下载、退出时不安装；仍可手动检查与下载，Windows/Android 可手动触发安装。</li>
           <li><strong>回滚</strong>：清单回滚、过期、同 sequence 换内容或公钥不匹配都会被客户端拒绝；已下载的旧版本文件不会覆盖新版本，也不会把旧清单当新版本提示。</li>
         </ul>
-        <p>更新检查只请求清单地址，不上传会话内容；下一版下载安装包/APK 时会向 GitHub Releases 及其重定向后的地址发起 HTTPS 请求，同样不附带你的对话内容、API 密钥、账号身份或设备标识（CDN 与 GitHub 仍会记录常规访问日志）。隐私细节见<a href="privacy.html">隐私说明</a>。</p>
+        <p>更新检查只请求清单地址，不上传会话内容；自动下载安装包/APK 时会向 GitHub Releases 及其重定向后的地址发起 HTTPS 请求，同样不附带你的对话内容、API 密钥、账号身份或设备标识（CDN 与 GitHub 仍会记录常规访问日志）。隐私细节见<a href="privacy.html">隐私说明</a>。</p>
 
         <h2 id="maintainers">给维护者与测试者</h2>
         <ul>
-          <li><strong>到期前必须重签</strong>：清单有效期 90 天，当前到期日 2027-03-27；到期前用离线私钥重新签发并<strong>递增 sequence</strong>，否则客户端会拒绝新清单。</li>
+          <li><strong>到期前必须重签</strong>：清单有效期 90 天，当前到期日 2027-03-31（UTC）；到期前用离线私钥重新签发并<strong>递增 sequence</strong>，否则客户端会拒绝新清单。</li>
           <li><strong>私钥不入库</strong>：签名私钥保存在仓库外，不写进仓库、安装包或文档。</li>
           <li><strong>同一 sequence 不能换内容</strong>：客户端会把“同一 sequence、不同摘要”当作回滚拒绝；换包必须递增 sequence。</li>
-          <li><strong>alpha.3 换包流程</strong>：构建含自动更新的 PC / Android / Linux 包 → 上传 GitHub Release → 更新发布中心、下载区与更新文档的体积 / 哈希 → 用离线私钥重签清单并递增 sequence（三个平台条目都指向 alpha.3）→ 跑站点自检与真实客户端验签 → 做 alpha.2 → alpha.3 端到端验收。</li>
-          <li><strong>Android 与 Linux 现状（2026-12-31）</strong>：两端下一版源码都已内置 <code>updates.json</code> 并接通检查/下载，Android 还会调系统安装器、Linux 只暂存；<strong>已发布的 alpha.2 包不含这些改动</strong>，本轮未重新打包、未发布，也未在真机验收。</li>
+          <li><strong>本版换包流程（已执行）</strong>：构建 PC / Android / Linux 包（版本显示名与内部更新号分离）→ 上传 GitHub Release → 更新发布中心、下载区与更新文档的体积 / 哈希 → 用离线私钥重签清单（sequence 6，三个平台条目指向 <code>3.0.0-alpha.3</code>）→ 跑站点自检与真实客户端验签 → 部署站点。</li>
+          <li><strong>alpha.2 升级路径</strong>：alpha.2 只提示、不自动下载；alpha.2 用户需手动下载本版安装包。自动下载/退出安装/重启安装从本版才开始具备，因此“alpha.2 → alpha.3 自动安装”不是可测试的路径；真实自动更新链路要用本版之后的更高版本验证。</li>
         </ul>
-        <h3>发布 alpha.3 前必须完成的自动更新验收（未完成）</h3>
+        <h3>本版之后必须完成的自动更新验收（未完成）</h3>
         <ul>
-          <li><strong>alpha.2 → alpha.3 真实链路</strong>：旧版 Windows 客户端发现 alpha.3 → 真实下载 121 MB 级安装包 → SHA-256 校验通过 → 退出时静默安装 → 下次启动为新版；以及更新窗口「立即重启并安装」路径。当前未做。</li>
+          <li><strong>真实自动更新链路</strong>：已安装的本版客户端发现更高版本 → 真实下载 121 MB 级安装包 → SHA-256 校验通过 → 退出时静默安装 → 下次启动为新版；以及更新窗口「立即重启并安装」路径。当前未做；不能用 alpha.2 代替，因为 alpha.2 不会自动下载。</li>
           <li><strong>失败/超时/断网/回滚</strong>：下载中断与重试、响应头超时、哈希不符、清单过期/回滚、安装器失败、磁盘不可写等路径要有可复跑证据；目前由单元测试与假安装器 smoke 覆盖，真实网络失败路径未逐一实测。</li>
           <li><strong>关闭自动更新</strong>：确认关闭后不自动下载、退出不安装，手动检查/下载/重启安装仍可用。</li>
           <li><strong>不运行未校验文件</strong>：下载被替换、哈希不符、安装前篡改时拒绝安装；不静默运行下载的文件。</li>
-          <li><strong>Android 真机</strong>：真实下载 APK、系统安装器确认、允许安装未知应用、升级后版本正确、无安装器/失败提示；当前未做（已发布的 alpha.2 不含自动更新；新 Release APK 已本地构建成功，但未发布、未上传 Release、未真机安装）。</li>
+          <li><strong>Android 真机</strong>：真实下载 APK、系统安装器确认、允许安装未知应用、升级后版本正确、无安装器/失败提示；当前未做。</li>
           <li><strong>Linux 真机</strong>：真实网络/TLS 检查、下载暂存、就绪提示与退出后手动解压替换；当前未在 Linux 上运行。</li>
+          <li><strong>手机-PC 配对</strong>：修复已进入本版包，但真机配对（6 位配对码、任务摘要、审批、令牌）尚未验收。</li>
           <li><strong>清单签名 ≠ 代码签名</strong>：Windows 安装包仍未签名，自动更新不改变 SmartScreen/杀软判定；发布说明与页面必须继续如实写明。</li>
         </ul>
         <div class="doc-callout">
-          <b>已验证与未验证（截至 2026-12-31）</b>
-          <p><strong>已验证</strong>：PC <code>SignedUpdates</code> 106 项通过（验签、防回滚、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策，含模拟 Linux 分支的 <code>ubuntu</code> 条目选择、tar.gz 暂存路径与拒绝安装）；PC <code>Startup</code> 19 项通过（更新接线：订阅、<code>Start()</code>、退出安装与 <code>InstallStarted</code>、自动下载路径）；更新助手对假安装器的 smoke 17 项通过（/SILENT 重启安装、/VERYSILENT 退出安装、失败不重启、日志、脚本自删）；<code>PC/Tests/Linux</code> 110 项通过；Android <code>SignedUpdates</code> 115 项通过；Android Debug 构建成功（Debug APK 为 fast deployment 壳，不是最终自包含包），<strong>Release 签名构建成功</strong>（<code>RELEASE_BUILD_EXIT=0</code>，6 警告/0 错误，9:38；Release APK 62,413,829 B / SHA-256 <code>6334454c…0ab240</code>，1076 条目；<code>apksigner</code> v2+v3 通过，发布证书 CN=ProjectARK；含 <code>updates.json</code> 与 FileProvider 清单，Release APK 是自包含最终安装包）；真实清单联网检查通过（alpha.2 = current，alpha.1 → available）；真实小文件公网 HTTPS 下载 + 哈希校验通过（下载清单与站点副本一致）；Windows 宿主上用共享服务做了真实网络检查/验签/状态文件写入冒烟。</p>
-          <p><strong>未验证</strong>：alpha.2 → alpha.3 全链路真实下载与安装、Windows 更新窗口/托盘真实点击验收、本机对 121 MB 安装包与 59.7 MB APK 的完整下载（本机 GitHub 大文件 0 字节/超时；Android 环境下载返回 HTTP 502 或超时）、Android 真机与模拟器安装器、Linux 真机运行与手动解压替换、真实网络下的 Downloader 失败路径。不要把“测试通过”写成“自动更新已验收可用”。</p>
+          <b>已验证与未验证（截至 2027-01-01）</b>
+          <p><strong>已验证</strong>：PC <code>SignedUpdates</code> 118 项通过（验签、防回滚、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策，含模拟 Linux 分支的 <code>ubuntu</code> 条目选择、tar.gz 暂存路径与拒绝安装）；PC <code>Startup</code> 19 项通过（更新接线：订阅、<code>Start()</code>、退出安装与 <code>InstallStarted</code>、自动下载路径）；更新助手对假安装器的 smoke 17 项通过（/SILENT 重启安装、/VERYSILENT 退出安装、失败不重启、日志、脚本自删）；<code>PC/Tests/Linux</code> 121 项通过；Android <code>SignedUpdates</code> 124 项通过；Android Release 签名构建成功并按发布密钥签名（<code>apksigner</code> v2+v3 通过，发布证书 CN=ProjectARK；含 <code>updates.json</code> 与 FileProvider 清单）；真实清单联网检查通过（本版对 alpha.2 显示可用、对自身显示 current）；三端包与清单（sequence 6）哈希一致；站点自检离线验签通过。</p>
+          <p><strong>未验证</strong>：本版之后的真实自动下载与退出/重启安装、Windows 更新窗口/托盘真实点击验收、本机对 121 MB 安装包与 Android APK 的完整下载（本机 GitHub 大文件此前出现 0 字节/超时或 HTTP 502）、Android 真机系统安装器/未知来源授权、Linux 真机运行与手动解压替换、手机-PC 真机配对、真实网络下的 Downloader 失败路径。不要把“测试通过”写成“自动更新已验收可用”。</p>
         </div>
       </div>
 

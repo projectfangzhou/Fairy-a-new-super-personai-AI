@@ -3,9 +3,11 @@
        release/3.0 uses 3.0.0-alpha.N; a milestone that passes acceptance bumps N,
        and only milestone 6 may produce a stable version. -->
   <PropertyGroup>
-    <Version>3.0.0-alpha.2</Version>
-    <ApplicationDisplayVersion>3.0.0-alpha.2</ApplicationDisplayVersion>
-    <ApplicationVersion>3000002</ApplicationVersion>
+    <Version>3.0.0-alpha.3</Version>
+    <!-- Public label shown as the Android versionName: 仙灵  alpha 3 (two spaces). -->
+    <ApplicationDisplayVersion>仙灵  alpha 3</ApplicationDisplayVersion>
+    <!-- Numeric versionCode must increase; it is not the public version name. -->
+    <ApplicationVersion>3000003</ApplicationVersion>
   </PropertyGroup>
 
   <!-- Android release signing is supplied by the environment, never committed.

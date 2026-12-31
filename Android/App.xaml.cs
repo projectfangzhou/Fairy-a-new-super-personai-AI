@@ -76,7 +76,7 @@ public partial class App : Application
             if (page is null) return;
             await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
                 "发现新版本",
-                $"Android {version} 已发布，更新信息已通过签名验证。自动更新已关闭，可到「设置 → 软件更新」手动下载并安装。",
+                $"{ProductVersion.DisplayFor(version)} 已发布，更新信息已通过签名验证。自动更新已关闭，可到「设置 → 软件更新」手动下载并安装。",
                 "知道了"));
         }
         catch (Exception ex) { Log("Update", ex); }
@@ -102,7 +102,7 @@ public partial class App : Application
             if (page is null || path is null) return;
             var install = await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
                 "更新已下载",
-                $"已下载并校验 Android {version}，可以安装了。Android 不允许应用静默安装，接下来会打开系统安装器，由你确认安装。现在安装吗？",
+                $"已下载并校验 {ProductVersion.DisplayFor(version)}，可以安装了。Android 不允许应用静默安装，接下来会打开系统安装器，由你确认安装。现在安装吗？",
                 "安装", "稍后"));
             if (!install) return;
 

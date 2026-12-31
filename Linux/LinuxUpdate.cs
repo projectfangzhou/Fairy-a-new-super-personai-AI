@@ -1,4 +1,3 @@
-using System.Reflection;
 using MyAiAssistant.Services;
 
 namespace FairyAI.Linux;
@@ -22,23 +21,15 @@ public static class LinuxUpdate
     public const string DefaultManifestUrl = "https://projectark-fairy.de5.net/update-manifest.json";
 
     /// <summary>
-    /// The version used for update comparison. PC and Linux compare the informational version
-    /// (e.g. <c>3.0.0-alpha.2</c>), not <see cref="AssemblyName.Version"/> (<c>3.0.0.0</c>):
-    /// as a stable 3.0.0.0 every alpha manifest would compare as older and never be offered.
-    /// Build metadata after '+' is dropped because manifest versions carry none.
+    /// The technical version used for update comparison (<c>3.0.0-alpha.3</c>), not the public
+    /// label (<c>仙灵  alpha 3</c>) and not <see cref="System.Reflection.AssemblyName.Version"/>
+    /// (<c>3.0.0.0</c>): as a stable 3.0.0.0 every alpha manifest would compare as older and never
+    /// be offered, and the public label cannot be ordered by the shared service. The label is
+    /// applied only when text is shown (see <see cref="ProductVersion.DisplayFor"/>). The technical
+    /// number lives in one place, <see cref="ProductVersion.Technical"/>, so the manifest and the
+    /// running client cannot drift apart silently.
     /// </summary>
-    public static string CurrentVersion(Assembly assembly)
-    {
-        var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        if (!string.IsNullOrWhiteSpace(informational))
-        {
-            var plus = informational.IndexOf('+');
-            return (plus >= 0 ? informational[..plus] : informational).Trim();
-        }
-        return assembly.GetName().Version?.ToString() ?? "0.0.0";
-    }
-
-    public static string CurrentVersion() => CurrentVersion(typeof(LinuxUpdate).Assembly);
+    public static string CurrentVersion() => ProductVersion.Technical;
 
     /// <summary>Snapshot of the shared service's observable state plus Linux's own "checking" and
     /// "has checked at least once" flags. The service starts in Status "disabled"; until a check
@@ -64,31 +55,35 @@ public static class LinuxUpdate
     /// </summary>
     public static string Describe(LinuxUpdateState state)
     {
-        var version = string.IsNullOrWhiteSpace(state.AvailableVersion) ? "新版本" : state.AvailableVersion!;
+        // Public labels: "仙灵  alpha 3" (two spaces), never the retired V3.0.0 codename. The
+        // technical SemVer stays in LinuxUpdateState and in the manifest/archive names.
+        var version = string.IsNullOrWhiteSpace(state.AvailableVersion)
+            ? "新版本"
+            : ProductVersion.DisplayFor(state.AvailableVersion);
         if (state.DownloadState == "downloading")
         {
             var progress = state.DownloadTotal is > 0 && state.DownloadedBytes > 0
                 ? $" {Math.Min(100, state.DownloadedBytes * 100 / state.DownloadTotal.Value)}%"
                 : "";
-            return $"正在下载更新 v{version}…{progress}";
+            return $"正在下载更新 {version}…{progress}";
         }
         if (state.DownloadState == "ready" && !string.IsNullOrWhiteSpace(state.ReadyPath))
         {
-            return $"更新 v{version} 已下载并通过 SHA-256 校验：{state.ReadyPath}。" +
+            return $"更新 {version} 已下载并通过 SHA-256 校验：{state.ReadyPath}。" +
                    "Linux 预览版不自动安装；退出后解压替换（或到发布中心手动下载）。";
         }
         if (state.DownloadState == "failed")
         {
-            return $"更新 v{version} 下载失败：{state.DownloadError ?? "未知原因"}。可在设置里点『重试下载』。";
+            return $"更新 {version} 下载失败：{state.DownloadError ?? "未知原因"}。可在设置里点『重试下载』。";
         }
         if (state.Checking) return "正在检查更新…";
         if (!state.Checked && state.Status == "disabled") return "尚未检查更新。";
         return state.Status switch
         {
             "available" => state.AutoUpdate
-                ? $"发现新版本 v{version}，正在准备下载…"
-                : $"发现新版本 v{version}。自动更新已关闭；可在设置里点『下载更新』。",
-            "current" => $"已是最新版本（v{state.CurrentVersion}）。",
+                ? $"发现新版本 {version}，正在准备下载…"
+                : $"发现新版本 {version}。自动更新已关闭；可在设置里点『下载更新』。",
+            "current" => $"已是最新版本（{ProductVersion.DisplayFor(state.CurrentVersion)}）。",
             "error" => "检查更新失败（网络或签名清单异常）；可稍后重试。",
             "disabled" => "更新未启用（随包 updates.json 缺失、为空或配置无效）。",
             "key-mismatch" => "更新配置的公钥与内置信任公钥不一致，已拒绝检查。",

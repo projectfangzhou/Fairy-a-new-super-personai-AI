@@ -42,7 +42,7 @@ public static class MauiProgram
         // file is bundled in the APK (Resources/Raw/updates.json -> assets/updates.json); AppData's
         // updates.json, when present, overrides it. PinnedUpdateKey stays the trust anchor either way.
         builder.Services.AddSingleton(sp => new SignedUpdateService(
-            AppInfo.Current.VersionString,
+            ProductVersion.Technical,
             FileSystem.AppDataDirectory,
             bundledConfig: LoadBundledUpdateConfigAsync));
 #if ANDROID

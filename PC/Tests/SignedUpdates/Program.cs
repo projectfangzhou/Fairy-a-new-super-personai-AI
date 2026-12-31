@@ -127,6 +127,71 @@ Assert(SignedUpdateService.IsNewer("3.0.0-alpha.01", "3.0.0-alpha.1") is null, "
 Assert(SignedUpdateService.IsNewer("3.0.0-alpha.1", "3.0.0-alpha.1") == false, "same prerelease is not newer");
 Assert(SignedUpdateService.IsNewer("3.0.0-alpha.1", "3.0.0.0") == false, "manifest alpha.1 is not newer than the assembly's 3.0.0.0");
 Assert(SignedUpdateService.CheckInterval == TimeSpan.FromHours(6), "six-hour interval");
+
+// ── Public label 仙灵  alpha 3 vs the technical update version ─────────────────────────────────
+Assert(ProductVersion.Display == "仙灵  alpha 3" && ProductVersion.Display.Split(' ').Length == 4 &&
+       ProductVersion.Display.Contains("仙灵  alpha ", StringComparison.Ordinal),
+    "the public label is 仙灵  alpha 3 with the two spaces required by the product owner");
+Assert(ProductVersion.DisplayFor(ProductVersion.Technical) == ProductVersion.Display,
+    "the technical version maps to the public label");
+Assert(ProductVersion.DisplayFor("3.0.0-alpha.2") == "仙灵  alpha 2" &&
+       ProductVersion.DisplayFor("3.0.0-alpha.10") == "仙灵  alpha 10",
+    "older and future alphas map to the same public form, not the retired V3.0.0");
+Assert(ProductVersion.DisplayFor(null) == "" && ProductVersion.DisplayFor("3.0.0") == "3.0.0",
+    "empty and stable versions do not get a made-up alpha label");
+Assert(SignedUpdateService.IsNewer(ProductVersion.Display, "3.0.0-alpha.2") is null,
+    "the display label cannot order updates, which is why the service gets the technical version");
+Assert(SignedUpdateService.IsNewer(ProductVersion.Technical, "3.0.0-alpha.2") == true,
+    "alpha.3 is offered to an alpha.2 client through the technical version");
+
+// The shipped UI and installer must show the public label, while the update service and package
+// names keep the technical SemVer. This is a source-coupled check because the WPF window reads the
+// label at runtime; it fails if someone reintroduces `v{technical}` in the visible strings.
+static string RepoRoot()
+{
+    foreach (var start in new[] { AppContext.BaseDirectory, Environment.CurrentDirectory })
+    {
+        var directory = new DirectoryInfo(Path.GetFullPath(start));
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "PC", "Installer", "FairyAI_Setup.iss")) &&
+                File.Exists(Path.Combine(directory.FullName, "PC", "Services", "ProductVersion.cs")) &&
+                File.Exists(Path.Combine(directory.FullName, "PC", "Directory.Build.props")))
+                return directory.FullName;
+            directory = directory.Parent;
+        }
+    }
+    throw new Exception("repository root not found");
+}
+var root = RepoRoot();
+var pcProps = File.ReadAllText(Path.Combine(root, "PC", "Directory.Build.props"));
+Assert(pcProps.Contains("<Version>3.0.0-alpha.3</Version>", StringComparison.Ordinal) &&
+       pcProps.Contains("<InformationalVersion>仙灵  alpha 3</InformationalVersion>", StringComparison.Ordinal) &&
+       pcProps.Contains("<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>", StringComparison.Ordinal),
+    "PC props show the public label 仙灵  alpha 3 in file properties while keeping technical Version 3.0.0-alpha.3");
+Assert(ProductVersion.Technical == "3.0.0-alpha.3" &&
+       pcProps.Contains($"<Version>{ProductVersion.Technical}</Version>", StringComparison.Ordinal) &&
+       pcProps.Contains("<AssemblyVersion>3.0.0.0</AssemblyVersion>", StringComparison.Ordinal),
+    "the update comparison constant is the technical SemVer 3.0.0-alpha.3, distinct from AssemblyVersion 3.0.0.0");
+var appSource = File.ReadAllText(Path.Combine(root, "PC", "App.xaml.cs"));
+var windowSource = File.ReadAllText(Path.Combine(root, "PC", "Windows", "UpdateWindow.xaml.cs"));
+Assert(appSource.Contains("ProductVersion.DisplayFor(version)", StringComparison.Ordinal) &&
+       appSource.Contains("new SignedUpdateService(ProductVersion.Technical)", StringComparison.Ordinal) &&
+       appSource.Contains("LogEvent(\"APP_START\", $\"{ProductVersion.Display} started\")", StringComparison.Ordinal) &&
+       windowSource.Contains("ProductVersion.DisplayFor(service.CurrentVersion)", StringComparison.Ordinal) &&
+       windowSource.Contains("ProductVersion.DisplayFor(available)", StringComparison.Ordinal),
+    "PC notifications, update window and audit log show the public label, while the update service receives the technical version");
+Assert(!windowSource.Contains("v{service.CurrentVersion}", StringComparison.Ordinal) &&
+       !windowSource.Contains("v{available}", StringComparison.Ordinal) &&
+       !windowSource.Contains("当前版本 v", StringComparison.Ordinal),
+    "the update window no longer prefixes the public version with v or shows the raw technical version");
+var installerSource = File.ReadAllText(Path.Combine(root, "PC", "Installer", "FairyAI_Setup.iss"));
+Assert(installerSource.Contains("#define MyAppVersion \"仙灵  alpha 3\"", StringComparison.Ordinal) &&
+       installerSource.Contains("#define MyAppTechnicalVersion \"3.0.0-alpha.3\"", StringComparison.Ordinal) &&
+       installerSource.Contains("OutputBaseFilename=FairyAI_Setup_{#MyAppTechnicalVersion}{#BuildSuffix}", StringComparison.Ordinal),
+    "the Windows installer displays 仙灵  alpha 3 while keeping the technical asset name");
+Assert(!installerSource.Contains("AppVersion={#MyAppVersion}\nOutputBaseFilename=FairyAI_Setup_{#MyAppVersion}", StringComparison.Ordinal),
+    "the installer asset name must not use the non-ASCII display label");
 // PC and Android must trust the same release key, and it must be a P-256 point (65 bytes).
 // The old value here was the retired 32-byte Ed25519 key, which silently could never verify.
 Assert(Convert.FromBase64String(PinnedUpdateKey.Base64).Length == SignedUpdateManifest.PublicKeyBytes,

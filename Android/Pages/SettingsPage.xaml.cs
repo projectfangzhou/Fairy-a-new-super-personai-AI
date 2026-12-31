@@ -554,7 +554,7 @@ public partial class SettingsPage : ContentPage
             try { AutoUpdateCheckBox.IsChecked = _updates.AutoUpdateEnabled; }
             finally { _loadingUpdateUi = false; }
 
-            UpdateCurrentVersionLabel.Text = $"当前版本：{_updates.CurrentVersion}";
+            UpdateCurrentVersionLabel.Text = $"当前版本：{ProductVersion.DisplayFor(_updates.CurrentVersion)}";
 
             var downloading = _updates.IsDownloading;
             var checking = _updates.IsChecking;
@@ -598,12 +598,13 @@ public partial class SettingsPage : ContentPage
     private string BuildUpdateStatus(bool ready, bool downloading)
     {
         var version = _updates.ReadyVersion ?? _updates.AvailableVersion;
+        var versionLabel = ProductVersion.DisplayFor(version);
         if (downloading)
-            return version is null ? "正在下载更新…" : $"正在下载更新 v{version}…";
+            return version is null ? "正在下载更新…" : $"正在下载更新 {versionLabel}…";
 
         if (ready)
         {
-            var text = $"已下载并校验 v{_updates.ReadyVersion}，可以安装。点「安装更新」会打开系统安装器；Android 不允许静默安装，需要你确认。";
+            var text = $"已下载并校验 {versionLabel}，可以安装。点「安装更新」会打开系统安装器；Android 不允许静默安装，需要你确认。";
             if (_updates.Status == "error" && _updates.LastError is { Length: > 0 })
                 text += $"（最近一次检查失败：{_updates.LastError}）";
             return text;
@@ -617,13 +618,13 @@ public partial class SettingsPage : ContentPage
         return _updates.Status switch
         {
             "available" when _updates.AutoUpdateEnabled && _updates.LastError is { Length: > 0 } =>
-                $"发现新版本 v{_updates.AvailableVersion}，但自动下载失败：{_updates.LastError} 可点「下载更新」重试。",
+                $"发现新版本 {versionLabel}，但自动下载失败：{_updates.LastError} 可点「下载更新」重试。",
             "available" when _updates.AutoUpdateEnabled =>
-                $"发现新版本 v{_updates.AvailableVersion}，正在准备下载…",
+                $"发现新版本 {versionLabel}，正在准备下载…",
             "available" =>
-                $"发现新版本 v{_updates.AvailableVersion}。自动更新已关闭，点「下载更新」手动下载并校验。",
-            "current" => $"已是最新版本（{_updates.CurrentVersion}）。",
-            "uncomparable" => _updates.LastError ?? $"无法比较版本号（当前 {_updates.CurrentVersion}），已停止更新检查。",
+                $"发现新版本 {versionLabel}。自动更新已关闭，点「下载更新」手动下载并校验。",
+            "current" => $"已是最新版本（{ProductVersion.DisplayFor(_updates.CurrentVersion)}）。",
+            "uncomparable" => _updates.LastError ?? $"无法比较版本号（当前 {ProductVersion.DisplayFor(_updates.CurrentVersion)}），已停止更新检查。",
             "key-mismatch" => _updates.LastError ?? "更新配置中的公钥与本应用固定的公钥不一致，已停止更新检查。",
             "error" => $"检查更新失败：{_updates.LastError ?? "网络或清单校验失败"}",
             "disabled" => "更新检查未启用：没有找到可用的更新配置（内置 updates.json 可能缺失）。",
