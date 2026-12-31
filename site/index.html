@@ -187,7 +187,7 @@
           <span class="idx mono">06</span>
           <div class="row-main">
             <h3 data-i18n="cap06.h">签名更新</h3>
-            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。Windows 安装包已内置更新清单配置；安装包不从页面自动执行。更新清单签名只用于更新校验，不是安装包代码签名——Windows 安装包目前仍未签名。</p>
+            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。当前发布的 v3.0.0-alpha.2 仍只提示、不自动下载或安装；下一版（alpha.3，源码已实现、尚未发布）将自动下载并校验：Windows 退出时静默安装或「立即重启并安装」，Android 自动下载后经系统安装器由你确认，Linux 只下载暂存、不自动安装。安装包不从页面自动执行。更新清单签名只用于更新校验，不是安装包代码签名——Windows 安装包目前仍未签名。</p>
           </div>
           <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
         </li>
@@ -299,7 +299,7 @@
           <span class="idx mono">20</span>
           <div class="row-main">
             <h3 data-i18n="cap20.h">Linux 桌面端</h3>
-            <p data-i18n="cap20.p">Avalonia 独立外壳已能交叉发布为 x64 预览包（见下载区），与桌面端共用同一套更新验签公钥；目前只有文本对话与设置，更新检查尚未接通，屏幕操作一律禁用。还没在 Ubuntu/Debian 真机验收，也没有安装器、托盘、自启动或账号入口。</p>
+            <p data-i18n="cap20.p">Avalonia 独立外壳已能交叉发布为 x64 预览包（见下载区），与桌面端共用同一套更新验签公钥；目前只有文本对话与设置，屏幕操作一律禁用。已发布的 alpha.2 更新检查尚未接通；下一版（alpha.3，源码已实现、尚未发布）已接通检查与下载暂存，但不自动安装、不解压。还没在 Ubuntu/Debian 真机验收，也没有安装器、托盘、自启动或账号入口。</p>
           </div>
           <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
@@ -352,8 +352,8 @@
             <tr>
               <th scope="row" data-i18n="plat.r5">签名更新</th>
               <td data-label="Windows" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
-              <td data-label="Android" data-status="shipped"><span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span></td>
-              <td data-label="Linux" data-status="planned"><span class="stamp" data-state="planned"><i class="dot" aria-hidden="true"></i><span data-i18n="status.planned">规划中</span></span></td>
+              <td data-label="Android" data-status="experimental"><span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span></td>
+              <td data-label="Linux" data-status="experimental"><span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span></td>
             </tr>
             <tr>
               <th scope="row" data-i18n="plat.r6">主题包</th>
@@ -375,6 +375,7 @@
         <p><b data-i18n="plat.n1.k">版本</b><span data-i18n="plat.n1.t">Windows 端为 .NET 10 WPF 应用；Android 端最低 Android 7.0（API 24）。当前版本、构建日期与校验和写在本页「下载」区，安装包按平台分别发布。</span></p>
         <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows、Android 与 Linux 三端：Linux 是独立 Avalonia 外壳，已提供实验性 x64 预览包，尚未在目标发行版真机验收；鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
         <p><b data-i18n="plat.n3.k">Android 的定位</b><span data-i18n="plat.n3.t">它是已配对电脑的伴侣端：读摘要、回答待审批、用手机麦克风和摄像头；文件互传尚未接出。不在手机上跑虚拟机，也不在手机上跑重模型。</span></p>
+        <p><b data-i18n="plat.n4.k">更新</b><span data-i18n="plat.n4.t">当前发布的 v3.0.0-alpha.2 只有 Windows 内置签名更新检查，且只提示、不自动下载或安装；Android 与 Linux 的 alpha.2 包不含更新配置。下一版（alpha.3，源码已实现、尚未发布）：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只下载暂存、不自动安装。alpha.2 → alpha.3 全链路、Android 真机与 Linux 真机均未验收。</span></p>
       </div>
     </div>
   </section>
@@ -457,8 +458,8 @@
       </div>
 
       <div class="dl-notes">
-        <p class="fine" data-i18n="dl.caveat">代码签名政策已公布，但签名尚未生效：Windows 安装包仍没有数字代码签名，系统可能提示“未知发布者”或触发 SmartScreen；Android APK 使用发布密钥签名；Linux 预览包未签名。页面不会自动下载、安装或执行安装包；下载后请对照上面的 SHA-256。</p>
-        <p class="fine" data-i18n="dl.update">Windows 安装包已内置签名更新检查：应用每 6 小时读取本站的 update-manifest.json，清单与产物哈希由 ECDSA P-256 签名、防回滚，有效期 90 天；只提示新版本，不自动下载或安装。更新清单签名只用于更新校验，不是安装包代码签名。Android 与 Linux 的更新清单配置尚未内置，更新请回到本页。</p>
+        <p class="fine" data-i18n="dl.caveat">代码签名政策已公布，但签名尚未生效：Windows 安装包仍没有数字代码签名，系统可能提示“未知发布者”或触发 SmartScreen；Android APK 使用发布密钥签名；Linux 预览包未签名。本站页面不会自动下载、安装或执行安装包（应用内更新见下方说明：当前 alpha.2 只提示，下一版将自动更新）；下载后请对照上面的 SHA-256。</p>
+        <p class="fine" data-i18n="dl.update">当前发布的 v3.0.0-alpha.2 仍只提示更新：Windows 安装包每 6 小时读取本站的 update-manifest.json，清单与产物哈希由 ECDSA P-256 签名、防回滚，有效期 90 天；发现新版只通知，不自动下载或安装。下一版（alpha.3，源码已实现、尚未发布）：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后经系统安装器由你确认；Linux 只下载暂存、不自动安装。Android 与 Linux 的 alpha.2 包不含更新配置。自动更新尚未做 alpha.2 → alpha.3 全链路与真机验收。更新清单签名只用于更新校验，不是安装包代码签名。</p>
         <p class="fine" data-i18n="dl.linux.note">Linux 预览包在 Windows 上交叉发布，未在 Ubuntu/Debian 真机启动过；没有安装器、托盘、自启动与账号入口。它只适合愿意承担实验风险的测试者。</p>
       </div>
     </div>
@@ -675,7 +676,7 @@
         </details>
         <details>
           <summary data-i18n="faq.q6">怎么下载和更新？</summary>
-          <p data-i18n="faq.a6">在「下载」区选择对应平台的安装包；文件托管在 GitHub Releases，SHA-256 列在卡片下方。Windows 安装包已内置签名更新检查（每 6 小时读取本站 update-manifest.json，只提示、不自动安装）；Android 与 Linux 的更新清单配置尚未内置，新版本请回到本页下载。页面不会自动运行安装包。</p>
+          <p data-i18n="faq.a6">在「下载」区选择对应平台的安装包；文件托管在 GitHub Releases，SHA-256 列在卡片下方。当前发布的 v3.0.0-alpha.2 仍只提示更新：Windows 每 6 小时读取本站 update-manifest.json，发现新版只通知、不自动下载或安装；Android 与 Linux 的 alpha.2 包不含更新配置，新版本请回到本页下载。下一版（alpha.3，源码已实现、尚未发布）将自动更新：Windows 自动下载并在退出或重启时安装，Android 自动下载后交系统安装器由你确认，Linux 只下载暂存、不自动安装；alpha.2 → alpha.3 全链路与真机验收尚未完成。本站页面不会自动运行安装包。</p>
         </details>
         <details>
           <summary data-i18n="faq.q7">可以退款吗？</summary>

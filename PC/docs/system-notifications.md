@@ -67,7 +67,14 @@ UDA 内部错误（Internal error: CreateToastNotifierWithId failed: 该进程�
 
 原来只有 6 类事件，普通系统通知没有任何生产者，通道就成了死代码。这轮把「发现新版本」接了过来：
 `SignedUpdateService.UpdateAvailable` 不再直接弹托盘，而是写入通知契约（`NotificationKind.System`），
-于是它同时进入仙灵自己的历史、灵动岛和系统通知通道。签名验证仍在前一步，不会自动下载或安装。
+于是它同时进入仙灵自己的历史、灵动岛和系统通知通道。
+
+**当前已发布的 alpha.2**：更新通知只表示“发现新版本”——签名验证仍在前一步，应用不会自动下载或安装。
+**下一版（alpha.3，源码已实现、未发布）**：系统通知覆盖自动更新的三个阶段，文案同样不含任务内容、对话正文或密钥：
+
+- 自动更新开启：`UpdateAvailable` 触发后台下载（不单独弹“发现新版”通知）；下载并通过 SHA-256 校验后 `UpdateReady` 发「仙灵更新已就绪」，正文写明“退出时自动安装，也可立即重启安装”；下载失败发「更新下载失败」并给出可读原因与重试入口（`App.xaml.cs` 的 `NotifyUpdate`，去重键按版本/阶段区分）。
+- 自动更新关闭：`UpdateAvailable` 只发「仙灵有新版本」，提示自动更新已关闭、可打开「检查更新」手动下载安装；退出时不安装。
+- 更新通知仍只走 `NotificationKind.System` 与 `SystemNotificationPolicy` 的既有规则（免打扰、10 分钟去重、默认不带具体内容）；下一版自动下载安装包/APK 时只请求清单与 GitHub Releases，不上传会话内容，也不把下载路径写进系统通知正文。
 
 ## 五、Android 侧
 

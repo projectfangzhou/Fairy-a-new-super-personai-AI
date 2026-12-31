@@ -36,26 +36,46 @@ void SignEnvelope(JsonObject envelope, ECDsa? key = null)
 {
     envelope["signature"] = Sign(key ?? signingKey, Canonical(envelope["manifest"]!));
 }
-JsonObject Envelope(long sequence = 2, string version = "2.1.0", DateTimeOffset? expires = null, ECDsa? key = null)
+JsonObject Envelope(long sequence = 2, string version = "2.1.0", DateTimeOffset? expires = null, ECDsa? key = null,
+    string? sha256 = null, string? url = null, bool includeUbuntu = false, string? ubuntuSha256 = null, string? ubuntuUrl = null)
 {
     var release = new JsonObject
     {
         ["platform"] = "windows", ["version"] = version,
-        ["url"] = "https://downloads.fairyai.com/FairyAI.exe", ["sha256"] = new string('a', 64)
+        ["url"] = url ?? "https://downloads.fairyai.com/FairyAI.exe", ["sha256"] = sha256 ?? new string('a', 64)
     };
     release["signature"] = Sign(key ?? signingKey, Canonical(release));
+    var releases = new JsonArray(release);
+    if (includeUbuntu)
+    {
+        var ubuntu = new JsonObject
+        {
+            ["platform"] = "ubuntu", ["version"] = version,
+            ["url"] = ubuntuUrl ?? "https://downloads.fairyai.com/FairyAI-Linux-2.1.0-linux-x64.tar.gz",
+            ["sha256"] = ubuntuSha256 ?? new string('c', 64)
+        };
+        ubuntu["signature"] = Sign(key ?? signingKey, Canonical(ubuntu));
+        releases.Add(ubuntu);
+    }
     var manifest = new JsonObject
     {
         ["schemaVersion"] = 1, ["sequence"] = sequence,
         ["issuedAt"] = now.AddMinutes(-5).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"),
         ["expiresAt"] = (expires ?? now.AddDays(1)).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"),
-        ["releases"] = new JsonArray(release)
+        ["releases"] = releases
     };
     var envelope = new JsonObject { ["manifest"] = manifest };
     SignEnvelope(envelope, key);
     return envelope;
 }
 byte[] Bytes(JsonNode node) => Encoding.UTF8.GetBytes(node.ToJsonString());
+HttpResponseMessage BytesResponse(byte[] body) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
+HttpResponseMessage RedirectResponse(string location)
+{
+    var response = new HttpResponseMessage(HttpStatusCode.Found);
+    response.Headers.Location = new Uri(location, UriKind.Absolute);
+    return response;
+}
 void Reject(JsonObject envelope, string name)
 {
     var rejected = false;
@@ -233,6 +253,310 @@ try
     }
 }
 finally { Directory.Delete(directory, true); }
+
+// ---------------------------------------------------------------- automatic updates
+// The check/verify tests above stop at "a newer version exists". These cover the rest of the
+// user-visible promise: exposing the signed release, downloading it, hashing it, adopting or
+// replacing a staged file, and never launching anything that failed verification.
+var autoRoot = Path.Combine(Path.GetTempPath(), "fairyai-auto-update-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(autoRoot);
+try
+{
+    var artifact = Encoding.UTF8.GetBytes("fairyai-installer-fixture-2.1.0");
+    var artifactSha = Convert.ToHexString(SHA256.HashData(artifact)).ToLowerInvariant();
+    const string artifactUrl = "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v2.1.0/FairyAI_Setup_2.1.0.exe";
+    async Task ConfigureDir(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        await File.WriteAllTextAsync(Path.Combine(dir, "updates.json"), JsonSerializer.Serialize(new
+        {
+            manifest_url = "https://updates.fairyai.com/api/releases", public_key = publicKey
+        }));
+    }
+    byte[] ArtifactEnvelope(string sha, string url = artifactUrl) =>
+        Bytes(Envelope(sequence: 10, version: "2.1.0", sha256: sha, url: url));
+
+    // Preferences: default on, persist, damaged file falls back to the default.
+    var prefsDir = Path.Combine(autoRoot, "prefs");
+    Assert(UpdatePreferenceStore.Load(prefsDir).AutoUpdate, "auto-update defaults on");
+    Assert(UpdatePreferenceStore.Save(prefsDir, new UpdatePreferences { AutoUpdate = false }), "auto-update preference saves");
+    Assert(!UpdatePreferenceStore.Load(prefsDir).AutoUpdate, "auto-update preference round-trips");
+    await File.WriteAllTextAsync(Path.Combine(prefsDir, UpdatePreferenceStore.FileName), "{ broken");
+    Assert(UpdatePreferenceStore.Load(prefsDir).AutoUpdate, "damaged preference file falls back to default on");
+
+    // Full auto path: check, download, verify, reuse, tamper refusal, re-download, exit install.
+    var autoDir = Path.Combine(autoRoot, "auto");
+    await ConfigureDir(autoDir);
+    var autoUpdates = Path.Combine(autoRoot, "auto-updates");
+    var autoManifest = new FakeHandler { Body = ArtifactEnvelope(artifactSha) };
+    var autoDownload = new ScriptedHandler().Then(_ => BytesResponse(artifact)).Then(_ => BytesResponse(artifact));
+    var readyVersions = new List<string>();
+    var plans = new List<UpdateInstallPlan>();
+    (bool Ok, string Message) Launcher(UpdateInstallPlan plan) { plans.Add(plan); return (true, "launched"); }
+    using (var autoService = new SignedUpdateService("2.0.0", autoDir, autoManifest, publicKey, autoUpdates, autoDownload, Launcher))
+    {
+        Assert(autoService.AutoUpdate, "service starts with auto-update on");
+        autoService.UpdateReady += version => readyVersions.Add(version);
+        await autoService.CheckOnceAsync();
+        Assert(autoService.Status == "available" && autoService.AvailableVersion == "2.1.0", "check exposes the available version");
+        Assert(autoService.AvailableRelease is { } release && release.Url == new Uri(artifactUrl) &&
+               release.Sha256 == artifactSha && release.Platform == "windows", "signed release URL and SHA-256 are exposed");
+        Assert(autoService.DownloadState == "idle" && !autoService.IsReady && autoDownload.Requests == 0,
+            "checking alone never downloads or marks ready");
+        Assert(await autoService.DownloadAsync() && autoService.IsReady && autoService.DownloadState == "ready",
+            "download verifies and stages the installer");
+        Assert(autoService.ReadyPath == Path.Combine(autoUpdates, "FairyAI_Setup_2.1.0.exe") && File.Exists(autoService.ReadyPath),
+            "staged installer lives under the update directory");
+        Assert((await File.ReadAllBytesAsync(autoService.ReadyPath!)).SequenceEqual(artifact), "staged bytes equal the signed artifact");
+        Assert(readyVersions.Count == 1 && readyVersions[0] == "2.1.0", "ready fires once");
+        Assert(autoService.DownloadedBytes == artifact.Length && autoService.DownloadTotal == artifact.Length,
+            "download counters reflect the staged file");
+        Assert(await autoService.DownloadAsync() && autoDownload.Requests == 1 && readyVersions.Count == 1,
+            "a verified staged file is reused without downloading again");
+        Assert(!Directory.EnumerateFiles(autoUpdates, "*.part-*").Any(), "successful download leaves no partial file");
+
+        // A file changed after download must never be launched. The first refusal resets the
+        // latch, so a fresh verified download can still be installed later.
+        await File.WriteAllBytesAsync(autoService.ReadyPath!, [1, 2, 3]);
+        Assert(!autoService.TryStartInstall(relaunch: false, quiet: true, out var tamperedMessage),
+            "a tampered staged installer is refused");
+        Assert(tamperedMessage.Contains("校验失败", StringComparison.Ordinal) && plans.Count == 0,
+            "tampered installer never reaches the launcher");
+        Assert(await autoService.DownloadAsync() && autoService.IsReady, "a tampered staged file is replaced by a fresh verified download");
+        Assert(autoDownload.Requests == 2 && (await File.ReadAllBytesAsync(autoService.ReadyPath!)).SequenceEqual(artifact),
+            "redownload restores the signed bytes");
+        Assert(readyVersions.Count == 1, "a replacement download for the same version does not repeat the ready notice");
+
+        Assert(autoService.TryStartInstallOnExit(out var exitMessage), "exit install starts for a ready verified update: " + exitMessage);
+        Assert(plans.Count == 1 && plans[0].InstallerPath == autoService.ReadyPath && !plans[0].Relaunch && plans[0].Quiet &&
+               plans[0].WaitForProcessId == Environment.ProcessId && plans[0].LogPath == Path.Combine(autoUpdates, "install.log"),
+            "exit install is silent, waits for this process, and does not relaunch");
+        Assert(plans[0].AppPath == (Environment.ProcessPath ?? ""), "the install plan records the running app for a possible relaunch");
+        Assert(!autoService.TryStartInstall(relaunch: true, quiet: false, out var secondMessage) && plans.Count == 1,
+            "install starts at most once");
+        Assert(!autoService.TryStartInstallOnExit(out _) && plans.Count == 1, "exit install does not double-start");
+        autoService.AutoUpdate = false;
+        Assert(!autoService.AutoUpdate && !UpdatePreferenceStore.Load(autoDir).AutoUpdate,
+            "auto-update choice is persisted by the service");
+    }
+
+    // A verified installer left by an earlier run is adopted without touching the network.
+    var adoptDir = Path.Combine(autoRoot, "adopt");
+    await ConfigureDir(adoptDir);
+    var adoptUpdates = Path.Combine(autoRoot, "adopt-updates");
+    Directory.CreateDirectory(adoptUpdates);
+    var adoptTarget = Path.Combine(adoptUpdates, "FairyAI_Setup_2.1.0.exe");
+    await File.WriteAllBytesAsync(adoptTarget, artifact);
+    var adoptManifest = new FakeHandler { Body = ArtifactEnvelope(artifactSha) };
+    var adoptDownload = new ScriptedHandler();
+    var adoptReady = 0;
+    using (var adoptService = new SignedUpdateService("2.0.0", adoptDir, adoptManifest, publicKey, adoptUpdates, adoptDownload))
+    {
+        adoptService.UpdateReady += _ => adoptReady++;
+        await adoptService.CheckOnceAsync();
+        Assert(adoptService.Status == "available" && adoptService.IsReady && adoptReady == 1,
+            "a pre-existing verified installer is adopted without a download");
+        Assert(adoptDownload.Requests == 0, "adoption uses no network");
+        Assert(await adoptService.DownloadAsync() && adoptDownload.Requests == 0, "adopted update is reusable");
+    }
+
+    // A same-named but wrong staged file is removed and replaced by a verified download.
+    var replaceDir = Path.Combine(autoRoot, "replace");
+    await ConfigureDir(replaceDir);
+    var replaceUpdates = Path.Combine(autoRoot, "replace-updates");
+    Directory.CreateDirectory(replaceUpdates);
+    var replaceTarget = Path.Combine(replaceUpdates, "FairyAI_Setup_2.1.0.exe");
+    await File.WriteAllBytesAsync(replaceTarget, Encoding.UTF8.GetBytes("stale-or-tampered-installer"));
+    var replaceDownload = new ScriptedHandler().Then(_ => BytesResponse(artifact));
+    using (var replaceService = new SignedUpdateService("2.0.0", replaceDir, new FakeHandler { Body = ArtifactEnvelope(artifactSha) },
+               publicKey, replaceUpdates, replaceDownload))
+    {
+        await replaceService.CheckOnceAsync();
+        Assert(!replaceService.IsReady && replaceService.DownloadState == "idle", "a staged file with the wrong hash is not adopted");
+        Assert(await replaceService.DownloadAsync() && replaceService.IsReady && replaceDownload.Requests == 1,
+            "the wrong staged file triggers a fresh verified download");
+        Assert((await File.ReadAllBytesAsync(replaceTarget)).SequenceEqual(artifact), "the replacement file is the signed artifact");
+    }
+
+    // Automatic updates off: still checks, manual download and restart install work, exit does not install.
+    var manualDir = Path.Combine(autoRoot, "manual");
+    await ConfigureDir(manualDir);
+    UpdatePreferenceStore.Save(manualDir, new UpdatePreferences { AutoUpdate = false });
+    var manualUpdates = Path.Combine(autoRoot, "manual-updates");
+    var manualManifest = new FakeHandler { Body = ArtifactEnvelope(artifactSha) };
+    var manualDownload = new ScriptedHandler().Then(_ => BytesResponse(artifact));
+    var manualPlans = new List<UpdateInstallPlan>();
+    (bool Ok, string Message) ManualLauncher(UpdateInstallPlan plan) { manualPlans.Add(plan); return (true, "launched"); }
+    using (var manualService = new SignedUpdateService("2.0.0", manualDir, manualManifest, publicKey, manualUpdates, manualDownload, ManualLauncher))
+    {
+        Assert(!manualService.AutoUpdate, "off preference is loaded by the service");
+        await manualService.CheckOnceAsync();
+        Assert(manualService.Status == "available" && manualService.AvailableVersion == "2.1.0" && !manualService.IsReady,
+            "manual mode still checks and reports the available version");
+        Assert(!manualService.TryStartInstallOnExit(out var skipMessage) && skipMessage.Contains("自动更新已关闭", StringComparison.Ordinal) &&
+               manualPlans.Count == 0, "exit install stays off when auto-update is off");
+        Assert(await manualService.DownloadAsync() && manualService.IsReady && manualDownload.Requests == 1,
+            "manual download still works when auto-update is off");
+        Assert(!manualService.TryStartInstallOnExit(out _) && manualPlans.Count == 0,
+            "a manually downloaded update is not installed on exit when auto-update is off");
+        Assert(manualService.TryStartInstall(relaunch: true, quiet: false, out _) && manualPlans.Count == 1 &&
+               manualPlans[0].Relaunch && !manualPlans[0].Quiet, "restart-and-install is an explicit action and relaunches");
+    }
+
+    // Linux branch of the shared service, simulated on Windows. The ubuntu entry is selected,
+    // the tar.gz is staged and verified, and neither exit nor an explicit request may install it.
+    var linuxArtifact = Encoding.UTF8.GetBytes("fairyai-linux-tar-fixture-2.1.0");
+    var linuxSha = Convert.ToHexString(SHA256.HashData(linuxArtifact)).ToLowerInvariant();
+    const string linuxUrl = "https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v2.1.0/FairyAI-Linux-2.1.0-linux-x64.tar.gz";
+    var linuxDir = Path.Combine(autoRoot, "linux");
+    await ConfigureDir(linuxDir);
+    var linuxUpdates = Path.Combine(autoRoot, "linux-updates");
+    var linuxManifest = new FakeHandler
+    {
+        Body = Bytes(Envelope(sequence: 21, version: "2.1.0", includeUbuntu: true, ubuntuSha256: linuxSha, ubuntuUrl: linuxUrl))
+    };
+    var linuxDownload = new ScriptedHandler().Then(_ => BytesResponse(linuxArtifact));
+    var linuxPlans = new List<UpdateInstallPlan>();
+    (bool Ok, string Message) LinuxLauncher(UpdateInstallPlan plan) { linuxPlans.Add(plan); return (true, "launched"); }
+    using (var linuxService = new SignedUpdateService("2.0.0", linuxDir, linuxManifest, publicKey, linuxUpdates, linuxDownload, LinuxLauncher, linuxPlatform: true))
+    {
+        await linuxService.CheckOnceAsync();
+        Assert(linuxService.Status == "available" && linuxService.AvailableVersion == "2.1.0", "simulated Linux compares the ubuntu entry");
+        Assert(linuxService.AvailableRelease is { Platform: "ubuntu" } linuxRelease && linuxRelease.Url == new Uri(linuxUrl) &&
+               linuxRelease.Sha256 == linuxSha, "simulated Linux exposes the ubuntu URL and SHA-256");
+        Assert(await linuxService.DownloadAsync() && linuxService.IsReady && linuxDownload.Requests == 1,
+            "simulated Linux stages the verified tar.gz");
+        Assert(linuxService.ReadyPath == Path.Combine(linuxUpdates, "FairyAI-Linux-2.1.0-linux-x64.tar.gz"),
+            "Linux staging path is the tar.gz name");
+        Assert(!linuxService.TryStartInstallOnExit(out var linuxExit) && linuxExit.Contains("不自动安装", StringComparison.Ordinal) &&
+               linuxPlans.Count == 0, "Linux never starts the installer on exit");
+        Assert(!linuxService.TryStartInstall(relaunch: true, quiet: false, out var linuxManual) &&
+               linuxManual.Contains("不自动安装", StringComparison.Ordinal) && linuxPlans.Count == 0,
+            "Linux refuses even an explicit in-app install");
+    }
+    // A manifest without an ubuntu entry cannot update a Linux client.
+    var noUbuntuDir = Path.Combine(autoRoot, "linux-no-ubuntu");
+    await ConfigureDir(noUbuntuDir);
+    using (var noUbuntu = new SignedUpdateService("2.0.0", noUbuntuDir, new FakeHandler { Body = Bytes(Envelope(sequence: 22, version: "2.1.0")) },
+               publicKey, Path.Combine(autoRoot, "linux-no-ubuntu-updates"), new ScriptedHandler(), linuxPlatform: true))
+    {
+        await noUbuntu.CheckOnceAsync();
+        Assert(noUbuntu.Status == "current" && noUbuntu.AvailableRelease is null, "a manifest without an ubuntu entry offers nothing to Linux");
+    }
+
+    // Downloader redirect/hash/size guards, independent of the service.
+    var dlDir = Path.Combine(autoRoot, "downloader");
+    Directory.CreateDirectory(dlDir);
+    var redirectHandler = new ScriptedHandler()
+        .Then(_ => RedirectResponse("https://objects.githubusercontent.com/fixture-asset?x=1"))
+        .Then(_ => BytesResponse(artifact));
+    using (var redirectHttp = new HttpClient(redirectHandler) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "redirected.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(redirectHttp, new Uri(artifactUrl), artifactSha, target);
+        Assert(outcome.Ok && outcome.Path == target && (await File.ReadAllBytesAsync(target)).SequenceEqual(artifact),
+            "a public HTTPS redirect is followed and the final bytes are hash-verified");
+        Assert(redirectHandler.Requests == 2 && redirectHandler.SeenUrls[1] == "https://objects.githubusercontent.com/fixture-asset?x=1",
+            "the downloader follows the Location it was given");
+        Assert(UpdateDownloader.FileMatchesSha256(target, artifactSha) && !UpdateDownloader.FileMatchesSha256(target, new string('b', 64)),
+            "staged hash check accepts the manifest value and rejects tampering");
+    }
+
+    var unsafeHandler = new ScriptedHandler().Then(_ => RedirectResponse("http://objects.githubusercontent.com/fixture"));
+    using (var unsafeHttp = new HttpClient(unsafeHandler) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "unsafe.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(unsafeHttp, new Uri(artifactUrl), artifactSha, target);
+        Assert(!outcome.Ok && outcome.ErrorCode == "unsafe-redirect" && !File.Exists(target),
+            "a non-HTTPS redirect is refused and leaves no file");
+    }
+
+    var loopHandler = new ScriptedHandler();
+    for (var i = 0; i < 6; i++) loopHandler.Then(_ => RedirectResponse("https://github.com/next"));
+    using (var loopHttp = new HttpClient(loopHandler) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "loop.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(loopHttp, new Uri(artifactUrl), artifactSha, target);
+        Assert(!outcome.Ok && outcome.ErrorCode == "redirect-limit" && loopHandler.Requests == 6 && !File.Exists(target),
+            "redirect loops are bounded and leave no file");
+    }
+
+    using (var bigHttp = new HttpClient(new ScriptedHandler().Then(_ => BytesResponse(artifact))) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "big.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(bigHttp, new Uri(artifactUrl), artifactSha, target, maxBytes: 8);
+        Assert(!outcome.Ok && outcome.ErrorCode == "too-large" && !File.Exists(target), "an oversized artifact is refused before writing");
+    }
+
+    using (var mismatchHttp = new HttpClient(new ScriptedHandler().Then(_ => BytesResponse(artifact))) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "mismatch.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(mismatchHttp, new Uri(artifactUrl), new string('b', 64), target);
+        Assert(!outcome.Ok && outcome.ErrorCode == "hash-mismatch" && !File.Exists(target) &&
+               !Directory.EnumerateFiles(dlDir, "*.part-*").Any(), "a hash mismatch is discarded and never becomes a staged file");
+    }
+
+    using (var networkHttp = new HttpClient(new ScriptedHandler().Then(_ => throw new HttpRequestException("offline"))) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "offline.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(networkHttp, new Uri(artifactUrl), artifactSha, target);
+        Assert(!outcome.Ok && outcome.ErrorCode == "network" && !File.Exists(target), "a network failure is reported as a failed download");
+    }
+
+    using (var slowHttp = new HttpClient(new StallingHandler(TimeSpan.FromMilliseconds(400))) { Timeout = Timeout.InfiniteTimeSpan })
+    {
+        var target = Path.Combine(dlDir, "slow.exe");
+        var outcome = await UpdateDownloader.DownloadAsync(slowHttp, new Uri(artifactUrl), artifactSha, target,
+            responseHeadersTimeout: TimeSpan.FromMilliseconds(50));
+        Assert(!outcome.Ok && outcome.ErrorCode == "timeout" && !File.Exists(target),
+            "a server that never sends headers times out with a clear error instead of hanging");
+    }
+
+    using (var cancelHttp = new HttpClient(new ScriptedHandler()) { Timeout = Timeout.InfiniteTimeSpan })
+    using (var canceled = new CancellationTokenSource())
+    {
+        canceled.Cancel();
+        var target = Path.Combine(dlDir, "canceled.exe");
+        var wasCanceled = false;
+        try { await UpdateDownloader.DownloadAsync(cancelHttp, new Uri(artifactUrl), artifactSha, target, cancellationToken: canceled.Token); }
+        catch (OperationCanceledException) { wasCanceled = true; }
+        Assert(wasCanceled && !File.Exists(target), "cancellation aborts the download and leaves no file");
+    }
+
+    // Installer helper script: silent, per-user, waits for the old PID, relaunches only on demand.
+    var manualScript = UpdateInstaller.BuildScript(new UpdateInstallPlan(
+        @"C:\Users\me\AppData\Local\FairyAI\Updates\FairyAI_Setup_2.1.0.exe",
+        @"C:\Users\me\AppData\Local\Programs\仙灵\MyAiAssistant.exe",
+        @"C:\Users\me\AppData\Local\FairyAI\Updates\install.log", 4242, Relaunch: true, Quiet: false));
+    Assert(manualScript.Contains("WaitForExit(20000)", StringComparison.Ordinal) && manualScript.Contains("WaitForExit(600000)", StringComparison.Ordinal) &&
+           manualScript.Contains("Get-Process -Id 4242", StringComparison.Ordinal),
+        "the helper waits for the old process and caps the installer wait");
+    Assert(manualScript.Contains("-arguments '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SP-'", StringComparison.Ordinal) &&
+           !manualScript.Contains("/VERYSILENT", StringComparison.Ordinal),
+        "restart-and-install shows installer progress without prompts");
+    Assert(manualScript.Contains("System.Diagnostics.Process", StringComparison.Ordinal) && !manualScript.Contains("Start-Process", StringComparison.Ordinal),
+        "the helper uses Process.Start rather than Start-Process (which blocks in a hidden session)");
+    Assert(manualScript.Contains("if ($exitCode -eq 0 -and $true)", StringComparison.Ordinal) &&
+           manualScript.Contains("Start-UpdateProcess -file 'C:\\Users\\me\\AppData\\Local\\Programs\\仙灵\\MyAiAssistant.exe' -arguments '' -workingDirectory 'C:\\Users\\me\\AppData\\Local\\Programs\\仙灵'", StringComparison.Ordinal),
+        "the app is relaunched only after a successful install");
+    Assert(manualScript.Contains("Remove-Item -LiteralPath $PSCommandPath", StringComparison.Ordinal) &&
+           manualScript.Contains("'update failed: '", StringComparison.Ordinal), "the helper logs failures and removes itself");
+    var quietScript = UpdateInstaller.BuildScript(new UpdateInstallPlan(@"C:\X\setup.exe", @"C:\X\app.exe", @"C:\X\install.log", 1,
+        Relaunch: false, Quiet: true));
+    Assert(quietScript.Contains("-arguments '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SP-'", StringComparison.Ordinal) &&
+           quietScript.Contains("if ($exitCode -eq 0 -and $false)", StringComparison.Ordinal),
+        "exit install is fully silent and never relaunches");
+    Assert(UpdateInstaller.BuildScript(new UpdateInstallPlan(@"C:\it's\setup.exe", @"C:\it's\app.exe", @"C:\it's\install.log", 1,
+        Relaunch: false, Quiet: true)).Contains(@"'C:\it''s\setup.exe'", StringComparison.Ordinal), "single quotes in paths are escaped");
+    Assert(!UpdateInstaller.TryLaunch(new UpdateInstallPlan(@"C:\missing\setup.exe", @"C:\app.exe", Path.Combine(dlDir, "install.log"), 1, false, true)).Ok,
+        "the launcher refuses a missing installer without spawning a helper");
+    var notExe = Path.Combine(dlDir, "not-an-installer.txt");
+    await File.WriteAllTextAsync(notExe, "x");
+    Assert(!UpdateInstaller.TryLaunch(new UpdateInstallPlan(notExe, @"C:\app.exe", Path.Combine(dlDir, "install.log"), 1, false, true)).Ok,
+        "the launcher refuses a non-executable update file");
+}
+finally { Directory.Delete(autoRoot, true); }
+
 Console.WriteLine($"PASS: {checks} signed-update checks");
 
 sealed class FakeHandler : HttpMessageHandler
@@ -247,6 +571,31 @@ sealed class FakeHandler : HttpMessageHandler
         var response = new HttpResponseMessage(Code) { Content = new ByteArrayContent(Body) };
         response.Content.Headers.ContentType = new("application/json");
         return Task.FromResult(response);
+    }
+}
+sealed class ScriptedHandler : HttpMessageHandler
+{
+    private readonly Queue<Func<HttpRequestMessage, HttpResponseMessage>> _steps = new();
+    public int Requests { get; private set; }
+    public List<string> SeenUrls { get; } = new();
+    public ScriptedHandler Then(Func<HttpRequestMessage, HttpResponseMessage> step) { _steps.Enqueue(step); return this; }
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        Requests++;
+        SeenUrls.Add(request.RequestUri?.AbsoluteUri ?? "");
+        if (_steps.Count == 0) throw new InvalidOperationException("unexpected HTTP request " + request.RequestUri);
+        return Task.FromResult(_steps.Dequeue()(request));
+    }
+}
+sealed class StallingHandler : HttpMessageHandler
+{
+    private readonly TimeSpan _delay;
+    public StallingHandler(TimeSpan delay) => _delay = delay;
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        await Task.Delay(_delay, token);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
     }
 }
 sealed class BlockingHandler : HttpMessageHandler

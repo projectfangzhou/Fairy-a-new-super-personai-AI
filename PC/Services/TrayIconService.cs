@@ -18,6 +18,7 @@ public class TrayIconService : IDisposable
     private readonly Action _showDevicePairing;
     private readonly Action? _showDashboardAccess;
     private readonly Action? _showFairyCode;
+    private readonly Action? _showUpdates;
     private readonly string _logPath;
     private AdbControlWindow? _adbWindow;
 
@@ -30,7 +31,8 @@ public class TrayIconService : IDisposable
         Action showOllamaSetup,
         Action showDevicePairing,
         Action? showDashboardAccess = null,
-        Action? showFairyCode = null)
+        Action? showFairyCode = null,
+        Action? showUpdates = null)
     {
         _island = island;
         _setAutoStart = setAutoStart;
@@ -39,6 +41,7 @@ public class TrayIconService : IDisposable
         _showDevicePairing = showDevicePairing;
         _showDashboardAccess = showDashboardAccess;
         _showFairyCode = showFairyCode;
+        _showUpdates = showUpdates;
         _logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fairy.log");
     }
 
@@ -98,6 +101,13 @@ public class TrayIconService : IDisposable
             var dashboard = new ToolStripMenuItem("Agent 控制中心");
             dashboard.Click += (_, _) => _showDashboardAccess();
             menu.Items.Add(dashboard);
+        }
+
+        if (_showUpdates is not null)
+        {
+            var updates = new ToolStripMenuItem("检查更新");
+            updates.Click += (_, _) => _showUpdates();
+            menu.Items.Add(updates);
         }
 
         var harness = new ToolStripMenuItem("DeepSeek Harness 规划助手");

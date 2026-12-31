@@ -23,7 +23,26 @@
 			android:enabled="true"
 			android:exported="true"
 			android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+		<!-- Auto-update: the verified APK is staged under AppData/updates/ (Context.FilesDir/updates).
+		     FileProvider exposes exactly that folder to the system package installer as a content://
+		     URI with a temporary read grant; the provider itself is not exported. The authority uses
+		     ${applicationId} so debug/release builds with a different applicationId never collide. -->
+		<provider
+			android:name="androidx.core.content.FileProvider"
+			android:authorities="${applicationId}.fileprovider"
+			android:exported="false"
+			android:grantUriPermissions="true">
+			<meta-data
+				android:name="android.support.FILE_PROVIDER_PATHS"
+				android:resource="@xml/file_paths" />
+		</provider>
 	</application>
+
+	<!-- Auto-update: let the app hand a verified APK to the system installer. Android still requires
+	     the user to allow "install unknown apps" (API 26+) and confirm the installation; no silent
+	     install is possible or attempted. -->
+	<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
 	<!-- Network -->
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

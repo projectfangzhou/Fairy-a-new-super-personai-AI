@@ -126,13 +126,24 @@ public sealed class LinuxPaths
         ?? Environment.GetEnvironmentVariable("XDG_DATA_HOME")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
 
-    public static string ConfigFile => Path.Combine(ConfigHome, "fairyai", "config.json");
+    /// <summary>The app's own config directory (<c>~/.config/fairyai</c>); also where the shared
+    /// update service keeps its rollback state and auto-update preference.</summary>
+    public static string ConfigDirectory => Path.Combine(ConfigHome, "fairyai");
 
-    public static string LogFile => Path.Combine(DataHome, "fairyai", "fairy.log");
+    public static string ConfigFile => Path.Combine(ConfigDirectory, "config.json");
+
+    /// <summary>The app's own data directory (<c>~/.local/share/fairyai</c>).</summary>
+    public static string DataDirectory => Path.Combine(DataHome, "fairyai");
+
+    public static string LogFile => Path.Combine(DataDirectory, "fairy.log");
+
+    /// <summary>Where downloaded, SHA-256-verified update archives are staged
+    /// (<c>~/.local/share/fairyai/updates</c>). Linux never installs from here automatically.</summary>
+    public static string UpdatesDirectory => Path.Combine(DataDirectory, "updates");
 
     public static void Ensure()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(ConfigFile)!);
-        Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
+        Directory.CreateDirectory(ConfigDirectory);
+        Directory.CreateDirectory(DataDirectory);
     }
 }

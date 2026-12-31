@@ -7,8 +7,13 @@ using System.Text.RegularExpressions;
 
 namespace MyAiAssistant.Services;
 
+/// <summary>One platform entry of a verified manifest. The URL and SHA-256 are covered by the
+/// release signature; callers must still verify the downloaded bytes against <see cref="Sha256"/>.</summary>
+public sealed record UpdateRelease(string Platform, string Version, Uri Url, string Sha256);
+
 public sealed record VerifiedUpdateManifest(long Sequence, string Digest, DateTimeOffset ExpiresAt,
-    string? WindowsVersion);
+    string? WindowsVersion, UpdateRelease? WindowsRelease = null, string? UbuntuVersion = null,
+    UpdateRelease? UbuntuRelease = null);
 
 public static class SignedUpdateManifest
 {
@@ -146,24 +151,38 @@ public static class SignedUpdateManifest
         var key = DecodePublicKey(publicKey);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         string? windowsVersion = null;
+        UpdateRelease? windowsRelease = null;
+        string? ubuntuVersion = null;
+        UpdateRelease? ubuntuRelease = null;
         foreach (var release in releases.EnumerateArray())
         {
             Exact(release, "platform", "version", "url", "sha256", "signature");
             var platform = Text(release.GetProperty("platform"));
             var version = Text(release.GetProperty("version"));
+            var sha256 = Text(release.GetProperty("sha256"));
             if (platform is not ("windows" or "android" or "ubuntu") || !seen.Add(platform) ||
                 !Regex.IsMatch(version, @"\A[0-9A-Za-z][0-9A-Za-z._+\-]{0,63}\z") ||
-                !Regex.IsMatch(Text(release.GetProperty("sha256")), @"\A[a-f0-9]{64}\z"))
+                !Regex.IsMatch(sha256, @"\A[a-f0-9]{64}\z"))
                 throw new InvalidDataException("Invalid release fields.");
-            SafeUrl(Text(release.GetProperty("url")));
+            var releaseUrl = SafeUrl(Text(release.GetProperty("url")));
             if (!VerifySignature(key, Canonical(release, "signature"), DecodeBase64(Text(release.GetProperty("signature")), SignatureBytes)))
                 throw new InvalidDataException("Invalid release signature.");
-            if (platform == "windows") windowsVersion = version;
+            if (platform == "windows")
+            {
+                windowsVersion = version;
+                windowsRelease = new UpdateRelease(platform, version, releaseUrl, sha256);
+            }
+            else if (platform == "ubuntu")
+            {
+                ubuntuVersion = version;
+                ubuntuRelease = new UpdateRelease(platform, version, releaseUrl, sha256);
+            }
         }
         var canonical = Canonical(manifest);
         if (!VerifySignature(key, canonical, DecodeBase64(Text(envelope.GetProperty("signature")), SignatureBytes)))
             throw new InvalidDataException("Invalid envelope signature.");
-        return new(sequence, Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant(), expires, windowsVersion);
+        return new(sequence, Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant(), expires, windowsVersion,
+            windowsRelease, ubuntuVersion, ubuntuRelease);
     }
 
     // JSON.stringify emits non-ASCII strings literally; the default .NET encoder does not.

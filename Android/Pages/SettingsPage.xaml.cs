@@ -10,9 +10,22 @@ public partial class SettingsPage : ContentPage
     private readonly ITtsApiService _apiTts;
     private readonly LocalEmbeddingStore _localModels;
     private readonly IEmbeddingRuntime _embeddingRuntime;
+    private readonly SignedUpdateService _updates;
+    private readonly IUpdateInstaller _installer;
+    private bool _loadingUpdateUi;
+    private bool _updateActionBusy;
 
-    public SettingsPage(ITtsApiService apiTts, LocalEmbeddingStore localModels, IEmbeddingRuntime embeddingRuntime)
+    public SettingsPage(ITtsApiService apiTts, LocalEmbeddingStore localModels, IEmbeddingRuntime embeddingRuntime,
+        SignedUpdateService updates, IUpdateInstaller installer)
     {
+        // Assign before InitializeComponent: the auto-update CheckBox raises CheckedChanged while
+        // XAML is being inflated, and its handler must see the shared service, not null.
+        _apiTts = apiTts;
+        _localModels = localModels;
+        _embeddingRuntime = embeddingRuntime;
+        _updates = updates;
+        _installer = installer;
+        _loadingUpdateUi = true;
         try
         {
             InitializeComponent();
@@ -21,10 +34,10 @@ public partial class SettingsPage : ContentPage
         {
             System.Diagnostics.Debug.WriteLine($"SettingsPage XAML error: {ex}");
         }
-
-        _apiTts = apiTts;
-        _localModels = localModels;
-        _embeddingRuntime = embeddingRuntime;
+        finally
+        {
+            _loadingUpdateUi = false;
+        }
 
         Controls.GlassTabBar.AttachTo(this);
 
@@ -56,6 +69,7 @@ public partial class SettingsPage : ContentPage
                 FallbackLLMProviderPicker.Items.Add(provider);
 
             LoadConfig();
+            RefreshUpdateUi();
         }
         catch (Exception ex)
         {
@@ -485,5 +499,241 @@ public partial class SettingsPage : ContentPage
         Style(ThemeInkButton, theme == FairyTheme.Ink);
 
         ThemeDescriptionLabel.Text = FairyThemeInfo.Description(theme);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  软件更新：与 App 共用同一个 SignedUpdateService 实例。
+    //  这里只显示状态与按钮；发现新版本/安装提示只由 App 弹一次，
+    //  避免两处同时弹窗。
+    // ══════════════════════════════════════════════════════════════
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _updates.StateChanged -= OnUpdateStateChanged;
+        _updates.StateChanged += OnUpdateStateChanged;
+        _updates.DownloadProgress -= OnUpdateDownloadProgress;
+        _updates.DownloadProgress += OnUpdateDownloadProgress;
+        RefreshUpdateUi();
+    }
+
+    protected override void OnDisappearing()
+    {
+        _updates.StateChanged -= OnUpdateStateChanged;
+        _updates.DownloadProgress -= OnUpdateDownloadProgress;
+        base.OnDisappearing();
+    }
+
+    private void OnUpdateStateChanged(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(RefreshUpdateUi);
+
+    private void OnUpdateDownloadProgress(object? sender, UpdateDownloadProgress progress) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (!_updates.IsDownloading) return;
+            UpdateProgressBar.IsVisible = true;
+            UpdateProgressLabel.IsVisible = true;
+            if (_updates.DownloadTotalBytes is > 0)
+            {
+                UpdateProgressBar.Progress = _updates.DownloadProgressFraction ?? 0;
+                UpdateProgressLabel.Text =
+                    $"已下载 {FormatBytes(progress.BytesReceived)} / {FormatBytes(_updates.DownloadTotalBytes.Value)}";
+            }
+            else
+            {
+                UpdateProgressBar.Progress = 0;
+                UpdateProgressLabel.Text = $"已下载 {FormatBytes(progress.BytesReceived)}";
+            }
+        });
+
+    private void RefreshUpdateUi()
+    {
+        try
+        {
+            _loadingUpdateUi = true;
+            try { AutoUpdateCheckBox.IsChecked = _updates.AutoUpdateEnabled; }
+            finally { _loadingUpdateUi = false; }
+
+            UpdateCurrentVersionLabel.Text = $"当前版本：{_updates.CurrentVersion}";
+
+            var downloading = _updates.IsDownloading;
+            var checking = _updates.IsChecking;
+            var ready = _updates.IsReady && _updates.ReadyPath is { } readyPath && File.Exists(readyPath);
+            var available = _updates.AvailableVersion is not null && _updates.Status == "available";
+
+            UpdateProgressBar.IsVisible = downloading;
+            UpdateProgressLabel.IsVisible = downloading;
+            if (downloading)
+            {
+                UpdateProgressBar.Progress = _updates.DownloadProgressFraction ?? 0;
+                UpdateProgressLabel.Text = _updates.DownloadTotalBytes is > 0
+                    ? $"已下载 {FormatBytes(_updates.DownloadReceivedBytes)} / {FormatBytes(_updates.DownloadTotalBytes.Value)}"
+                    : $"已下载 {FormatBytes(_updates.DownloadReceivedBytes)}";
+            }
+            else
+            {
+                UpdateProgressBar.Progress = 0;
+                UpdateProgressLabel.Text = "";
+            }
+
+            UpdateCheckButton.IsEnabled = !downloading && !checking && !_updateActionBusy;
+            UpdateCheckButton.Text = checking ? "检查中…" : "检查更新";
+            UpdateDownloadButton.IsVisible = available && !ready;
+            UpdateDownloadButton.IsEnabled = available && !downloading && !checking && !_updateActionBusy;
+            UpdateInstallButton.IsVisible = ready;
+
+            UpdateStatusLabel.Text = BuildUpdateStatus(ready, downloading);
+            UpdateStatusLabel.TextColor = ready || _updates.Status == "current"
+                ? ThemeColors.ReadColor("Theme.Success")
+                : _updates.Status is "error" or "key-mismatch" or "uncomparable"
+                    ? ThemeColors.ReadColor("Theme.Error")
+                    : ThemeColors.ReadColor("Theme.TextSecondary");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"SettingsPage update UI error: {ex}");
+        }
+    }
+
+    private string BuildUpdateStatus(bool ready, bool downloading)
+    {
+        var version = _updates.ReadyVersion ?? _updates.AvailableVersion;
+        if (downloading)
+            return version is null ? "正在下载更新…" : $"正在下载更新 v{version}…";
+
+        if (ready)
+        {
+            var text = $"已下载并校验 v{_updates.ReadyVersion}，可以安装。点「安装更新」会打开系统安装器；Android 不允许静默安装，需要你确认。";
+            if (_updates.Status == "error" && _updates.LastError is { Length: > 0 })
+                text += $"（最近一次检查失败：{_updates.LastError}）";
+            return text;
+        }
+
+        if (!_updates.HasChecked && !_updates.IsChecking)
+            return "尚未检查更新。点「检查更新」获取最新版本。";
+        if (_updates.IsChecking)
+            return "正在检查更新…";
+
+        return _updates.Status switch
+        {
+            "available" when _updates.AutoUpdateEnabled && _updates.LastError is { Length: > 0 } =>
+                $"发现新版本 v{_updates.AvailableVersion}，但自动下载失败：{_updates.LastError} 可点「下载更新」重试。",
+            "available" when _updates.AutoUpdateEnabled =>
+                $"发现新版本 v{_updates.AvailableVersion}，正在准备下载…",
+            "available" =>
+                $"发现新版本 v{_updates.AvailableVersion}。自动更新已关闭，点「下载更新」手动下载并校验。",
+            "current" => $"已是最新版本（{_updates.CurrentVersion}）。",
+            "uncomparable" => _updates.LastError ?? $"无法比较版本号（当前 {_updates.CurrentVersion}），已停止更新检查。",
+            "key-mismatch" => _updates.LastError ?? "更新配置中的公钥与本应用固定的公钥不一致，已停止更新检查。",
+            "error" => $"检查更新失败：{_updates.LastError ?? "网络或清单校验失败"}",
+            "disabled" => "更新检查未启用：没有找到可用的更新配置（内置 updates.json 可能缺失）。",
+            _ => "尚未检查更新。",
+        };
+    }
+
+    private async void OnAutoUpdateChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (_loadingUpdateUi) return;
+        try
+        {
+            _updates.SetAutoUpdate(e.Value);
+        }
+        catch (Exception ex)
+        {
+            _loadingUpdateUi = true;
+            try { AutoUpdateCheckBox.IsChecked = _updates.AutoUpdateEnabled; }
+            finally { _loadingUpdateUi = false; }
+            await DisplayAlertAsync("自动更新", "没能保存自动更新开关：" + ex.Message, "知道了");
+            return;
+        }
+
+        RefreshUpdateUi();
+        // Turning the switch on while a verified new version is already known starts the download
+        // right away; turning it off leaves any existing manual download/install path untouched.
+        if (e.Value && _updates.AvailableVersion is not null && !_updates.IsReady && !_updates.IsDownloading)
+            await DownloadFromCardAsync();
+    }
+
+    private async void OnCheckUpdateClicked(object? sender, EventArgs e)
+    {
+        if (_updateActionBusy || _updates.IsChecking || _updates.IsDownloading) return;
+        _updateActionBusy = true;
+        RefreshUpdateUi();
+        try
+        {
+            // Auto-update on: check and download. Auto-update off: check only; the app shows the
+            // "new version available" notice and the user can download with the button below.
+            await _updates.CheckAndDownloadAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // Leaving the app cancels the pass; partial downloads are cleaned up by the service.
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("检查更新", "检查更新失败：" + ex.Message, "知道了");
+        }
+        finally
+        {
+            _updateActionBusy = false;
+            RefreshUpdateUi();
+        }
+    }
+
+    private async void OnDownloadUpdateClicked(object? sender, EventArgs e) => await DownloadFromCardAsync();
+
+    private async Task DownloadFromCardAsync()
+    {
+        if (_updateActionBusy || _updates.IsDownloading || _updates.IsChecking) return;
+        _updateActionBusy = true;
+        RefreshUpdateUi();
+        try
+        {
+            await _updates.DownloadAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled by app stop/dispose; the service removed the partial file.
+        }
+        catch (Exception ex)
+        {
+            // Manual download: report the readable failure here; the app only alerts on automatic
+            // download failures, so the user does not get the same error twice.
+            await DisplayAlertAsync("下载更新", ex.Message, "知道了");
+        }
+        finally
+        {
+            _updateActionBusy = false;
+            RefreshUpdateUi();
+        }
+    }
+
+    private async void OnInstallUpdateClicked(object? sender, EventArgs e)
+    {
+        var path = _updates.ReadyPath;
+        if (path is null || !File.Exists(path))
+        {
+            await DisplayAlertAsync("安装更新", "更新安装包不存在，请重新下载后再安装。", "知道了");
+            return;
+        }
+
+        var result = _installer.Install(path);
+        if (result.Status == UpdateInstallStatus.Started)
+        {
+            // System installer is now on top; Android asks the user to confirm there.
+            UpdateStatusLabel.Text = "已打开系统安装器，请在系统界面确认安装。安装完成后重新打开应用即可使用新版本。";
+            return;
+        }
+        // Missing "install unknown apps" permission (settings screen was opened), no installer,
+        // or a failure: all carry a readable message.
+        await DisplayAlertAsync("安装更新", result.Message, "知道了");
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes >= 1024L * 1024 * 1024) return $"{bytes / (1024.0 * 1024 * 1024):0.00} GB";
+        if (bytes >= 1024L * 1024) return $"{bytes / (1024.0 * 1024):0.0} MB";
+        if (bytes >= 1024) return $"{bytes / 1024.0:0} KB";
+        return $"{bytes} B";
     }
 }

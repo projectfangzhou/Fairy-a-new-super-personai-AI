@@ -37,6 +37,21 @@ public static class MauiProgram
         builder.Services.AddSingleton<IIntentAnalyzer, IntentAnalyzer>();
         builder.Services.AddSingleton<ISearchService, SearchService>();
 
+        // Real auto-update. One singleton so the app-level foreground loop and the settings card
+        // share the same state and the install prompt is shown by the app exactly once. The config
+        // file is bundled in the APK (Resources/Raw/updates.json -> assets/updates.json); AppData's
+        // updates.json, when present, overrides it. PinnedUpdateKey stays the trust anchor either way.
+        builder.Services.AddSingleton(sp => new SignedUpdateService(
+            AppInfo.Current.VersionString,
+            FileSystem.AppDataDirectory,
+            bundledConfig: LoadBundledUpdateConfigAsync));
+#if ANDROID
+        // Android cannot install silently; this opens the system installer / unknown-sources screen.
+        builder.Services.AddSingleton<IUpdateInstaller, AndroidUpdateInstaller>();
+#else
+        builder.Services.AddSingleton<IUpdateInstaller, UnsupportedUpdateInstaller>();
+#endif
+
         // Search backends, cheapest first: the engine Android already ships, then the plain-HTML
         // endpoint. Neither needs a key, so search works without any paid API.
 #if ANDROID
@@ -229,6 +244,30 @@ public static class MauiProgram
 #endif
 
         return builder.Build();
+    }
+
+    /// <summary>
+    /// Reads updates.json packaged as a MauiAsset in the APK (Resources/Raw/updates.json). Only
+    /// manifest_url + public_key come from here; the public key must still match PinnedUpdateKey.
+    /// A missing/unreadable asset returns null so the service reports "disabled" instead of crashing.
+    /// </summary>
+    private static async Task<byte[]?> LoadBundledUpdateConfigAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await FileSystem.OpenAppPackageFileAsync("updates.json");
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory, cancellationToken);
+            return memory.ToArray();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
 #if ANDROID

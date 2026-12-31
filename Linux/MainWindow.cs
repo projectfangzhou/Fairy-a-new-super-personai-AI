@@ -4,6 +4,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using MyAiAssistant.Services;
 using MyAiAssistant.Services.Theme;
 
 namespace FairyAI.Linux;
@@ -26,6 +27,20 @@ public sealed class MainWindow : Window
     private readonly TextBox _input;
     private readonly TextBlock _status;
     private readonly TextBlock _platform;
+
+    // Updates: checking, verifying and staging are the shared SignedUpdateService; Linux adds the
+    // XDG paths, a check loop that honours "自动检查并下载", and status text. Nothing here installs.
+    private readonly SignedUpdateService _updates;
+    private CancellationTokenSource? _autoCheck;
+    private CancellationTokenSource? _downloadStop;
+    private Task? _downloadTask;
+    private int _activeChecks;
+    private volatile bool _checked;
+    private bool _closed;
+    private string _page = "chat";
+    private TextBlock? _updateStatusText;
+    private Button? _updateCheckButton;
+    private Button? _updateDownloadButton;
 
     private ThemePalette _palette;
 
@@ -56,16 +71,47 @@ public sealed class MainWindow : Window
         _status = new TextBlock { FontSize = 12, Foreground = Brush(_palette.TextMuted), TextWrapping = TextWrapping.Wrap };
         _platform = new TextBlock { FontSize = 12, Foreground = Brush(_palette.TextMuted), TextWrapping = TextWrapping.Wrap };
 
+        // The shared service reads the bundled updates.json next to the executable (and an optional
+        // ~/.config/fairyai/updates.json override), compares the signed ubuntu release entry and
+        // stages the verified tar.gz under ~/.local/share/fairyai/updates. AutoUpdate mirrors the
+        // Linux config checkbox so both places agree; CheckAutomatically is the single Linux switch.
+        _updates = new SignedUpdateService(
+            LinuxUpdate.CurrentVersion(),
+            directory: LinuxPaths.ConfigDirectory,
+            updateDirectory: LinuxPaths.UpdatesDirectory);
+        _updates.AutoUpdate = config.Update.CheckAutomatically;
+        _updates.UpdateAvailable += OnUpdateAvailable;
+        _updates.UpdateReady += OnUpdateReady;
+        _updates.Changed += OnUpdateChanged;
+
         Content = BuildLayout();
         RefreshPlatformText();
+        RefreshUpdateStatusCore();
 
-        if (config.Update.CheckAutomatically) StartUpdateCheck();
+        if (config.Update.CheckAutomatically) StartAutoCheck();
 
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            StopAutoCheck();
+            try { _downloadStop?.Cancel(); } catch (ObjectDisposedException) { }
+            _updates.Dispose();
+        };
         Opened += (_, _) => _input.Focus();
     }
 
     private Control BuildLayout()
     {
+        // _status, _platform, _input and _transcript survive page and theme rebuilds. Avalonia
+        // refuses to add a control that still has a visual parent ("already has a visual parent"),
+        // and swapping Window.Content does not detach descendants of the old tree, so detach the
+        // reused controls from their previous parents first. Without this, 设置 → 返回对话 and the
+        // paper/ink toggle would throw instead of rebuilding.
+        Detach(_transcript);
+        Detach(_status);
+        Detach(_platform);
+        Detach(_input);
+
         var send = new Button { Content = "发送", Padding = new Thickness(18, 8), FontSize = 14 };
         send.Click += async (_, _) => await SendAsync();
 
@@ -234,11 +280,28 @@ public sealed class MainWindow : Window
 
     private void ShowChat()
     {
+        if (_page != "chat")
+        {
+            // 设置页会整页替换 Content；回对话时要重新搭回顶栏与输入区，否则只剩设置面板。
+            _page = "chat";
+            _updateStatusText = null;
+            _updateCheckButton = null;
+            _updateDownloadButton = null;
+            Content = BuildLayout();
+            RefreshPlatformText();
+            RefreshUpdateStatusCore();
+            return;
+        }
         SetStatus(_config.LLM.IsUsable ? "对话" : "还没有配置模型，先去设置里填。");
     }
 
     private void ShowSettings()
     {
+        _page = "settings";
+        _updateStatusText = null;
+        _updateCheckButton = null;
+        _updateDownloadButton = null;
+
         var panel = new StackPanel { Spacing = 12, Margin = new Thickness(24) };
 
         TextBox Field(string label, string value, bool secret = false)
@@ -250,6 +313,20 @@ public sealed class MainWindow : Window
             panel.Children.Add(row);
             return box;
         }
+
+        var back = new Button { Content = "返回对话", Padding = new Thickness(14, 8), FontSize = 13 };
+        back.Click += (_, _) => ShowChat();
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        header.Children.Add(new TextBlock
+        {
+            Text = "设置",
+            FontSize = 18,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = Brush(_palette.TextPrimary),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        header.Children.Add(back);
+        panel.Children.Add(header);
 
         panel.Children.Add(new TextBlock
         {
@@ -283,7 +360,64 @@ public sealed class MainWindow : Window
         };
         panel.Children.Add(save);
 
+        // ---------------------------------------------------------------- updates
+        panel.Children.Add(new TextBlock
+        {
+            Text = "更新",
+            FontSize = 16,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = Brush(_palette.TextPrimary)
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"当前版本 {LinuxUpdate.CurrentVersion()}。更新检查读取随包的 {LinuxUpdate.ConfigFileName}" +
+                   $"（签名清单 {LinuxUpdate.DefaultManifestUrl}）；下载的 tar.gz 经 SHA-256 校验后只暂存到 " +
+                   $"{LinuxPaths.UpdatesDirectory}。Linux 预览版不自动安装、不自动解压或覆盖当前程序。",
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Brush(_palette.TextMuted)
+        });
+
+        var autoCheck = new CheckBox
+        {
+            Content = "自动检查并下载更新（启动时检查一次，之后每 6 小时）",
+            IsChecked = _config.Update.CheckAutomatically
+        };
+        autoCheck.IsCheckedChanged += (_, _) => ApplyAutoUpdateToggle(autoCheck.IsChecked == true);
+        panel.Children.Add(autoCheck);
+
+        var updateStatus = new TextBlock
+        {
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Brush(_palette.TextMuted)
+        };
+        _updateStatusText = updateStatus;
+        panel.Children.Add(updateStatus);
+
+        var check = new Button { Content = "检查更新", Padding = new Thickness(14, 8), FontSize = 13 };
+        check.Click += async (_, _) =>
+        {
+            if (Checking) return;
+            await CheckForUpdatesAsync(CancellationToken.None);
+        };
+        _updateCheckButton = check;
+
+        var download = new Button { Content = "下载更新", Padding = new Thickness(14, 8), FontSize = 13 };
+        download.Click += async (_, _) =>
+        {
+            if (!download.IsEnabled) return;
+            await EnsureDownloadAsync();
+        };
+        _updateDownloadButton = download;
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        row.Children.Add(check);
+        row.Children.Add(download);
+        panel.Children.Add(row);
+
         Content = new ScrollViewer { Content = panel };
+        RefreshUpdateStatusCore();
     }
 
     // ------------------------------------------------------------------ theme and status
@@ -327,21 +461,222 @@ public sealed class MainWindow : Window
     private static IBrush Brush(string hex) =>
         new SolidColorBrush(Color.Parse(hex));
 
+    /// <summary>Removes a reused control from whatever panel/content host currently owns it so a
+    /// rebuilt layout can attach it again.</summary>
+    private static void Detach(Control control)
+    {
+        switch (control.Parent)
+        {
+            case Panel panel:
+                panel.Children.Remove(control);
+                break;
+            case Decorator decorator:
+                if (ReferenceEquals(decorator.Child, control)) decorator.Child = null;
+                break;
+            case ContentControl content:
+                if (ReferenceEquals(content.Content, control)) content.Content = null;
+                break;
+        }
+    }
+
     // ------------------------------------------------------------------ updates
 
-    private async void StartUpdateCheck()
+    /// <summary>
+    /// Linux owns its check timer so "自动检查并下载更新" can be turned off without restarting:
+    /// the shared service only offers Start() (no Stop), and its Start() would keep checking after
+    /// the user unchecked the box. Semantics match the shared service: check at startup, then
+    /// every six hours; a found update is auto-downloaded only when automatic updates are on.
+    /// </summary>
+    private bool Checking => Volatile.Read(ref _activeChecks) > 0;
+
+    private void StartAutoCheck()
+    {
+        if (_closed || _autoCheck is not null) return;
+        _autoCheck = new CancellationTokenSource();
+        _ = AutoCheckLoopAsync(_autoCheck.Token);
+    }
+
+    private void StopAutoCheck()
+    {
+        var cts = _autoCheck;
+        _autoCheck = null;
+        try { cts?.Cancel(); } catch (ObjectDisposedException) { }
+        cts?.Dispose();
+    }
+
+    private async Task AutoCheckLoopAsync(CancellationToken token)
     {
         try
         {
-            var service = new MyAiAssistant.Services.SignedUpdateService(
-                typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "0.0.0");
-            service.UpdateAvailable += version => Dispatcher.UIThread.Post(() =>
-                SetStatus($"发现新版本 {version}。签名已核对；更新由你决定装不装。"));
-            await service.CheckOnceAsync();
+            while (!token.IsCancellationRequested)
+            {
+                await CheckForUpdatesAsync(token);
+                await Task.Delay(SignedUpdateService.CheckInterval, token);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Program.Log("更新：自动检查循环异常 " + ex.GetType().Name + ": " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Checks the signed manifest once. Automatic download is started after the check when
+    /// automatic updates are on; with them off the settings page offers 「下载更新」 instead.
+    /// No path here unpacks, replaces, or runs the downloaded archive.
+    /// </summary>
+    private async Task CheckForUpdatesAsync(CancellationToken cancellationToken)
+    {
+        if (_closed) return;
+        Interlocked.Increment(ref _activeChecks);
+        RefreshUpdateStatus();
+        Program.Log("更新：开始检查（当前版本 " + _updates.CurrentVersion + "）");
+        var checkedOk = false;
+        var canceled = false;
+        try
+        {
+            await _updates.CheckOnceAsync(cancellationToken);
+            _checked = true;
+            checkedOk = true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || _closed)
+        {
+            canceled = true;
         }
         catch (Exception ex)
         {
-            Program.Log("更新检查失败：" + ex.Message);
+            Program.Log("更新：检查异常 " + ex.GetType().Name + ": " + ex.Message);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _activeChecks);
+        }
+        if (canceled)
+        {
+            Program.Log("更新：检查已取消");
+        }
+        else
+        {
+            Program.Log("更新：检查结束，状态 " + _updates.Status +
+                (_updates.AvailableVersion is { } available ? "，可用版本 " + available : ""));
+        }
+        RefreshUpdateStatus();
+        if (checkedOk && !_closed) EnsureAutoDownload();
+    }
+
+    /// <summary>Starts the background download only when auto-updates are on and a newer release is
+    /// known but neither downloading nor already staged. Failures wait for a manual retry.</summary>
+    private void EnsureAutoDownload()
+    {
+        if (_closed || !_updates.AutoUpdate) return;
+        // Only a check that ended in "available" may start or retry a download; a failed check
+        // must not silently reuse an older availability from the last successful check.
+        if (_updates.Status != "available") return;
+        if (_updates.AvailableVersion is null || _updates.IsReady || _updates.IsDownloading) return;
+        Program.Log("更新：开始自动下载 " + _updates.AvailableVersion);
+        _ = EnsureDownloadAsync(automatic: true);
+    }
+
+    /// <summary>One download at a time: update-check completion and the settings button can race,
+    /// and the shared service would otherwise hash the staged file twice for the same version.
+    /// Automatic downloads get a cancellation source so turning auto-updates off stops the
+    /// download instead of merely hiding it; a manual download is left alone.</summary>
+    private Task EnsureDownloadAsync(bool automatic = false)
+    {
+        if (_downloadTask is { IsCompleted: false }) return _downloadTask;
+        var token = CancellationToken.None;
+        if (automatic)
+        {
+            _downloadStop?.Dispose();
+            _downloadStop = new CancellationTokenSource();
+            token = _downloadStop.Token;
+        }
+        _downloadTask = DownloadUpdateAsync(token);
+        return _downloadTask;
+    }
+
+    private async Task DownloadUpdateAsync(CancellationToken cancellationToken)
+    {
+        var service = _updates;
+        try
+        {
+            var ok = await service.DownloadAsync(cancellationToken);
+            if (ok) Program.Log("更新：下载并校验完成：" + (service.ReadyPath ?? ""));
+            else Program.Log("更新：下载未完成 — " + (service.DownloadError ?? "未知原因"));
+        }
+        catch (OperationCanceledException) when (!_closed)
+        {
+            Program.Log("更新：下载已取消");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Program.Log("更新：下载异常 " + ex.GetType().Name + ": " + ex.Message);
+        }
+        RefreshUpdateStatus();
+    }
+
+    private void ApplyAutoUpdateToggle(bool enabled)
+    {
+        if (_closed) return;
+        if (_config.Update.CheckAutomatically == enabled && _updates.AutoUpdate == enabled) return;
+        _config.Update.CheckAutomatically = enabled;
+        _config.Save();
+        _updates.AutoUpdate = enabled;
+        Program.Log("更新：自动检查并下载 " + (enabled ? "已开启" : "已关闭"));
+        if (enabled)
+        {
+            StartAutoCheck();
+            // A release found while auto was off may already be known to the service; the periodic
+            // loop checks again but the "new version" notice is deduplicated, so download explicitly.
+            EnsureAutoDownload();
+        }
+        else
+        {
+            StopAutoCheck();
+            // Turning auto off also stops an automatic download in flight; the verified archive is
+            // not staged mid-way, and the settings page then offers 下载更新 / 重试下载.
+            try { _downloadStop?.Cancel(); } catch (ObjectDisposedException) { }
+        }
+        RefreshUpdateStatus();
+    }
+
+    private void OnUpdateAvailable(string version)
+    {
+        Program.Log("更新：发现新版本 " + version + "，签名已核对");
+        RefreshUpdateStatus();
+    }
+
+    private void OnUpdateReady(string version)
+    {
+        Program.Log("更新：" + version + " 已下载并通过 SHA-256 校验，文件 " + (_updates.ReadyPath ?? "?"));
+        RefreshUpdateStatus();
+    }
+
+    private void OnUpdateChanged() => RefreshUpdateStatus();
+
+    private void RefreshUpdateStatus()
+    {
+        if (_closed) return;
+        if (Dispatcher.UIThread.CheckAccess()) RefreshUpdateStatusCore();
+        else Dispatcher.UIThread.Post(RefreshUpdateStatusCore);
+    }
+
+    /// <summary>Renders the shared service's state into the chat status bar or the settings page.
+    /// Must run on the UI thread.</summary>
+    private void RefreshUpdateStatusCore()
+    {
+        if (_closed) return;
+        var text = LinuxUpdate.Describe(LinuxUpdate.Capture(_updates, Checking, _checked));
+        if (_page == "chat") _status.Text = text;
+        if (_updateStatusText is not null) _updateStatusText.Text = text;
+        if (_updateCheckButton is not null) _updateCheckButton.IsEnabled = !Checking;
+        if (_updateDownloadButton is not null)
+        {
+            var canDownload = _updates.AvailableVersion is not null && !_updates.IsDownloading && !_updates.IsReady;
+            _updateDownloadButton.IsEnabled = canDownload;
+            _updateDownloadButton.Content = _updates.DownloadState == "failed" ? "重试下载" : "下载更新";
         }
     }
 }

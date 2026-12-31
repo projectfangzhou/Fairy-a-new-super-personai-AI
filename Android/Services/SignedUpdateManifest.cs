@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace FairyAI_Android.Services;
 
 public sealed record VerifiedUpdateManifest(long Sequence, string Digest, DateTimeOffset ExpiresAt,
-    string? AndroidVersion);
+    string? AndroidVersion, string? AndroidUrl = null, string? AndroidSha256 = null);
 
 // Protocol mirrored from the PC SignedUpdateManifest; cryptography is managed for Android.
 public static class SignedUpdateManifest
@@ -143,24 +143,35 @@ public static class SignedUpdateManifest
         var key = DecodeBase64(publicKey, PublicKeyBytes);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         string? androidVersion = null;
+        string? androidUrl = null;
+        string? androidSha256 = null;
         foreach (var release in releases.EnumerateArray())
         {
             Exact(release, "platform", "version", "url", "sha256", "signature");
             var platform = Text(release.GetProperty("platform"));
             var version = Text(release.GetProperty("version"));
+            var releaseUrl = Text(release.GetProperty("url"));
+            var releaseSha256 = Text(release.GetProperty("sha256"));
             if (platform is not ("windows" or "android" or "ubuntu") || !seen.Add(platform) ||
                 !Regex.IsMatch(version, @"\A[0-9A-Za-z][0-9A-Za-z._+\-]{0,63}\z") ||
-                !Regex.IsMatch(Text(release.GetProperty("sha256")), @"\A[a-f0-9]{64}\z"))
+                !Regex.IsMatch(releaseSha256, @"\A[a-f0-9]{64}\z"))
                 throw new InvalidDataException("Invalid release fields.");
-            SafeUrl(Text(release.GetProperty("url")));
+            SafeUrl(releaseUrl);
             if (!VerifySignature(key, Canonical(release, "signature"), DecodeBase64(Text(release.GetProperty("signature")), SignatureBytes)))
                 throw new InvalidDataException("Invalid release signature.");
-            if (platform == "android") androidVersion = version;
+            if (platform == "android")
+            {
+                // Only exposed after this release's signature has been checked.
+                androidVersion = version;
+                androidUrl = releaseUrl;
+                androidSha256 = releaseSha256;
+            }
         }
         var canonical = Canonical(manifest);
         if (!VerifySignature(key, canonical, DecodeBase64(Text(envelope.GetProperty("signature")), SignatureBytes)))
             throw new InvalidDataException("Invalid envelope signature.");
-        return new(sequence, Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant(), expires, androidVersion);
+        return new(sequence, Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant(), expires,
+            androidVersion, androidUrl, androidSha256);
     }
 
     // JSON.stringify emits non-ASCII strings literally; the default .NET encoder does not.

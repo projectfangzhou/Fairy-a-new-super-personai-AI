@@ -25,6 +25,19 @@
     <!-- 更新检查复用签名验证：Linux 的更新包同样必须由仙灵签名，不能凭空信任一个 URL。 -->
     <Compile Include="..\PC\Services\SignedUpdateManifest.cs" Link="Shared\SignedUpdateManifest.cs" />
     <Compile Include="..\PC\Services\SignedUpdateService.cs" Link="Shared\SignedUpdateService.cs" />
+    <Compile Include="..\PC\Services\UpdateDownloader.cs" Link="Shared\UpdateDownloader.cs" />
+    <Compile Include="..\PC\Services\UpdatePreferences.cs" Link="Shared\UpdatePreferences.cs" />
     <Compile Include="..\PC\Services\PinnedUpdateKey.cs" Link="Shared\PinnedUpdateKey.cs" />
+    <!-- SignedUpdateService 的默认构造参数引用 UpdateInstaller.TryLaunch/UpdateInstallPlan，所以类型
+         必须在场才能编译。Linux 上 TryStartInstall 在非 Windows 分支直接拒绝，永远不会走到安装器；
+         Linux 窗口也从不调用 TryStartInstall/TryStartInstallOnExit，这个 PowerShell 助手在 Linux 包
+         里是不可达的编译依赖，不是安装路径。 -->
+    <Compile Include="..\PC\Services\UpdateInstaller.cs" Link="Shared\UpdateInstaller.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 与 PC 安装包完全同一份 updates.json（manifest_url + 公钥）。复制到构建输出与 publish 目录，
+         下一次打 Linux tar 包时随 publish 目录一起带上；已发布的 alpha.2 归档不含本文件。 -->
+    <None Update="updates.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

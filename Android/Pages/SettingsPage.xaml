@@ -461,7 +461,7 @@
                            TextColor="{DynamicResource Theme.TextPrimary}"
                            FontSize="20"
                            FontAttributes="Bold"/>
-                    <Label Text="配对电脑、读取电脑任务摘要、允许手机屏幕操作，都挪到了「看板 → 设备连接」。这里只保留外观、模型与语音这些偏好。"
+                    <Label Text="配对电脑、读取电脑任务摘要、允许手机屏幕操作，都挪到了「看板 → 设备连接」。这里只保留外观、模型、语音与软件更新这些偏好。"
                            TextColor="{DynamicResource Theme.TextSecondary}"
                            FontSize="13"/>
                     <Button Text="打开设备连接"
@@ -472,6 +472,90 @@
                             CornerRadius="10"
                             HeightRequest="48"
                             Clicked="OnOpenDevices"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ═══ 软件更新：与 App 共用同一个 SignedUpdateService 实例 ═══ -->
+            <Border BackgroundColor="{DynamicResource Theme.SurfaceCard}"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1"
+                    Stroke="{DynamicResource BorderBrush}"
+                    Padding="16">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="软件更新"
+                           TextColor="{DynamicResource Theme.TextPrimary}"
+                           FontSize="20"
+                           FontAttributes="Bold"/>
+
+                    <Label x:Name="UpdateCurrentVersionLabel"
+                           Text="当前版本：—"
+                           TextColor="{DynamicResource Theme.TextSecondary}"
+                           FontSize="13"/>
+
+                    <HorizontalStackLayout Spacing="12">
+                        <CheckBox x:Name="AutoUpdateCheckBox"
+                                  WidthRequest="24"
+                                  HeightRequest="24"
+                                  MinimumWidthRequest="48"
+                                  MinimumHeightRequest="48"
+                                  IsChecked="True"
+                                  Color="{DynamicResource Theme.Accent}"
+                                  CheckedChanged="OnAutoUpdateChanged"/>
+                        <Label Text="自动更新（发现新版本后自动下载并校验）"
+                               TextColor="{DynamicResource Theme.TextPrimary}"
+                               FontSize="14"
+                               VerticalOptions="Center"/>
+                    </HorizontalStackLayout>
+
+                    <Label x:Name="UpdateStatusLabel"
+                           Text="尚未检查更新。"
+                           TextColor="{DynamicResource Theme.TextSecondary}"
+                           FontSize="13"/>
+
+                    <ProgressBar x:Name="UpdateProgressBar"
+                                 Progress="0"
+                                 HeightRequest="4"
+                                 IsVisible="False"
+                                 BackgroundColor="{DynamicResource Theme.SurfaceTile}"/>
+
+                    <Label x:Name="UpdateProgressLabel"
+                           Text=""
+                           TextColor="{DynamicResource Theme.TextMuted}"
+                           FontSize="11"
+                           IsVisible="False"/>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <Button Grid.Column="0"
+                                x:Name="UpdateCheckButton"
+                                Text="检查更新"
+                                BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
+                                TextColor="{DynamicResource Theme.TextPrimary}"
+                                CornerRadius="10"
+                                HeightRequest="48"
+                                Clicked="OnCheckUpdateClicked"/>
+                        <Button Grid.Column="1"
+                                x:Name="UpdateDownloadButton"
+                                Text="下载更新"
+                                BackgroundColor="{DynamicResource Theme.SurfaceRaised}"
+                                TextColor="{DynamicResource Theme.TextPrimary}"
+                                CornerRadius="10"
+                                HeightRequest="48"
+                                IsVisible="False"
+                                Clicked="OnDownloadUpdateClicked"/>
+                    </Grid>
+
+                    <Button x:Name="UpdateInstallButton"
+                            Text="安装更新"
+                            BackgroundColor="{DynamicResource Theme.Accent}"
+                            TextColor="{DynamicResource Theme.TextOnAccent}"
+                            CornerRadius="10"
+                            HeightRequest="48"
+                            IsVisible="False"
+                            Clicked="OnInstallUpdateClicked"/>
+
+                    <Label Text="更新清单由 ECDSA P-256 签名，公钥固定在本应用内；安装包下载后按 SHA-256 校验。Android 不允许静默安装：点「安装更新」会打开系统安装器，由你确认。清单验签不等于 APK 代码签名，APK 仍由发布密钥签名。"
+                           TextColor="{DynamicResource Theme.TextMuted}"
+                           FontSize="11"/>
                 </VerticalStackLayout>
             </Border>
 

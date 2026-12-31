@@ -1,7 +1,9 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 using FairyAI.Linux;
+using MyAiAssistant.Services;
 using MyAiAssistant.Services.Theme;
 
 namespace Linux.Tests;
@@ -29,6 +31,7 @@ internal static class Program
         {
             PlatformFacts(root);
             ConfigRoundTrip(root);
+            UpdateWiring(root);
             SecretAtRest(root);
             ChatSessionRules();
             DashboardSurface(root);
@@ -135,6 +138,222 @@ internal static class Program
         Check(recovered.LLM.Provider == "DeepSeek", "a broken config falls back to defaults");
         Check(Directory.GetFiles(root, "config.json.bad-*").Length == 1,
             "and the broken file is quarantined instead of being lost");
+    }
+
+    // ------------------------------------------------------------------ updates
+
+    private static void UpdateWiring(string root)
+    {
+        // --- version comparison: informational version, not AssemblyVersion ---
+        var asm = typeof(Program).Assembly;
+        Check(asm.GetName().Version?.ToString() == "3.0.0.0",
+            "the test assembly's numeric version is 3.0.0.0, like the Linux app's");
+        Check(LinuxUpdate.CurrentVersion(asm) == "3.0.0-alpha.2",
+            "the update version comes from AssemblyInformationalVersion, not AssemblyVersion");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0-alpha.1") == true,
+            "alpha.2 is newer than alpha.1");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.10", "3.0.0-alpha.2") == true,
+            "alpha.10 is newer than alpha.2");
+        Check(SignedUpdateService.IsNewer("3.0.0-beta.1", "3.0.0-alpha.9") == true,
+            "beta.1 is newer than alpha.9");
+        Check(SignedUpdateService.IsNewer("3.0.0", "3.0.0-rc.1") == true,
+            "stable is newer than its release candidate");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0-alpha.2") == false,
+            "the same version is not an update");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.1", "3.0.0-alpha.2") == false,
+            "an older manifest does not offer an update");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", "3.0.0.0") == false,
+            "the old AssemblyVersion 3.0.0.0 bug: as a stable 3.0.0.0, alpha.2 would never look newer");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.3", LinuxUpdate.CurrentVersion(asm)) == true,
+            "a newer alpha than the informational version is offered");
+        Check(SignedUpdateService.IsNewer("3.0.0-alpha.2", LinuxUpdate.CurrentVersion(asm)) == false,
+            "the current informational version is not re-offered");
+        Check(SignedUpdateService.IsNewer("not-a-version", LinuxUpdate.CurrentVersion(asm)) is null,
+            "an unparseable manifest version fails closed");
+
+        // --- repo facts: bundled config, csproj, source wiring ---
+        var repo = RepoRoot();
+        var linuxConfigPath = Path.Combine(repo, "Linux", "updates.json");
+        var pcConfigPath = Path.Combine(repo, "PC", "Installer", "updates.json");
+        Check(File.Exists(linuxConfigPath), "Linux/updates.json exists");
+        var linuxConfigBytes = File.ReadAllBytes(linuxConfigPath);
+        var pcConfigBytes = File.ReadAllBytes(pcConfigPath);
+        Check(linuxConfigBytes.SequenceEqual(pcConfigBytes),
+            "Linux/updates.json is identical to PC/Installer/updates.json");
+        using (var document = JsonDocument.Parse(linuxConfigBytes))
+        {
+            var manifestUrl = document.RootElement.GetProperty("manifest_url").GetString();
+            var publicKey = document.RootElement.GetProperty("public_key").GetString();
+            Check(manifestUrl == LinuxUpdate.DefaultManifestUrl,
+                "the bundled manifest URL is the real signed manifest");
+            Check(manifestUrl == "https://projectark-fairy.de5.net/update-manifest.json",
+                "and not the old /updates/linux.json path");
+            Check(publicKey == PinnedUpdateKey.Base64,
+                "the bundled key equals the key compiled into the client");
+        }
+
+        // The manifest copy deployed with the site is signed by the pinned key and carries the
+        // ubuntu release the Linux service would pick. Verified offline against its issuedAt time
+        // so the check does not become a time bomb when the manifest is rotated; the live HTTPS
+        // endpoint itself is not contacted by this test.
+        var deployedManifest = File.ReadAllBytes(Path.Combine(repo, "site", "update-manifest.json"));
+        using (var raw = JsonDocument.Parse(deployedManifest))
+        {
+            var issuedAt = DateTimeOffset.Parse(
+                raw.RootElement.GetProperty("manifest").GetProperty("issuedAt").GetString()!,
+                System.Globalization.CultureInfo.InvariantCulture);
+            var verified = SignedUpdateManifest.Verify(deployedManifest, PinnedUpdateKey.Base64, issuedAt);
+            var ubuntu = verified.UbuntuRelease;
+            Check(ubuntu is not null && ubuntu.Platform == "ubuntu" && verified.UbuntuVersion == ubuntu.Version,
+                "the site manifest carries a signed ubuntu release for the Linux client");
+            Check(ubuntu is not null && ubuntu.Sha256.Length == 64 &&
+                  ubuntu.Url.AbsoluteUri.StartsWith("https://", StringComparison.Ordinal),
+                "the ubuntu release has a public HTTPS URL and a SHA-256");
+            Check(ubuntu is not null &&
+                  ubuntu.Url.AbsoluteUri.EndsWith("/FairyAI-Linux-" + ubuntu.Version + "-linux-x64.tar.gz", StringComparison.Ordinal),
+                "the release asset name matches the staged archive name FairyAI-Linux-<version>-linux-x64.tar.gz");
+            Check(ubuntu is not null && SignedUpdateService.IsNewer(ubuntu.Version, LinuxUpdate.CurrentVersion(asm)) is not null,
+                "the published ubuntu version can be ordered against the running informational version");
+        }
+
+        var csproj = File.ReadAllText(Path.Combine(repo, "Linux", "Linux.csproj"));
+        Check(csproj.Contains("<Version>3.0.0-alpha.2</Version>", StringComparison.Ordinal),
+            "Linux.csproj carries the prerelease informational version 3.0.0-alpha.2");
+        Check(csproj.Contains("CopyToOutputDirectory=\"PreserveNewest\"", StringComparison.Ordinal) &&
+              csproj.Contains("CopyToPublishDirectory=\"PreserveNewest\"", StringComparison.Ordinal),
+            "updates.json is copied to the build output and publish directory (so the next tar carries it)");
+        Check(csproj.Contains("UpdateDownloader.cs", StringComparison.Ordinal) &&
+              csproj.Contains("UpdatePreferences.cs", StringComparison.Ordinal),
+            "the Linux project links the downloader and preferences the shared service needs");
+
+        var windowSource = File.ReadAllText(Path.Combine(repo, "Linux", "MainWindow.cs"));
+        Check(windowSource.Contains("LinuxUpdate.CurrentVersion()", StringComparison.Ordinal),
+            "the window passes the informational version to the update service");
+        Check(!windowSource.Contains("GetName().Version", StringComparison.Ordinal),
+            "the window no longer compares against AssemblyVersion 3.0.0.0");
+        Check(!windowSource.Contains("TryStartInstall(", StringComparison.Ordinal) &&
+              !windowSource.Contains("UpdateInstaller.", StringComparison.Ordinal),
+            "the Linux window never calls the installer path");
+        Check(!windowSource.Contains("Update.ManifestUrl", StringComparison.Ordinal) &&
+              !windowSource.Contains(".Update.ManifestUrl", StringComparison.Ordinal),
+            "the check never reads the legacy Update.ManifestUrl config field");
+
+        // --- config: corrected default + old config compatibility ---
+        var defaults = new LinuxConfig();
+        Check(defaults.Update.ManifestUrl == LinuxUpdate.DefaultManifestUrl,
+            "the config's ManifestUrl default points at the real manifest, not /updates/linux.json");
+        Check(!defaults.Update.ManifestUrl.Contains("/updates/linux.json", StringComparison.Ordinal),
+            "the old misleading ManifestUrl default is corrected");
+        Check(defaults.Update.CheckAutomatically, "automatic update checks/downloads are on by default");
+
+        var legacyPath = Path.Combine(root, "legacy-update-config.json");
+        File.WriteAllText(legacyPath,
+            "{\"Update\":{\"ManifestUrl\":\"https://projectark-fairy.de5.net/updates/linux.json\",\"CheckAutomatically\":false}}");
+        var legacy = LinuxConfig.Load(legacyPath);
+        Check(!legacy.Update.CheckAutomatically, "an old config's auto-update choice still loads");
+        Check(legacy.Update.ManifestUrl == "https://projectark-fairy.de5.net/updates/linux.json",
+            "the legacy ManifestUrl field round-trips for compatibility");
+
+        // --- XDG locations handed to the shared service ---
+        Check(LinuxPaths.ConfigDirectory == Path.Combine(LinuxPaths.ConfigHome, "fairyai"),
+            "the service's state directory is ~/.config/fairyai");
+        Check(LinuxPaths.UpdatesDirectory == Path.Combine(LinuxPaths.DataHome, "fairyai", "updates"),
+            "staged archives go under ~/.local/share/fairyai/updates");
+
+        // --- constructing the shared service with Linux paths and preferences ---
+        var configDirectory = LinuxPaths.ConfigDirectory;
+        var updatesDirectory = LinuxPaths.UpdatesDirectory;
+        using (var service = new SignedUpdateService(
+                   LinuxUpdate.CurrentVersion(asm),
+                   directory: configDirectory,
+                   updateDirectory: updatesDirectory))
+        {
+            Check(service.CurrentVersion == "3.0.0-alpha.2", "the service compares the informational version");
+            Check(service.AutoUpdate, "automatic downloading is on by default in the shared preferences");
+            Check(service.Status == "disabled" && service.AvailableVersion is null && service.DownloadState == "idle" &&
+                  service.ReadyPath is null && service.DownloadError is null,
+                "a fresh service with no bundled/override config performs no check and stays idle");
+            var captured = LinuxUpdate.Capture(service, checking: true);
+            Check(captured.CurrentVersion == "3.0.0-alpha.2" && captured.Status == "disabled" && captured.Checking,
+                "Capture reflects the shared service state");
+            Check(!service.TryStartInstall(relaunch: false, quiet: true, out var installMessage),
+                "nothing is installed when no verified archive is ready");
+            Check(installMessage.Contains("没有已下载", StringComparison.Ordinal),
+                "the refusal names the missing verified download: " + installMessage);
+            service.AutoUpdate = false;
+            Check(!service.AutoUpdate && File.Exists(Path.Combine(configDirectory, UpdatePreferenceStore.FileName)),
+                "the auto-update choice persists under the Linux config directory");
+        }
+        using (var reloaded = new SignedUpdateService(
+                   LinuxUpdate.CurrentVersion(asm),
+                   directory: configDirectory,
+                   updateDirectory: updatesDirectory))
+        {
+            Check(!reloaded.AutoUpdate, "a new service reads the persisted Linux auto-update choice");
+            reloaded.AutoUpdate = true;
+        }
+
+        // --- status text: every state the window can show ---
+        const string currentVersion = "3.0.0-alpha.2";
+        const string nextVersion = "3.0.0-alpha.3";
+        const string archivePath = "/home/me/.local/share/fairyai/updates/FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz";
+        var idle = new LinuxUpdateState(currentVersion, "disabled", null, "idle", null, null, 0, null, true);
+        Check(LinuxUpdate.Describe(idle) == "尚未检查更新。", "an idle state says no check has run");
+        Check(LinuxUpdate.Describe(idle with { Checking = true }) == "正在检查更新…", "checking is visible in the status line");
+        Check(LinuxUpdate.Describe(idle with { Status = "current" }) == "已是最新版本（v3.0.0-alpha.2）。",
+            "up-to-date names the running informational version");
+        var availableAuto = idle with { Status = "available", AvailableVersion = nextVersion, AutoUpdate = true };
+        Check(LinuxUpdate.Describe(availableAuto).Contains("发现新版本 v3.0.0-alpha.3", StringComparison.Ordinal) &&
+              LinuxUpdate.Describe(availableAuto).Contains("正在准备下载", StringComparison.Ordinal),
+            "with auto updates on, an available release announces the automatic download");
+        var availableManual = availableAuto with { AutoUpdate = false };
+        Check(LinuxUpdate.Describe(availableManual).Contains("自动更新已关闭", StringComparison.Ordinal) &&
+              LinuxUpdate.Describe(availableManual).Contains("下载更新", StringComparison.Ordinal),
+            "with auto updates off, the status points to the manual download button");
+        var downloading = availableAuto with { DownloadState = "downloading", DownloadedBytes = 50, DownloadTotal = 100 };
+        Check(LinuxUpdate.Describe(downloading) == "正在下载更新 v3.0.0-alpha.3… 50%",
+            "download progress is shown while downloading");
+        var ready = availableAuto with { DownloadState = "ready", ReadyPath = archivePath, DownloadedBytes = 100, DownloadTotal = 100 };
+        var readyText = LinuxUpdate.Describe(ready);
+        Check(readyText.Contains(archivePath, StringComparison.Ordinal) &&
+              readyText.Contains("SHA-256", StringComparison.Ordinal) &&
+              readyText.Contains("Linux 预览版不自动安装", StringComparison.Ordinal) &&
+              readyText.Contains("退出后解压替换", StringComparison.Ordinal),
+            "a ready archive names its path and says Linux does not auto-install: " + readyText);
+        var failed = availableAuto with { DownloadState = "failed", DownloadError = "下载更新时网络不可用。" };
+        Check(LinuxUpdate.Describe(failed).Contains("下载失败", StringComparison.Ordinal) &&
+              LinuxUpdate.Describe(failed).Contains("下载更新时网络不可用。", StringComparison.Ordinal) &&
+              LinuxUpdate.Describe(failed).Contains("重试下载", StringComparison.Ordinal),
+            "a failed download is explained with a retry path");
+        Check(LinuxUpdate.Describe(idle with { Status = "error" }).Contains("检查更新失败", StringComparison.Ordinal),
+            "a failed check is reported, not hidden");
+        Check(LinuxUpdate.Describe(idle with { Checked = true, Status = "disabled" }).Contains("更新未启用", StringComparison.Ordinal),
+            "a completed check that finds no usable updates.json says updates are not enabled");
+        Check(LinuxUpdate.Describe(idle with { Status = "key-mismatch" }).Contains("公钥", StringComparison.Ordinal) &&
+              LinuxUpdate.Describe(idle with { Status = "uncomparable" }).Contains("Linux 发布条目", StringComparison.Ordinal),
+            "untrusted/unusable update configurations explain themselves");
+
+        if (!OperatingSystem.IsLinux())
+            Console.WriteLine("  注意：本机不是 Linux，共享服务的 Linux 分支（选择 ubuntu 条目、暂存 tar.gz、" +
+                "TryStartInstall 拒绝安装）只能在 Linux 上运行期验证；这里覆盖版本选择、配置、目录与状态文案。");
+    }
+
+    /// <summary>Walks up from the test binary (or cwd) to the checkout that holds both update configs.</summary>
+    private static string RepoRoot()
+    {
+        foreach (var start in new[] { AppContext.BaseDirectory, Environment.CurrentDirectory })
+        {
+            var directory = new DirectoryInfo(Path.GetFullPath(start));
+            while (directory is not null)
+            {
+                if (File.Exists(Path.Combine(directory.FullName, "PC", "Installer", "updates.json")) &&
+                    File.Exists(Path.Combine(directory.FullName, "Linux", "updates.json")) &&
+                    File.Exists(Path.Combine(directory.FullName, "Linux", "Linux.csproj")))
+                    return directory.FullName;
+                directory = directory.Parent;
+            }
+        }
+        throw new Exception("找不到仓库根目录（需要 PC/Installer/updates.json、Linux/updates.json、Linux/Linux.csproj）");
     }
 
     // ------------------------------------------------------------------ 3

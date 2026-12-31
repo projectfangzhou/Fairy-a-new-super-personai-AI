@@ -86,10 +86,17 @@ public sealed class AppearanceSettings
 
 public sealed class UpdateSettings
 {
-    /// <summary>Where the signed manifest lives. Empty means "no update check".</summary>
-    public string ManifestUrl { get; set; } = "https://projectark-fairy.de5.net/updates/linux.json";
+    /// <summary>
+    /// 保留字段：仅为兼容旧配置、并在配置里显示实际清单地址，不参与更新检查。
+    /// 更新检查读取随包的 <c>updates.json</c>（manifest_url + 公钥），公钥再与编译进程序的
+    /// <c>PinnedUpdateKey</c> 比对；旧配置里指向 <c>/updates/linux.json</c> 的值不会被使用。
+    /// </summary>
+    public string ManifestUrl { get; set; } = LinuxUpdate.DefaultManifestUrl;
 
-    /// <summary>Daily by default and only when the user leaves it on.</summary>
+    /// <summary>
+    /// 是否自动检查并下载更新：开启时启动检查一次、之后每 6 小时一次，发现新版本自动下载到
+    /// 更新目录；关闭后仍可在设置里手动「检查更新」「下载更新」。下载只暂存并校验，不自动安装。
+    /// </summary>
     public bool CheckAutomatically { get; set; } = true;
 }
 

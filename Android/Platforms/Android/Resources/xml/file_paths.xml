@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paths exposed by androidx FileProvider (authority ${applicationId}.fileprovider) for auto-update.
+     FileSystem.AppDataDirectory on Android is Context.FilesDir, and UpdateDownloader stages verified
+     APKs in <AppData>/updates/ (see UpdateDownloader.StagingDirectory / StagedPath). Only that
+     subfolder is shared; the rest of app storage is not reachable through the provider. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="updates" path="updates/" />
+</paths>

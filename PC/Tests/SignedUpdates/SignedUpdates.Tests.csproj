@@ -10,5 +10,8 @@
     <Compile Include="../../Services/SignedUpdateManifest.cs" Link="SignedUpdateManifest.cs" />
     <Compile Include="../../Services/SignedUpdateService.cs" Link="SignedUpdateService.cs" />
     <Compile Include="../../Services/PinnedUpdateKey.cs" Link="PinnedUpdateKey.cs" />
+    <Compile Include="../../Services/UpdateDownloader.cs" Link="UpdateDownloader.cs" />
+    <Compile Include="../../Services/UpdateInstaller.cs" Link="UpdateInstaller.cs" />
+    <Compile Include="../../Services/UpdatePreferences.cs" Link="UpdatePreferences.cs" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 # 正式版发布计划（截至 2026-12-31，基线 v3.0.0-alpha.2）
 
-> 用途：把"alpha.2 已发布"与"正式版还需要什么"分开。`new-version-checklist.md`（59/39）和
-> `v2.0-checklist.md`（51/73）记录需求条目；本文件只列**正式版阻断项**、**验收标准**与**顺序**。
+> 用途：把"alpha.2 已发布"与"正式版还需要什么"分开。`new-version-checklist.md`（59/40）和
+> `v2.0-checklist.md`（50/74）记录需求条目；本文件只列**正式版阻断项**、**验收标准**与**顺序**。
 >
 > 状态：`✅ 已验收` / `🟡 源码与离线测试通过，未真机或未接入口` / `⬜ 未完成或未开始`。
 > 单维护者项目，不给日历日期；每项完成以可复跑的证据为准。
@@ -20,6 +20,13 @@
 - Android 文件互传：**Android 端 LocalSend 发送入口与接收服务未接出**，当前不能互传文件；官网
   与 README 原先的"收发文件"表述已在源码中修正，待随下一次站点部署生效。
 - Android/Linux：Android 只有 API 34 模拟器上的图标/启动页/向导第 1 步；Linux 未真机启动。
+- 自动更新（2026-12-31 源码已实现，**未发布**）：PC / Android / Linux 三端已接入签名清单检查与自动下载；
+  离线测试通过（PC `SignedUpdates` 106、`Startup` 19、Linux 110、Android 115；更新助手假安装器 smoke 17；
+  真实清单联网检查与真实小文件公网下载+哈希通过；Android Debug 构建成功、Release 签名构建成功——Release APK
+  62,413,829 B / SHA-256 `6334454c…`，`apksigner` v2+v3 通过、发布证书 CN=ProjectARK，Debug APK 为 fast
+  deployment 壳、非最终包，见 `PC/docs/auto-update.md`）。**尚未发布 alpha.3**（本轮未构建 alpha.3 版本包）：
+  已发布 alpha.2 仍只提示（Windows）/不检查（Android、Linux）；alpha.2 → alpha.3 真实下载+退出安装+重启安装、
+  Android 真机系统安装器/未知来源、Linux 真机、本机 GitHub 大文件下载均未验收（见 §1.5）。
 - SignPath：未申请、未获批、未签名；账号自助注销：明确不做（人工邮件）。
 
 ## 1. 正式版阻断项（P0）
@@ -82,7 +89,31 @@
 - **Android 文件互传**（⬜）：若正式版保留该能力，实现发送入口 + 接收服务并真机验收；否则保持
   官网/指南"尚未接出"的表述，且不列为正式能力。
 
-### 1.5 代码签名、注销与发布合规
+### 1.5 自动更新：源码已实现（2026-12-31），发布与验收未完成
+
+**验收标准（全部满足才能把“自动更新”标为已发布；当前均为未完成，已发布 alpha.2 仍只提示）：**
+
+| 项 | 现状 | 验收标准 |
+| --- | --- | --- |
+| 清单与下载安全 | 🟡 源码 + 离线测试；真实清单检查与小文件公网下载通过 | 清单 ECDSA P-256 验签、防回滚、90 天有效期；仅 HTTPS、手动重定向 ≤5 且逐跳公网校验、无凭据；PC 512 MB / Android 300 MB 上限；流式 SHA-256；哈希不符丢弃；安装前重算哈希；未校验文件绝不运行 |
+| alpha.2 → alpha.3 Windows 全链路 | ⬜ 未发布，未验收 | 旧版 alpha.2 发现 alpha.3 → 真实下载 121 MB 级安装包 → 校验 → 退出时 `/VERYSILENT` 静默安装不重启 → 下次启动为新版；更新窗口「立即重启并安装」（`/SILENT` + 重启）同样通过 |
+| 关闭自动更新与失败路径 | 🟡 单元测试 + 假安装器 smoke；真实网络失败未逐一实测 | 关闭后不自动下载、退出不安装，手动检查/下载/重启安装仍可用；断网、响应头超时、15 分钟总超时、哈希不符、清单过期/回滚、安装器失败、磁盘不可写均有可读提示与可复跑证据；不残留半成品、不循环弹窗 |
+| 不静默运行未校验文件 | 🟡 单测 + 安装前重算哈希 | 下载被替换、哈希不符、安装前篡改时拒绝安装；Windows 只允许退出/显式重启时安装；Android 必须系统安装器由用户确认 |
+| Android 真机 | ⬜ 未发布、未真机验收 | 真实下载 APK、系统安装器确认、允许安装未知应用、升级后版本正确、无安装器/失败提示；无静默安装；APK 仍由发布密钥签名并由系统安装器核验 |
+| Linux 真机 | ⬜ 未发布、未真机验收 | 真实网络/TLS 检查、下载 tar.gz 暂存与 SHA-256 校验、就绪提示路径、退出后手动解压替换；**不自动安装/不解压/不覆盖/不运行归档** |
+| 签名边界与文档口径 | 🟡 已写入站点/文档 | 清单签名 ≠ 安装包/APK 代码签名；Windows 安装包仍未签名（SignPath 未获批）；页面/发布说明保持“当前 alpha.2 只提示、下一版自动更新源码已实现、未发布/未验收”，不把单测通过写成自动更新可用 |
+
+**验证证据（截至 2026-12-31）**：PC `SignedUpdates` 106 项、`Startup` 19 项（更新接线）、Linux 套件 110 项、
+Android `SignedUpdates` 115 项、更新助手假安装器 smoke 17 项、真实清单联网检查、真实小文件公网 HTTPS 下载 +
+哈希；Android Debug 构建成功（Debug APK 为 fast deployment 壳，非最终包），**Release 签名构建成功**
+（`RELEASE_BUILD_EXIT=0`，6 警告/0 错误；Release APK 62,413,829 B / 22:36:19 / SHA-256 `6334454c…0ab240`，
+1076 条目；`apksigner verify` v2+v3 通过，发布证书 CN=ProjectARK；含 `updates.json` 与 FileProvider 清单；
+Release APK 是自包含最终安装包）；详见 `PC/docs/auto-update.md` 与 `site/docs/updates.html#maintainers`。
+**本机未能完成对 GitHub 大文件的真实下载**（本机加速器缓冲/超时；Android 下载 HTTP 502 或超时），真实 121 MB
+安装包/59.7 MB APK 的下载由后续 alpha.3 验收与干净 runner 补充；Android 真机/模拟器安装、未知来源授权与系统
+安装器交互仍未验收，新 Release APK 未发布、未上传 Release。
+
+### 1.6 代码签名、注销与发布合规
 
 - **SignPath**（⬜，当前按用户决定不做）：申请/获批、签名 workflow、签出安装包、SmartScreen 与
   杀毒软件验证；政策页与实际一致。
@@ -98,8 +129,8 @@
 
 ## 2. 建议顺序
 
-1. **G0**：构建含配对修复的本地 PC + Android 包，真实手机 + Windows 11 完成 §1.1 验收；修复问题后
-   再谈发布（建议版本 `v3.0.0-alpha.3`）。
+1. **G0**：构建含配对修复与自动更新的本地 PC + Android 包，真实手机 + Windows 11 完成 §1.1 验收；
+   修复问题后再谈发布（建议版本 `v3.0.0-alpha.3`）。发布前按 §1.5 完成自动更新验收。
 2. **G1**：决定同步与 Android 文件互传的范围（补齐或砍掉）；同步补齐时按 §1.2 逐项验收。
 3. **G2**：邮箱剩余项（§1.3）与账号注销/签名政策决定。
 4. **G3**：Android 真机、Linux 真机、Windows 11 实体机与真实能力验收（§1.4）。
@@ -112,10 +143,12 @@
 - 主题包：无导入/预览/回退 UI。
 - 动态壁纸：控制中心无导入选择器、未真实播放。
 - 审核模型：未接真实审核模型、自动放行未接审批链、无月度调度/网页检索。
-- Android：帧率/内存未测；`updates.json` 未内置（应用内不检查更新）；Live2D/MMD 渲染未验证；
-  声纹 12 维且不匹配放行（不可当安全边界）；RAG 跨端质量未核实。
+- Android：帧率/内存未测；已发布 alpha.2 未内置 `updates.json`（应用内不检查）；下一版源码已内置并实现自动
+  下载 + 系统安装器，但未发布、未真机验收（见 §1.5）；Live2D/MMD 渲染未验证；声纹 12 维且不匹配放行
+  （不可当安全边界）；RAG 跨端质量未核实。
 - Linux：仅文本对话与设置；无安装器/托盘/自启动/账号/配对/LocalSend/HA/Fairy Code/屏幕操作/
-  视觉/语音/本地模型/更新；无第三方声明。
+  视觉/语音/本地模型；已发布 alpha.2 更新未接通；下一版源码已接通检查+下载暂存（不自动安装/不解压），
+  未发布、未真机验收（见 §1.5）；无第三方声明。
 - v2.0 路线（档位 Lite/Plus/Ultimate、Fairy Code Pro/Max/双引擎/子代理、Agent-Reach、人格
   Copilot、U 盘便携工作区、本地模型硬件基准、Live2D/MMD 兼容与许可、Linux 系统原型）未开始；
   网站 R2 中转明确不做。
@@ -127,6 +160,8 @@
 powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1
 # 仅配对相关
 powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1 -Only LanPairing,PairingLan,SummarySync,PairedDesk
+# 自动更新相关（PC SignedUpdates / Startup、Linux 套件、文档索引）
+powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1 -Only SignedUpdates,Startup,Linux,Docs
 
 # 站点自检（改 site/ 后必跑）
 node site\check.mjs

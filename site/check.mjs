@@ -293,16 +293,28 @@ for (const topic of [
   ['本机密钥加密', /AES-256-GCM/],
   ['Supabase 只做身份', /Supabase Auth/],
   ['同步只写用户自有存储', /WebDAV/],
-  ['更新检查不自动下载或安装', /不会自动下载或安装更新/],
+  ['当前 alpha.2 更新只提示、不自动下载或安装', /当前发布的 alpha\.2 仍只提示新版本，不会自动下载或安装更新/],
+  ['下一版自动更新会下载安装包/APK/tar.gz', /下一版（alpha\.3，源码已实现、尚未发布）/],
   ['Android 与配对', /Android 伴侣端/],
   ['不训练、不卖数据', /不把你的对话内容用于训练/],
   ['账号注销需联系', /没有在网页或桌面端提供自助的账号注销/],
   ['第三方 Cloudflare / GitHub', /Cloudflare Pages/],
   ['联系邮箱', /projectark-xingyan@outlook\.com/],
-  ['适用版本与日期', /最后更新 2026-12-27.*v3\.0\.0-alpha\.2/s],
+  ['适用版本与日期', /最后更新 2026-12-31.*v3\.0\.0-alpha\.2/s],
 ]) {
   check(topic[1].test(privacyHtml), `隐私说明覆盖：${topic[0]}`);
 }
+check(/下载安装包到 <code>%LOCALAPPDATA%\\FairyAI\\Updates\\<\/code>/.test(privacyHtml)
+  && /自动下载 APK 到应用本机目录/.test(privacyHtml)
+  && /自动下载 tar\.gz 到 <code>~\/\.local\/share\/fairyai\/updates\/<\/code>/.test(privacyHtml),
+  '隐私说明写明下一版三端自动下载的落盘位置（Windows / Android / Linux）');
+check(/自动更新下载不会上传任何会话内容/.test(privacyHtml)
+  && /下载请求不附带对话、密钥、账号身份或设备标识/.test(privacyHtml)
+  && /当前发布的 alpha\.2 仍只提示新版本，不会自动下载或安装更新/.test(privacyHtml),
+  '隐私说明同时覆盖“alpha.2 不自动下载”“下一版自动下载”“不上传会话内容”');
+check(/用户控制/.test(privacyHtml) && /自动更新开关默认开启，可关闭/.test(privacyHtml)
+  && /关闭后不再自动下载，退出时也不安装/.test(privacyHtml),
+  '隐私说明写明自动更新开关与关闭后的行为');
 check(/同步内容不会发送给 Supabase/.test(privacyHtml) && /Android 端不直接连接 Supabase/.test(privacyHtml)
   && /WebDAV 同步只由 Windows 桌面端提供/.test(privacyHtml), '隐私说明写清同步与 Android 的真实边界（无跨端 WebDAV/WebRTC 远程同步）');
 const privacyText = visibleText(privacyHtml);
@@ -376,6 +388,52 @@ check(/SmartScreen/.test(platformsHtml) && /未在真机验收/.test(platformsHt
   '平台文档列出三个真实 SHA-256 与 Windows/Android/Linux 的边界');
 check(/Windows 安装验收与签名/.test(platformsHtml) && /干净机验收通过/.test(platformsHtml) && /验证构建/.test(platformsHtml) && /回滚/.test(platformsHtml),
   '平台文档如实说明干净机验收通过与火绒环境限制');
+
+// 自动更新口径（2026-12-31）：当前 alpha.2 仍只提示；下一版 alpha.3 源码已实现、未发布/未验收。
+check(/当前发布、可下载的 <strong>v3\.0\.0-alpha\.2<\/strong> 仍只做更新提示/.test(updatesHtml)
+  && /alpha\.3 尚未发布/.test(updatesHtml)
+  && /下一版自动更新怎么工作（alpha\.3，源码已实现、未发布）/.test(updatesHtml),
+  '更新与签名文档写清“当前 alpha.2 只提示、alpha.3 未发布、下一版源码已实现”');
+check(/退出时静默安装/.test(updatesHtml) && /立即重启并安装/.test(updatesHtml)
+  && /Android 不允许普通应用静默安装/.test(updatesHtml)
+  && /不自动安装、不解压、不覆盖/.test(updatesHtml)
+  && /不依赖 SmartScreen/.test(updatesHtml)
+  && /60 秒响应头超时/.test(updatesHtml) && /15 分钟总超时/.test(updatesHtml),
+  '更新与签名文档写清 Windows/Android/Linux 的自动更新流程、安全边界与超时');
+check(/alpha\.2 → alpha\.3 的真实下载/.test(updatesHtml)
+  && /Android 真机/.test(updatesHtml) && /Linux 真机/.test(updatesHtml)
+  && /不要把“测试通过”写成“自动更新已验收可用”/.test(updatesHtml),
+  '更新与签名文档保留 alpha.2→alpha.3、Android/Linux 未验收边界');
+check(/PC <code>SignedUpdates<\/code> 106 项/.test(updatesHtml) && /Android <code>SignedUpdates<\/code> 115 项/.test(updatesHtml)
+  && /更新助手用假安装器 smoke 17 项/.test(updatesHtml),
+  '更新与签名文档列出当前测试计数（PC 106 / Android 115 / smoke 17）');
+check(/Release 签名构建成功/.test(updatesHtml)
+  && /6334454c4803feaf6b14520873a2a3ca6e8378920ada9881db8116299c0ab240/.test(updatesHtml)
+  && /apksigner/.test(updatesHtml) && /CN=ProjectARK/.test(updatesHtml)
+  && /Debug APK 为 fast deployment 壳/.test(updatesHtml),
+  '更新与签名文档如实写明 Android Debug 非最终包、Release 签名构建成功与 apksigner/发布证书事实');
+check(/Release 签名构建成功/.test(releaseHtml)
+  && /6334454c4803feaf6b14520873a2a3ca6e8378920ada9881db8116299c0ab240/.test(releaseHtml)
+  && /apksigner/.test(releaseHtml) && /CN=ProjectARK/.test(releaseHtml)
+  && /Debug APK 为 fast deployment 壳/.test(releaseHtml),
+  '发布中心写明 Android Release 签名构建成功、Debug APK 非最终包与 apksigner/证书事实');
+check(!/以队友落盘为准|待队友确认|最终 `apksigner`\/报告待|最终签名校验\/报告/.test(updatesHtml + releaseHtml + i18nSrc),
+  '站点与更新文档不再保留“Android Release 结果待确认”的占位/保留措辞');
+check(/当前 alpha\.2 只提示；下一版将自动更新/.test(releaseHtml)
+  && /下一版（alpha\.3，未发布）自动更新源码已实现；当前 alpha\.2 仍然只提示/.test(releaseHtml)
+  && /Android 与 Linux 的 alpha\.2 包没有内置更新配置/.test(releaseHtml),
+  '发布中心保留 alpha.2 只提示事实并加入下一版自动更新预告');
+check(/当前发布的 v3\.0\.0-alpha\.2 仍只提示更新/.test(html)
+  && /下一版（alpha\.3，源码已实现、尚未发布）/.test(html)
+  && /plat\.n4\.t/.test(html)
+  && /next release \(alpha\.3, source implemented, not published\)/i.test(i18nSrc),
+  '首页中英文与平台矩阵说明当前 alpha.2 只提示、下一版自动更新（未发布）');
+check(/当前 alpha\.2 只提示|当前已发布的 alpha\.2 仍只提示/.test(platformsHtml)
+  && /下一版（alpha\.3，源码已实现、尚未发布）/.test(platformsHtml)
+  && /自动下载暂存|下载暂存|不自动安装/.test(platformsHtml),
+  '平台文档按 alpha.2 与下一版分别说明三端更新能力与边界');
+check(!/Android 与 Linux 的更新清单配置尚未内置|两端的更新清单配置未随包内置|Android 与 Linux 目前没有内置更新清单配置/.test(html + releaseHtml + i18nSrc + docsAll),
+  '全站不再保留“Android/Linux 未内置配置且无下一版预告”的过期表述');
 check(!/D:\\Dev\\|\.tmp[\\/]|ghp_[A-Za-z0-9]|sb_secret_|BEGIN PRIVATE KEY/.test(docsAll + loginHtml + auth + releaseHtml),
   '文档、发布中心与登录页不含本机路径、私钥或服务端密钥');
 
@@ -437,7 +495,7 @@ for (const [label, re] of guideTopics) check(re.test(guideHtml), `使用指南�
 for (const anchor of ['platform', 'download', 'install', 'model', 'daily', 'account', 'update', 'troubleshoot', 'privacy', 'help']) {
   check(new RegExp(`id="${anchor}"`).test(guideHtml) && guideHtml.includes(`href="#${anchor}"`), `使用指南目录锚点可用：#${anchor}`);
 }
-check(/v3\.0\.0-alpha\.2/.test(guideHtml) && /最后更新 2026-12-27/.test(guideHtml), '使用指南标注当前版本与更新日期');
+check(/v3\.0\.0-alpha\.2/.test(guideHtml) && /最后更新 2026-12-31/.test(guideHtml), '使用指南标注当前版本与更新日期');
 check(guideHtml.includes('fairy.log') && /%APPDATA%\\FairyAI\\audit/.test(guideHtml) && guideHtml.includes('projectark-xingyan@outlook.com')
   && /SmartScreen/.test(guideHtml) && /SHA-256/.test(guideHtml) && /Ollama/.test(guideHtml) && /Blender 3\.6\+/.test(guideHtml),
   '使用指南覆盖日志位置、联系邮箱、SmartScreen、SHA-256、Ollama 与 Blender 前提');

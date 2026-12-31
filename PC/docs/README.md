@@ -17,6 +17,7 @@
 | [wallpaper.md](wallpaper.md) | 动动态壁纸的档位、暂停规则、导入判定与播放窗口 |
 | [review-admission.md](review-admission.md) | 动审核模型准入测试、自动放行开关与复测周期 |
 | [linux-client.md](linux-client.md) | 动 Linux 客户端（Avalonia 外壳、平台判定、本地控制台、更新） |
+| [auto-update.md](auto-update.md) | 动自动更新（清单验签、下载、暂存、退出/重启安装、更新窗口）或排查更新失败 |
 
 约定：
 

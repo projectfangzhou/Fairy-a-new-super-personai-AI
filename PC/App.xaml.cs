@@ -35,6 +35,7 @@ public partial class App : Application
     private ClipboardHistoryWindow? _clipboardWindow;
     private OllamaSetupWindow? _ollamaWindow;
     private DevicePairingWindow? _pairingWindow;
+    private UpdateWindow? _updateWindow;
     private WebDashboardService? _dashboard;
     private LocalSendReceiveCoordinator? _localSendReceiver;
     private PairingControl? _pairingControl;
@@ -521,7 +522,8 @@ public partial class App : Application
                 ShowOllamaSetup,
                 ShowDevicePairing,
                 ShowDashboardAccess,
-                ShowFairyCode);
+                ShowFairyCode,
+                ShowUpdates);
             _tray.ExitRequested += () => Dispatcher.Invoke(Shutdown);
             _tray.Show();
 
@@ -545,16 +547,12 @@ public partial class App : Application
             // An update is an ordinary notification, not a task event: it goes through the same
             // contract as everything else, so it lands in the app's history and in the OS
             // notification only when the user allows system notifications.
-            _signedUpdates.UpdateAvailable += version =>
-            {
-                if (Dispatcher.HasShutdownStarted) return;
-                Dispatcher.BeginInvoke(new Action(() => _notifications?.Add(
-                    NotificationKind.System,
-                    "仙灵有新版本",
-                    $"发现版本 {version}，清单及条目签名已验证。请手动更新；不会自动下载或安装。",
-                    severity: NotificationSeverity.Info,
-                    dedupeKey: "update:" + version)));
-            };
+            // The service only checks and stages; this is the automatic part: when automatic
+            // updates are on, a verified installer is downloaded in the background. Installing
+            // happens either from the update window ("立即重启并安装") or in OnExit when the
+            // user quits, so an update can never close the app while the user is working.
+            _signedUpdates.UpdateAvailable += OnUpdateAvailable;
+            _signedUpdates.UpdateReady += OnUpdateReady;
             _signedUpdates.Start();
 
             // Start reminder service
@@ -981,6 +979,98 @@ public partial class App : Application
         });
     }
 
+    /// <summary>Opens the update window from the tray or from an update notification.</summary>
+    private void ShowUpdates()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (_signedUpdates is null) return;
+            if (_updateWindow is null)
+            {
+                _updateWindow = new UpdateWindow(_signedUpdates, () => Dispatcher.Invoke(Shutdown));
+                _updateWindow.Closed += (_, _) => _updateWindow = null;
+            }
+            _updateWindow.Show();
+            _updateWindow.Activate();
+        });
+    }
+
+    /// <summary>
+    /// A newer version was found. With automatic updates on, start the background download
+    /// (the service reuses an already verified staged file instead of downloading it again);
+    /// with them off, only tell the user and let the update window do the manual download.
+    /// </summary>
+    private void OnUpdateAvailable(string version)
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_signedUpdates is null) return;
+            if (_signedUpdates.IsReady)
+            {
+                // A verified staged file from this or an earlier run is already there; the
+                // UpdateReady notification (or its dedupe key) covers the visible notice.
+                return;
+            }
+            if (_signedUpdates.AutoUpdate)
+            {
+                Log($"更新：发现 {version}，开始自动下载");
+                _ = DownloadUpdateAsync();
+            }
+            else
+            {
+                Log($"更新：发现 {version}，自动更新已关闭");
+                NotifyUpdate("仙灵有新版本", $"发现版本 {version}；自动更新已关闭。打开「检查更新」可手动下载安装。", "update:" + version);
+            }
+        }));
+    }
+
+    private void OnUpdateReady(string version)
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            Log($"更新：{version} 已下载并通过 SHA-256 校验");
+            var body = _signedUpdates is { AutoUpdate: true }
+                ? $"v{version} 已下载并通过校验；退出时自动安装，也可立即重启安装。"
+                : $"v{version} 已下载并通过校验；自动更新已关闭。打开「检查更新」可立即重启安装。";
+            NotifyUpdate("仙灵更新已就绪", body, "update-ready:" + version);
+        }));
+    }
+
+    private async Task DownloadUpdateAsync()
+    {
+        var service = _signedUpdates;
+        if (service is null) return;
+        try
+        {
+            var ok = await service.DownloadAsync();
+            if (ok)
+            {
+                Log("更新：下载并校验完成");
+                return;
+            }
+            var error = service.DownloadError;
+            Log("更新：下载未完成 — " + (error ?? "未知原因"));
+            if (!Dispatcher.HasShutdownStarted && !string.IsNullOrEmpty(error))
+            {
+                Dispatcher.BeginInvoke(new Action(() => NotifyUpdate("更新下载失败",
+                    error + "。打开「检查更新」可重试。", "update-failed:" + (service.AvailableVersion ?? "unknown"))));
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Log($"更新：下载异常 {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void NotifyUpdate(string title, string body, string dedupeKey)
+    {
+        _notifications?.Add(NotificationKind.System, title, body, severity: NotificationSeverity.Info, dedupeKey: dedupeKey);
+        _tray?.Notify(title, body, ShowUpdates);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         Log("=== Fairy AI Shutting Down ===");
@@ -990,6 +1080,25 @@ public partial class App : Application
         _island?.ApprovalAnswered -= OnIslandApprovalAnswered;
         _island?.QuestionAnswered -= OnIslandQuestionAnswered;
         _island?.HideRequested -= OnIslandHideRequested;
+        // Install a staged update quietly on a normal exit, but only when automatic updates
+        // are on and the user did not already start the install from the update window
+        // (that path already set the service's install latch and relaunches afterwards).
+        if (_signedUpdates is not null)
+        {
+            try
+            {
+                if (_signedUpdates.InstallStarted)
+                    Log("更新：安装已由更新窗口启动，退出后由更新助手完成");
+                else if (_signedUpdates.TryStartInstallOnExit(out var installMessage))
+                    Log("更新：退出时安装已启动 — " + installMessage);
+                else if (_signedUpdates.IsReady)
+                    Log("更新：退出时未安装 — " + installMessage);
+            }
+            catch (Exception ex)
+            {
+                Log($"更新：退出时安装启动失败 {ex.GetType().Name}: {ex.Message}");
+            }
+        }
         _signedUpdates?.Dispose();
         _tray?.Dispose();
         _clipboardHistory?.Dispose();

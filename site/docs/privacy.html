@@ -67,7 +67,7 @@
         <a href="#changes">10 变更与联系</a>
       </nav>
       <div class="docs-side-foot">
-        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.2</span><br>最后更新 2026-12-27</p>
+        <p class="fine">当前版本 <span class="mono">v3.0.0-alpha.2</span><br>最后更新 2026-12-31</p>
         <a class="text-link" href="../release/">发布中心 <span aria-hidden="true">↗</span></a>
         <a class="text-link" href="../login/">登录 / 注册 <span aria-hidden="true">↗</span></a>
       </div>
@@ -78,7 +78,7 @@
         <p class="mono doc-kicker">§ 00 · 隐私与数据</p>
         <h1>隐私说明</h1>
         <p class="doc-lede">仙灵 FairyAI（下称“仙灵”）是一款本地优先的桌面 AI 助手。我们的基本原则是：你的数据默认留在你自己的设备上；只有在你明确配置或操作时，数据才会离开设备。本说明逐项解释哪些数据会离开设备、去哪里、以及你如何控制。</p>
-        <p class="doc-meta mono">最后更新 2026-12-27 · 生效日期 2026-12-27 · 适用于 v3.0.0-alpha.2 · 阅读约 8 分钟</p>
+        <p class="doc-meta mono">最后更新 2026-12-31 · 生效日期 2026-12-31 · 适用于 v3.0.0-alpha.2 · 阅读约 9 分钟</p>
       </header>
 
       <div class="doc-body">
@@ -115,9 +115,9 @@
                 <td data-label="何时离开设备">注册、登录、刷新会话、重发验证或重置密码时与 Supabase 交换；同步内容不经过 Supabase。</td>
               </tr>
               <tr>
-                <td data-label="数据">更新检查</td>
-                <td data-label="默认位置">本机发起 HTTPS 请求</td>
-                <td data-label="何时离开设备">只读取本站的 <code>update-manifest.json</code>；不附带对话、密钥或账号身份。</td>
+                <td data-label="数据">更新检查与下载</td>
+                <td data-label="默认位置">本机发起 HTTPS 请求；下一版自动下载的安装包/APK 存在本机（Windows <code>%LOCALAPPDATA%\FairyAI\Updates</code>、Android 应用目录 <code>updates</code>、Linux <code>~/.local/share/fairyai/updates</code>）</td>
+                <td data-label="何时离开设备">先读取本站的 <code>update-manifest.json</code>；当前 alpha.2 到此为止，不下载。下一版发现新版且自动更新开启（或你手动下载）时，会向 GitHub Releases 及其重定向地址下载安装包/APK；请求不附带对话内容、密钥、账号身份或设备标识。</td>
               </tr>
               <tr>
                 <td data-label="数据">网站访问与下载</td>
@@ -137,7 +137,7 @@
           <li>本机诊断日志 <code>fairy.log</code>：会记录工具名、参数与结果前 200 字符、视觉分析提示词等，可能包含敏感片段；它留在本机、不自动上传，请不要公开分享。</li>
           <li>屏幕截图、语音输入等数据：使用云端视觉或语音服务时会发送给该服务商；只有你配置并启用了本地组件时才在本机处理（见下一节）。</li>
         </ul>
-        <p>主要本机位置是应用安装目录（例如 <code>config.json</code>、<code>chat_history.db</code>、<code>agent_memory.json</code>、<code>notes.json</code>、<code>reminders.json</code>、<code>clipboard_history.json</code>、<code>knowledge\</code>、<code>fairy.log</code>；审计不可写时还有回退目录 <code>audit\</code>）和 <code>%APPDATA%\FairyAI</code>（账号会话、审计、同步缓存、通知、配对与传输记录等）。</p>
+        <p>主要本机位置是应用安装目录（例如 <code>config.json</code>、<code>chat_history.db</code>、<code>agent_memory.json</code>、<code>notes.json</code>、<code>reminders.json</code>、<code>clipboard_history.json</code>、<code>knowledge\</code>、<code>fairy.log</code>；审计不可写时还有回退目录 <code>audit\</code>）、<code>%APPDATA%\FairyAI</code>（账号会话、审计、同步缓存、通知、配对与传输记录、更新偏好与回滚状态等）以及 <code>%LOCALAPPDATA%\FairyAI\Updates</code>（下一版自动下载的安装包与安装日志；当前 alpha.2 不会写入这里）。</p>
         <div class="doc-callout">
           <b>本机文件的保护边界</b>
           <p>除 API 密钥与账号令牌外，本机的对话、笔记、记忆、审计与诊断日志不是端到端加密的；它们主要依赖你的 Windows 账户与设备安全。能登录你的系统账户或读取这些文件的人可以读到内容，诊断日志也可能含敏感片段。请使用锁屏、强密码与磁盘加密保护设备，不要公开分享 <code>fairy.log</code>。</p>
@@ -178,16 +178,25 @@
         </ul>
         <p>同步的完整规则、验证范围与当前界面边界见<a href="account-sync.html">账号与同步</a>。</p>
 
-        <h2 id="updates">更新检查</h2>
-        <p>Windows 安装包内置了签名更新检查。应用启动时，以及之后大约每 6 小时，会向本站读取一次更新清单：</p>
+        <h2 id="updates">更新检查与下载</h2>
+        <p><strong>当前发布的 alpha.2 仍只提示新版本，不会自动下载或安装更新。</strong>Windows 安装包内置了签名更新检查：应用启动时，以及之后大约每 6 小时，会向本站读取一次更新清单：</p>
         <ul>
           <li>请求地址为 <code>https://projectark-fairy.de5.net/update-manifest.json</code>；应用优先读取 <code>%APPDATA%\FairyAI\updates.json</code>，没有时回退到应用目录的 <code>updates.json</code>。</li>
           <li>清单与每个平台条目都使用 ECDSA P-256 + SHA-256 验签，并拒绝回滚与过期清单；当前清单有效期为 90 天。</li>
-          <li>检查只用于比较版本，发现新版本时提示你；仙灵不会自动下载或安装更新，也不会执行清单里的链接。</li>
+          <li>当前 alpha.2 的检查只用于比较版本：发现新版本时提示你，不会自动下载或安装更新，也不会执行清单里的链接。</li>
           <li>更新检查不携带你的对话内容、API 密钥、账号身份或设备标识；但作为常规 HTTPS 请求，托管 CDN 仍会记录你的 IP 地址、时间与 TLS/HTTP 连接元数据。</li>
-          <li>Android 与 Linux 目前没有内置更新清单配置，不会发起自动检查；新版本请回到<a href="../release/">发布中心</a>手动下载。</li>
+          <li>Android 与 Linux 的 alpha.2 包没有内置更新清单配置，不会发起自动检查；新版本请回到<a href="../release/">发布中心</a>手动下载。</li>
         </ul>
-        <p>更新检查失败或设备离线不影响本地功能。更多细节见<a href="updates.html">更新与签名</a>。</p>
+        <h3>下一版（alpha.3，源码已实现、尚未发布）</h3>
+        <p>2026-12-31 工作区为三端加入自动更新；alpha.3 尚未发布，以下数据流会在下一版发布并验收后生效：</p>
+        <ul>
+          <li><strong>Windows</strong>：默认自动更新开启。检查签名清单发现新版后，会向 GitHub Releases（及其重定向地址）下载安装包到 <code>%LOCALAPPDATA%\FairyAI\Updates\</code>，流式计算并核对 SHA-256；只有哈希与签名清单一致才可安装。退出仙灵时静默安装（下次启动生效），或在更新窗口点「立即重启并安装」。</li>
+          <li><strong>Android</strong>：APK 内置 <code>updates.json</code>；前台每 6 小时检查并默认自动下载 APK 到应用本机目录，校验 SHA-256 后提示「安装」，再由系统安装器让你确认。下载请求同样只发往本站清单与 GitHub Releases。</li>
+          <li><strong>Linux</strong>：随包 <code>updates.json</code>；自动下载 tar.gz 到 <code>~/.local/share/fairyai/updates/</code> 并校验 SHA-256，不自动安装、不解压。</li>
+          <li><strong>用户控制</strong>：自动更新开关默认开启，可关闭；关闭后不再自动下载，退出时也不安装，仍可手动检查、下载和（Windows/Android）手动触发安装。自动更新下载不会上传任何会话内容；下载请求不附带对话、密钥、账号身份或设备标识；托管的 Cloudflare 与 GitHub 仍会记录常规访问日志（IP、时间、请求路径、TLS/HTTP 连接元数据）。</li>
+          <li><strong>本机记录</strong>：Windows 的更新偏好 <code>%APPDATA%\FairyAI\update-settings.json</code>、回滚状态 <code>%APPDATA%\FairyAI\updates-state.json</code>、安装包与安装日志 <code>%LOCALAPPDATA%\FairyAI\Updates\</code>；Linux 的对应文件在 <code>~/.config/fairyai/</code> 与 <code>~/.local/share/fairyai/updates/</code>；Android 的偏好文件 <code>updates-prefs.json</code> 与已下载 APK 保存在应用本机目录。它们只留在本机，直到你删除文件或应用清理旧安装包。</li>
+        </ul>
+        <p>更新检查或下载失败、设备离线都不影响本地功能；失败原因会显示在更新窗口、托盘通知或设置页，可重试或改为手动下载。更多细节见<a href="updates.html">更新与签名</a>。</p>
 
         <h2 id="android">Android 伴侣端与局域网配对</h2>
         <p>Android 端是已配对电脑的伴侣端，不是独立账号客户端，也不是第二个云端。它通过 6 位配对码与每设备令牌与你的电脑配对（配对码不是一次性的，重新生成配对码后旧码才失效），用于查看任务摘要、答复待审批、笔记同步，以及在你主动使用时调用手机麦克风或摄像头；LocalSend 文件互传的发送入口与接收服务尚未接出，当前不能在手机与电脑间互传文件。</p>
