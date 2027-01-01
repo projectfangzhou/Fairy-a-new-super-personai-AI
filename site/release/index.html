@@ -43,7 +43,7 @@
   <section class="sec release-head" id="top">
     <div class="wrap">
       <h1>发布中心</h1>
-      <p class="intro">每个版本在这里留档：构建日期、安装包、校验和与已知边界。本站页面不会自动下载、安装或执行安装包；新版本在本页与 GitHub Releases 同时出现。当前版本是 <strong>仙灵  alpha 3</strong>（内部更新号 <code>3.0.0-alpha.3</code>；原来的 V3.0.0 只是测试代号，不再作为对外版本名）。</p>
+      <p class="intro">每个版本在这里留档：构建日期、安装包、校验和与已知边界。本站页面不会自动下载、安装或执行安装包；新版本在本页与 GitHub Releases 同时出现。当前版本是 <strong class="ver">仙灵  alpha 3</strong>（内部更新号 <code>3.0.0-alpha.3</code>；原来的 V3.0.0 只是测试代号，不再作为对外版本名）。</p>
       <div class="release-now">
         <div>
           <p class="mono label">当前版本</p>
@@ -61,7 +61,7 @@
       </div>
       <div class="callout" id="next-update">
         <p><b>本版启用三端自动更新，并包含手机-PC 配对修复。</b></p>
-        <p><strong>版本显示名改为“仙灵  alpha 3”</strong>（两个空格）：Windows 安装器/文件属性、Android 系统版本名、Linux 产品版本与更新界面都显示这个对外名字；签名清单与包文件名仍使用内部更新号 <code>3.0.0-alpha.3</code>，因为已经发布的 alpha.2 客户端只能比较 SemVer，且清单结构只接受这种形状。<strong>alpha.2 客户端只会提示、不会自动下载</strong>，所以从 alpha.2 升级到本版需要回本页手动下载本安装包；本版之后才会使用自动下载/退出安装/重启安装。旧的 <code>V3.0.0</code> 只是测试代号，不再作为对外版本号。</p>
+        <p><strong class="ver">版本显示名改为“仙灵  alpha 3”</strong>（两个空格）：Windows 安装器/文件属性、Android 系统版本名、Linux 产品版本与更新界面都显示这个对外名字；签名清单与包文件名仍使用内部更新号 <code>3.0.0-alpha.3</code>，因为已经发布的 alpha.2 客户端只能比较 SemVer，且清单结构只接受这种形状。<strong>alpha.2 客户端只会提示、不会自动下载</strong>，所以从 alpha.2 升级到本版需要回本页手动下载本安装包；本版之后才会使用自动下载/退出安装/重启安装。旧的 <code>V3.0.0</code> 只是测试代号，不再作为对外版本号。</p>
         <p><strong>自动更新</strong>：Windows 默认自动下载并 SHA-256 校验，退出仙灵时静默安装，或在更新窗口点「立即重启并安装」；Android 自动下载 APK 后经系统安装器由你确认（Android 不允许静默安装）；Linux 只自动下载并暂存 tar.gz，不自动安装、不解压。离线测试、三端构建与清单验签通过；<strong>本版之后的真实自动更新全链路（真实下载 → 退出静默安装 → 重启）、Android 真机安装、Linux 真机运行与手机-PC 真机配对仍未验收</strong>。详见下方<a class="text-link" href="#updates">更新与签名</a>与<a class="text-link" href="../docs/updates.html#maintainers">验收边界</a>。</p>
         <p>清单签名 ≠ 安装包/APK 代码签名；Windows 安装包仍未签名，自动更新不会改变 SmartScreen 的判定。</p>
       </div>
