@@ -26,9 +26,15 @@ public class LanSyncService : ISyncService, IFileTransferService
     private const long MaxJsonBodyBytes = 2 * 1024 * 1024;
     private const long MaxFileBytes = 2L * 1024 * 1024 * 1024;
 
-    // Rate limiting for /pair and /sync/config (per device name, in memory).
-    private readonly ConcurrentDictionary<string, (int Count, DateTime Reset)> _pairAttempts = new();
-    private readonly ConcurrentDictionary<string, (int Count, DateTime Reset)> _syncConfigAttempts = new();
+    // Rate limiting for /pair and /sync/config. The key is the source address, never anything the
+    // caller sends: X-From-Device is attacker-controlled and rotating it used to give a fresh
+    // quota for every guess. Both endpoints share one quota, and a global cap bounds a crowd of
+    // addresses. Counts are kept under a lock so concurrent guesses cannot race past the limit.
+    private const int PairAttemptsPerAddress = 5;
+    private const int PairAttemptsGlobal = 30;
+    private static readonly TimeSpan PairAttemptWindow = TimeSpan.FromMinutes(10);
+    private readonly Dictionary<string, (int Count, DateTime Reset)> _pairAttempts = new(StringComparer.Ordinal);
+    private readonly object _pairAttemptsLock = new();
 
     // Paired device sessions shown by the tray pairing window (best-effort display only;
     // the real credential lives in PairedDeviceTokens).
@@ -197,7 +203,8 @@ public class LanSyncService : ISyncService, IFileTransferService
                 var request = await ReadRequestHeadAsync(stream, ct).ConfigureAwait(false);
                 if (request is null) return;
 
-                await DispatchAsync(stream, request, ct).ConfigureAwait(false);
+                var remote = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
+                await DispatchAsync(stream, request, remote, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or SocketException)
             {
@@ -206,7 +213,7 @@ public class LanSyncService : ISyncService, IFileTransferService
         }
     }
 
-    private async Task DispatchAsync(NetworkStream stream, HttpRequestHead request, CancellationToken ct)
+    private async Task DispatchAsync(NetworkStream stream, HttpRequestHead request, IPAddress? remote, CancellationToken ct)
     {
         // .NET's HttpClient does not send Expect by default, but other clients may; answer it
         // explicitly so they do not wait for a timeout before uploading the body.
@@ -265,7 +272,7 @@ public class LanSyncService : ISyncService, IFileTransferService
 
         if (request.Method == "POST" && request.Path == "/pair")
         {
-            await HandlePairAsync(stream, request, ct).ConfigureAwait(false);
+            await HandlePairAsync(stream, request, remote, ct).ConfigureAwait(false);
             return;
         }
 
@@ -415,9 +422,17 @@ public class LanSyncService : ISyncService, IFileTransferService
         if (request.Method == "POST" && request.Path == "/sync/config")
         {
             var fromDevice = (request.HeaderOrNull("X-From-Device") ?? "unknown").Trim();
-            if (!CheckRateLimit(_syncConfigAttempts, fromDevice))
+            // The code check here is the same 20-bit secret as /pair, so it shares the same
+            // address-based quota; otherwise this endpoint would be an unlimited oracle.
+            if (!TryAcquirePairAttempt(remote))
             {
-                await WriteJsonAsync(stream, 429, new { success = false, error = "rate_limited" }, ct).ConfigureAwait(false);
+                Log($"Config sync rate limited: {fromDevice}");
+                await WriteJsonAsync(stream, 429, new
+                {
+                    success = false,
+                    error = "rate_limited",
+                    message = "配对尝试过多，请 10 分钟后再试"
+                }, ct).ConfigureAwait(false);
                 return;
             }
 
@@ -458,7 +473,7 @@ public class LanSyncService : ISyncService, IFileTransferService
         await WriteJsonAsync(stream, 404, new { success = false, error = "not_found" }, ct).ConfigureAwait(false);
     }
 
-    private async Task HandlePairAsync(NetworkStream stream, HttpRequestHead request, CancellationToken ct)
+    private async Task HandlePairAsync(NetworkStream stream, HttpRequestHead request, IPAddress? remote, CancellationToken ct)
     {
         var fromDevice = (request.HeaderOrNull("X-From-Device") ?? "").Trim();
         if (string.IsNullOrWhiteSpace(fromDevice))
@@ -467,7 +482,7 @@ public class LanSyncService : ISyncService, IFileTransferService
             return;
         }
 
-        if (!CheckRateLimit(_pairAttempts, fromDevice))
+        if (!TryAcquirePairAttempt(remote))
         {
             Log($"Pair rate limited: {fromDevice}");
             await WriteJsonAsync(stream, 429, new { success = false, error = "rate_limited", message = "配对尝试过多，请 10 分钟后再试" }, ct).ConfigureAwait(false);
@@ -613,17 +628,41 @@ public class LanSyncService : ISyncService, IFileTransferService
     private bool IsDevicePaired(HttpRequestHead request) =>
         _deviceTokens.Verify(request.HeaderOrNull("X-From-Device"), request.HeaderOrNull("X-Device-Token"));
 
-    private static bool CheckRateLimit(ConcurrentDictionary<string, (int Count, DateTime Reset)> attempts, string key)
+    /// <summary>
+    /// Takes one slot for a pairing-code check, keyed by the TCP source address (never by a header
+    /// the caller controls) and counted against a global ceiling as well. The lock covers the
+    /// read-modify-write so parallel guesses cannot all pass a nearly-full bucket.
+    /// </summary>
+    private bool TryAcquirePairAttempt(IPAddress? remote)
     {
-        var entry = attempts.GetOrAdd(key, _ => (0, DateTime.UtcNow.AddMinutes(10)));
-        if (DateTime.UtcNow > entry.Reset)
+        var address = remote is null
+            ? "unknown"
+            : (remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote).ToString();
+        lock (_pairAttemptsLock)
         {
-            attempts[key] = (1, DateTime.UtcNow.AddMinutes(10));
+            var now = DateTime.UtcNow;
+            if (_pairAttempts.Count > 512) PrunePairAttempts(now);
+
+            var perAddress = CurrentPairAttempts("ip:" + address, now);
+            var global = CurrentPairAttempts("global", now);
+            if (perAddress.Count >= PairAttemptsPerAddress || global.Count >= PairAttemptsGlobal) return false;
+
+            _pairAttempts["ip:" + address] = (perAddress.Count + 1, perAddress.Reset);
+            _pairAttempts["global"] = (global.Count + 1, global.Reset);
             return true;
         }
-        if (entry.Count >= 5) return false;
-        attempts[key] = (entry.Count + 1, entry.Reset);
-        return true;
+    }
+
+    private (int Count, DateTime Reset) CurrentPairAttempts(string key, DateTime now)
+    {
+        if (_pairAttempts.TryGetValue(key, out var entry) && now <= entry.Reset) return entry;
+        return (0, now.Add(PairAttemptWindow));
+    }
+
+    private void PrunePairAttempts(DateTime now)
+    {
+        foreach (var key in _pairAttempts.Where(pair => now > pair.Value.Reset).Select(pair => pair.Key).ToArray())
+            _pairAttempts.Remove(key);
     }
 
     /// <summary>Mark a device as paired.</summary>

@@ -129,7 +129,7 @@
           <li>按安装向导完成；安装器会检查并按需安装 .NET 10 桌面运行时与 WebView2。</li>
           <li>打开仙灵。需要账号时，进入「控制中心 → 账号与同步」，用网页注册的同一邮箱和密码登录；见<a href="account-sync.html">账号与同步</a>。</li>
         </ol>
-        <p class="fine">2026-12-27 已在 GitHub 托管的全新 Windows Server 2025 runner（无火绒）上完成 alpha.2 正式包静默安装 → 首次启动向导 → 配置后完整启动 → 静默卸载验收；alpha.3 本轮没有重跑干净机验收。本机 Windows 11 + 火绒仍会拦截未签名安装器写 HKCU 卸载键，需在放行环境或交互式安装时允许。安装包未签名，不要把它当作已通过 SmartScreen 或杀毒软件验证；详见文末<a href="#limits">alpha 已知边界</a>。</p>
+        <p class="fine">2027-01-01 已在 GitHub 托管的全新 Windows Server 2025 runner（无火绒）上完成 <span class="ver">仙灵  alpha 3</span> 正式包静默安装 → 首次启动向导 → 配置后完整启动 → 静默卸载验收（21/21 PASS，run <code>53144675849</code>）；2026-12-27 alpha.2 的 21/21 仍作历史证据。本机 Windows 11 + 火绒仍会拦截未签名安装器写 HKCU 卸载键，需在放行环境或交互式安装时允许。安装包未签名，不要把它当作已通过 SmartScreen 或杀毒软件验证；详见文末<a href="#limits">alpha 已知边界</a>。</p>
 
         <h2 id="android">Android 伴侣端（Android 7.0+）</h2>
         <p>Android 端是<strong>已配对电脑的伴侣端</strong>，不是独立跑模型或虚拟机的手机端。配对一台运行仙灵的电脑后，它可以读取任务摘要、回答待审批，并使用手机的麦克风与摄像头；LocalSend 文件互传的发送入口与接收服务尚未接出，当前不能在手机与电脑间互传文件；重活仍在电脑上做。</p>
@@ -193,14 +193,16 @@
         <h2 id="limits">alpha 已知边界</h2>
         <div class="doc-callout">
           <b>alpha 已知边界：Windows 安装验收与签名</b>
-          <p><strong>2026-12-27 干净机验收通过（alpha.2）</strong>：GitHub 托管的全新 Windows Server 2025 runner（无火绒）上，正式包静默安装 exit 0 / 199 文件 / 卸载注册表写入成功；首次启动进入 1/13 配置向导；注入测试配置后 Web 看板、审批门、托盘与 ready 均启动；静默卸载 exit 0，卸载键与 exe 移除；运行时生成的 5 个文件（config.json、fairy.log、chat_history.db、audit_log.jsonl、shortcuts.json）保留，需手动清理。证据见 GitHub Actions `Verify Windows Install` run `52045933411` 的 artifact 与仓库 `site/DEPLOYMENT.md`。</p>
+          <p><strong>2027-01-01 干净机验收通过（<span class="ver">仙灵  alpha 3</span>）</strong>：GitHub 托管的全新 Windows Server 2025 runner（<code>win25-vs2026</code>，无火绒）上，发布包静默安装 exit 0 / 199 文件 / 卸载注册表写入成功；首次启动进入「仙灵 - 首次配置」向导；注入测试配置后 Web 看板、审批门、托盘与 ready 均启动；静默卸载 exit 0，卸载键与 exe 移除；运行时生成的 5 个文件（<code>config.json</code>、<code>fairy.log</code>、<code>chat_history.db</code>、<code>audit_log.jsonl</code>、<code>shortcuts.json</code>）保留，需手动清理。21/21 检查 PASS，证据见 GitHub Actions <code>Verify Windows Install</code> run <code>53144675849</code> 的 artifact 与仓库 <code>site/DEPLOYMENT.md</code>。</p>
+          <p><strong>2026-12-27 干净机验收通过（alpha.2，历史）</strong>：同一 workflow 在 alpha.2 正式包上 21/21 PASS（run <code>52045933411</code>）；真实模型主对话审批 22/22 也是 alpha.2 的历史记录，<span class="ver">仙灵  alpha 3</span> 本轮未重跑真实模型验收。</p>
           <p>维护者的 Windows 11 测试机装有火绒：未签名正式包在本机静默安装仍会在写 HKCU 卸载键时被拦截并回滚；本机真实模型验收因此使用去掉该注册表写入的验证构建（与正式包只差卸载注册表项，应用载荷相同）。本机交互式安装可能弹出安全软件允许框；如果被拦截，请按提示处理或换一台机器。代码签名政策已公布，但签名尚未生效：安装包仍无数字代码签名，SmartScreen 与杀毒软件验证未验收，请先核对 SHA-256。</p>
         </div>
         <ul>
-          <li><strong>Windows</strong>：alpha.2 正式包已在干净 Windows runner 完成安装/启动/卸载；alpha.3 本轮未重跑干净机验收；本机火绒环境仍拦截 HKCU；未签名，SmartScreen 未验收；干净机为 Windows Server 2025，不是 Windows 11 实体机。</li>
+          <li><strong>Windows</strong>：<span class="ver">仙灵  alpha 3</span> 正式包已于 2027-01-01 在干净 Windows runner 完成安装/首启/启动/卸载（21/21 PASS，run <code>53144675849</code>）；alpha.2 的 21/21 与真实模型 22/22 作为历史证据，alpha.3 真实模型未重跑；本机火绒环境仍拦截 HKCU；未签名，SmartScreen 未验收；干净机为 Windows Server 2025，不是 Windows 11 实体机。</li>
           <li><strong>Android</strong>：只在 API 34 模拟器上核实了图标、启动页与首次启动向导，未做真机验收；不单独登录网页账号；本版已内置更新配置并启用自动下载 + 系统安装器，真机下载/安装与未知来源授权尚未验收。</li>
+          <li><strong>配对安全（alpha.3，待加固）</strong>：配对与同步走局域网明文 HTTP、无服务端身份认证；2027-01-01 发布后自查发现 alpha.3 的配对限流可被绕过、配对码无有效期、重新生成配对码/手机改名不撤销旧令牌。main 源码已修限流（未随 alpha.3 发布），正式版前将补 TLS/PAKE、TTL 与令牌撤销；期间请只在可信家庭局域网短时开启配对，用完点「关闭局域网服务」，不要做端口转发或公网暴露。</li>
           <li><strong>Linux</strong>：未在 Ubuntu / Debian 真机启动过；只有文本对话与设置；没有安装器、托盘、自启动、账号、配对与 Fairy Code；本版已随包携带更新配置并接通检查 + 下载暂存（不自动安装），Linux 真机尚未验收。</li>
-          <li><strong>自动更新（本版已启用，真实全链路未验收）</strong>：当前 alpha 3 三端均已内置更新配置：Windows 默认自动下载并 SHA-256 校验，退出时静默安装或「立即重启并安装」；Android 自动下载后提示「安装」，经系统安装器由用户确认；Linux 只下载暂存、不自动安装。离线测试已通过（PC <code>SignedUpdates</code> 118 项、<code>Startup</code> 19 项、Linux 121 项、Android 124 项；更新助手假安装器 smoke 17 项），但本版之后的真实自动更新链路、Android 真机与 Linux 真机、手机-PC 真机配对、本机对 GitHub 大文件的完整下载均未验收；alpha.2 旧客户端只提示、不会自动下载。详见<a href="updates.html#maintainers">更新与签名 · 维护者与测试者</a>。</li>
+          <li><strong>自动更新（本版已启用，真实全链路未验收）</strong>：当前 alpha 3 三端均已内置更新配置：Windows 默认自动下载并 SHA-256 校验，退出时静默安装或「立即重启并安装」；Android 自动下载后提示「安装」，经系统安装器由用户确认；Linux 只下载暂存、不自动安装。离线测试已通过（PC <code>SignedUpdates</code> 118 项、<code>Startup</code> 19 项、Linux 121 项、Android 124 项；更新助手假安装器 smoke 17 项）；真实清单联网检查、公网小文件下载、121 MB Windows 安装包真实下载与干净 runner 安装验收（21/21）也已通过。但本版之后的真实自动更新链路、Android 真机与真实 APK 下载、Linux 真机、手机-PC 真机配对仍未验收；alpha.2 旧客户端只提示、不会自动下载。详见<a href="updates.html#maintainers">更新与签名 · 维护者与测试者</a>。</li>
           <li><strong>账号与同步</strong>：注册 → 验证 → 回跳 → 登录已由维护者用真实邮箱走通，生产 SMTP 与 QQ／163／Outlook 送达已测；找回密码未确认。同步仍为实验且不可用：无界面入口、应用数据未接入、新设备无法加入、真实 WebDAV 未验收；详见<a href="account-sync.html#limits">账号与同步 · alpha 已知边界</a>。</li>
         </ul>
         <p>这是 alpha 预发布，不代表稳定版承诺。版本、下载与三个包的 SHA-256 以<a href="../release/">发布中心</a>和仓库实测为准；本页随代码版本更新。</p>

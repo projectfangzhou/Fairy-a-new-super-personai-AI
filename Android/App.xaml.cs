@@ -100,6 +100,15 @@ public partial class App : Application
             var page = CurrentPage;
             var path = _updates.ReadyPath;
             if (page is null || path is null) return;
+            // The download already checked SHA-256; check it again right before handing the file
+            // over, so a staged APK replaced on disk is never sent to the system installer.
+            if (!await _updates.VerifyReadyAsync().ConfigureAwait(false))
+            {
+                _updates.DiscardReady();
+                await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
+                    "安装更新", "更新安装包校验失败（可能已损坏或被替换），请到「设置 → 软件更新」重新下载。", "知道了"));
+                return;
+            }
             var install = await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
                 "更新已下载",
                 $"已下载并校验 {ProductVersion.DisplayFor(version)}，可以安装了。Android 不允许应用静默安装，接下来会打开系统安装器，由你确认安装。现在安装吗？",

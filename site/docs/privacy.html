@@ -213,7 +213,7 @@
 
         <h2 id="control">你的控制权</h2>
         <h3>本机数据</h3>
-        <p>本机数据由你直接控制：可以清空剪贴板历史与通知历史、删除笔记与提醒；对话记录与审计日志目前没有一键清空入口，可在退出应用后手动删除对应文件（<code>chat_history.db</code>、<code>%APPDATA%\FairyAI\audit</code>，或回退位置应用目录 <code>audit\</code>；诊断日志在应用目录 <code>fairy.log</code>）。卸载应用不一定会删除这些数据：2026-12-27 干净机实测，静默卸载后安装目录仍保留 <code>config.json</code>、<code>fairy.log</code>、<code>chat_history.db</code>、<code>audit_log.jsonl</code>、<code>shortcuts.json</code>，需要你自行清理；清理前请确认没有需要保留的记录。</p>
+        <p>本机数据由你直接控制：可以清空剪贴板历史与通知历史、删除笔记与提醒；对话记录与审计日志目前没有一键清空入口，可在退出应用后手动删除对应文件（<code>chat_history.db</code>、<code>%APPDATA%\FairyAI\audit</code>，或回退位置应用目录 <code>audit\</code>；诊断日志在应用目录 <code>fairy.log</code>）。卸载应用不一定会删除这些数据：2026-12-27（alpha.2）与 2027-01-01（<span class="ver">仙灵  alpha 3</span>）干净机实测，静默卸载后安装目录仍保留 <code>config.json</code>、<code>fairy.log</code>、<code>chat_history.db</code>、<code>audit_log.jsonl</code>、<code>shortcuts.json</code>，需要你自行清理；清理前请确认没有需要保留的记录。</p>
         <h3>退出登录与同步的当前状态</h3>
         <p>你可以在 <a href="../login/">/login/</a> 或桌面端控制中心退出登录；桌面端还区分“退出当前会话”与“全局退出”。同步是实验功能，当前界面尚未接出保险库、存储连接与同步开关，应用数据也未接入；不登录、退出账号或不再使用同步，就不会发生新的同步。已经写入你自有存储的加密文件不会因退出登录而消失，需要你在自己的目录或 WebDAV 中删除（当前也没有删除远端的界面入口）；仙灵没有这些文件的解密密钥。</p>
         <h3>账号与注销</h3>

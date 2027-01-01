@@ -720,6 +720,20 @@ try
             Assert(service.ReadyVersion == "2.1.0" && service.ReadyPath == staged && File.Exists(staged),
                 "auto-update on: a foreground pass downloads and verifies without a manual tap");
             Assert(autoTransport.Urls.Count(u => u == apkUrl) == 1, "auto-update on: the APK is fetched once per pass");
+
+            // The install prompt re-hashes the staged file before opening the system installer.
+            var stagedBytes = await File.ReadAllBytesAsync(staged);
+            var tamperedStaged = new byte[stagedBytes.Length + 1];
+            Array.Copy(stagedBytes, tamperedStaged, stagedBytes.Length);
+            tamperedStaged[^1] = 0x5A;
+            await File.WriteAllBytesAsync(staged, tamperedStaged);
+            Assert(!await service.VerifyReadyAsync(), "pre-install re-hash rejects a staged APK replaced after download");
+            await File.WriteAllBytesAsync(staged, stagedBytes);
+            Assert(await service.VerifyReadyAsync(), "pre-install re-hash accepts the original signed APK");
+            await File.WriteAllBytesAsync(staged, tamperedStaged);
+            service.DiscardReady();
+            Assert(!service.IsReady && service.ReadyPath is null && service.LastError is not null,
+                "a failed pre-install hash check discards the staged update so it cannot be installed");
         }
         Assert(File.Exists(prefsPath), "auto-update preference file exists after re-enabling");
     }

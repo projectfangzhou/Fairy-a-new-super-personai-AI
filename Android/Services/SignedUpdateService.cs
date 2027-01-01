@@ -74,6 +74,29 @@ public sealed class SignedUpdateService : IDisposable
 
     public bool IsReady => ReadyPath is not null && ReadyVersion is not null;
 
+    /// <summary>
+    /// Re-hashes the staged APK against the signed manifest immediately before installation.
+    /// The download already verified it; this closes the gap between "staged" and "handed to the
+    /// system installer" so a file that was replaced on disk is not installed silently.
+    /// </summary>
+    public async Task<bool> VerifyReadyAsync(CancellationToken cancellationToken = default)
+    {
+        var path = ReadyPath;
+        var sha256 = AvailableSha256;
+        if (path is null || sha256 is null || !File.Exists(path)) return false;
+        return await UpdateDownloader.HasValidFileAsync(path, sha256, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Drops a staged APK that failed its pre-install hash check so it must be downloaded again.</summary>
+    public void DiscardReady()
+    {
+        if (ReadyPath is null && ReadyVersion is null) return;
+        ReadyPath = null;
+        ReadyVersion = null;
+        LastError = "更新安装包校验失败，请重新下载。";
+        RaiseStateChanged();
+    }
+
     /// <summary>A newer version passed signature verification and is waiting to be downloaded or installed.</summary>
     public event EventHandler<string>? UpdateAvailable;
 

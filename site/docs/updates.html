@@ -98,7 +98,7 @@
               <tr>
                 <td data-label="平台">Windows</td>
                 <td data-label="当前行为">默认开启自动更新：启动与每 6 小时验签清单；发现新版自动下载并 SHA-256 校验；退出仙灵时静默安装，或更新窗口「立即重启并安装」。关闭自动更新后仍可手动检查、下载、重启安装（退出不安装）。</td>
-                <td data-label="尚未验收">本版之后的真实下载 → 退出静默安装 → 重启安装；更新窗口/托盘真实点击；本机 GitHub 大文件完整下载。</td>
+                <td data-label="尚未验收">本版之后的真实下载 → 退出静默安装 → 重启安装；更新窗口/托盘真实点击；真实网络失败路径。</td>
               </tr>
               <tr>
                 <td data-label="平台">Android</td>
@@ -172,7 +172,7 @@
           <li><strong>防回滚</strong>：客户端在本机记录公钥指纹、sequence 与清单摘要；sequence 变小、同一 sequence 换了摘要、公钥指纹不符或状态文件损坏，都会被拒绝。当前清单是 <strong>sequence 6</strong>。</li>
           <li><strong>有效期</strong>：本次清单签发于 2026-12-31（UTC），到期日为 2027-03-31（UTC）（有效期 90 天）；过期清单会被拒绝。</li>
           <li><strong>版本比较</strong>：按 SemVer 形状比较（<code>3.0.0-alpha.1</code> &lt; <code>3.0.0-alpha.2</code> &lt; <code>3.0.0-alpha.3</code> &lt; <code>3.0.0-alpha.10</code> &lt; <code>3.0.0-beta.1</code> &lt; <code>3.0.0</code>）；看不懂的版本号按“不更新”处理，不会猜。Windows 与 Android 的版本比较规则一致。<strong>对外显示名“仙灵  alpha 3”不参与比较</strong>，只由客户端把技术版本映射成显示文字。</li>
-          <li><strong>下载与安装前再校验</strong>：发现新版后才会请求安装包/APK 的下载地址；下载边写临时文件边算 SHA-256，哈希与签名清单不一致就丢弃；安装前会重新核对暂存文件哈希，被替换或损坏的文件不会交给安装器/系统安装器。</li>
+          <li><strong>下载与安装前再校验</strong>：发现新版后才会请求安装包/APK 的下载地址；下载边写临时文件边算 SHA-256，哈希与签名清单不一致就丢弃；Windows 在启动安装助手前会重新核对暂存文件哈希，被替换或损坏就拒绝；Android 由系统安装器核验 APK 发布签名（alpha.3 的 APK 只在下载/复用时校验，安装前复算已在源码补上、下一版生效）。</li>
         </ul>
         <p>安装当前版本后，首次检查的结果是“当前已是最新”，不会弹出更新提示。离线私钥不入库，也不随安装包或文档分发。</p>
         <div class="doc-callout">
@@ -262,7 +262,7 @@
         <p><strong>当前 alpha 3</strong>：更新检查或自动下载失败不会影响本地使用。离线、请求超时、响应不是 200 / JSON、验签失败、清单过期或回滚，都只会让本次检查记为失败或不提示，不会阻塞对话、工具与设备功能，也不会运行任何未通过校验的文件。同一版本在一次运行里只通知一次。应用把状态记为 <code>error</code>、<code>uncomparable</code> 等，不会尝试自行修复或绕过校验。</p>
         <ul>
           <li><strong>下载失败可见、可重试</strong>：网络不可用、HTTP 非 200、超时、哈希不符、文件过大、写入失败等都会给出可读原因；Windows 在更新窗口与托盘通知里显示，Android 自动下载失败每个版本提示一次、可在设置页重试，Linux 在状态栏/设置页显示失败原因并可重试下载。</li>
-          <li><strong>校验失败不安装</strong>：下载的临时文件在哈希不符时被删除；成为“可安装”状态前必须通过 SHA-256；安装前再次核对，文件被替换或损坏就拒绝启动安装并提示重新下载。</li>
+          <li><strong>校验失败不安装</strong>：下载的临时文件在哈希不符时被删除；成为“可安装”状态前必须通过 SHA-256；Windows 在启动安装助手前再次核对，文件被替换或损坏就拒绝启动安装并提示重新下载；Android alpha.3 由系统安装器核验 APK 发布签名（安装前复算已在源码补上，下一版生效）。</li>
           <li><strong>安装失败不破坏当前版本</strong>：安装助手或安装器失败时会记录日志，不会把失败当成成功；Windows「立即重启并安装」失败时不重新拉起应用，退出时安装失败也不影响下次启动。启动失败/被安全软件拦截时仍按<a href="guide.html#troubleshoot">常见故障排查</a>处理。</li>
           <li><strong>离线</strong>：离线时检查失败或不提示，本地对话、工具与设备功能照常可用；不会因为更新失败阻塞使用。</li>
           <li><strong>关闭自动更新</strong>：不自动下载、退出时不安装；仍可手动检查与下载，Windows/Android 可手动触发安装。</li>
@@ -291,8 +291,8 @@
         </ul>
         <div class="doc-callout">
           <b>已验证与未验证（截至 2027-01-01）</b>
-          <p><strong>已验证</strong>：PC <code>SignedUpdates</code> 118 项通过（验签、防回滚、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策，含模拟 Linux 分支的 <code>ubuntu</code> 条目选择、tar.gz 暂存路径与拒绝安装）；PC <code>Startup</code> 19 项通过（更新接线：订阅、<code>Start()</code>、退出安装与 <code>InstallStarted</code>、自动下载路径）；更新助手对假安装器的 smoke 17 项通过（/SILENT 重启安装、/VERYSILENT 退出安装、失败不重启、日志、脚本自删）；<code>PC/Tests/Linux</code> 121 项通过；Android <code>SignedUpdates</code> 124 项通过；Android Release 签名构建成功并按发布密钥签名（<code>apksigner</code> v2+v3 通过，发布证书 CN=ProjectARK；含 <code>updates.json</code> 与 FileProvider 清单）；真实清单联网检查通过（本版对 alpha.2 显示可用、对自身显示 current）；三端包与清单（sequence 6）哈希一致；站点自检离线验签通过。</p>
-          <p><strong>未验证</strong>：本版之后的真实自动下载与退出/重启安装、Windows 更新窗口/托盘真实点击验收、本机对 121 MB 安装包与 Android APK 的完整下载（本机 GitHub 大文件此前出现 0 字节/超时或 HTTP 502）、Android 真机系统安装器/未知来源授权、Linux 真机运行与手动解压替换、手机-PC 真机配对、真实网络下的 Downloader 失败路径。不要把“测试通过”写成“自动更新已验收可用”。</p>
+          <p><strong>已验证</strong>：PC <code>SignedUpdates</code> 118 项通过（验签、防回滚、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策，含模拟 Linux 分支的 <code>ubuntu</code> 条目选择、tar.gz 暂存路径与拒绝安装）；PC <code>Startup</code> 19 项通过（更新接线：订阅、<code>Start()</code>、退出安装与 <code>InstallStarted</code>、自动下载路径）；更新助手对假安装器的 smoke 17 项通过（/SILENT 重启安装、/VERYSILENT 退出安装、失败不重启、日志、脚本自删）；<code>PC/Tests/Linux</code> 121 项通过；Android <code>SignedUpdates</code> 124 项通过；Android Release 签名构建成功并按发布密钥签名（<code>apksigner</code> v2+v3 通过，发布证书 CN=ProjectARK；含 <code>updates.json</code> 与 FileProvider 清单）；真实清单联网检查通过（本版对 alpha.2 显示可用、对自身显示 current）；真实从 GitHub 下载 121 MB Windows 安装包并校验 SHA-256 通过（<code>LIVE_UPDATE_CHECK=PASS</code>）；三端包与清单（sequence 6）哈希一致；干净 Windows runner 安装验收 21/21 PASS（run <code>53144675849</code>）；站点自检离线验签通过。</p>
+          <p><strong>未验证</strong>：本版之后的真实自动下载与退出/重启安装、Windows 更新窗口/托盘真实点击验收、Android APK 的真实下载（此前出现 HTTP 502/超时）与 Android 真机系统安装器/未知来源授权、Linux 真机运行与手动解压替换、手机-PC 真机配对、真实网络下的 Downloader 失败路径。不要把“测试通过”写成“自动更新已验收可用”。</p>
         </div>
       </div>
 

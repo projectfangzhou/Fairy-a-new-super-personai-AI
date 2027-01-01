@@ -1,7 +1,7 @@
 # 正式版发布计划（截至 2027-01-01，基线 仙灵  alpha 3 / 内部 3.0.0-alpha.3）
 
 > 用途：把"alpha 3 已发布"与"正式版还需要什么"分开。`new-version-checklist.md`（59/40）和
-> `v2.0-checklist.md`（50/74）记录需求条目；本文件只列**正式版阻断项**、**验收标准**与**顺序**。
+> `v2.0-checklist.md`（49/75）记录需求条目；本文件只列**正式版阻断项**、**验收标准**与**顺序**。
 >
 > 状态：`✅ 已验收` / `🟡 源码与离线测试通过，未真机或未接入口` / `⬜ 未完成或未开始`。
 > 单维护者项目，不给日历日期；每项完成以可复跑的证据为准。
@@ -11,7 +11,13 @@
 - 当前版本 **`仙灵  alpha 3`**（内部更新号 `3.0.0-alpha.3`；旧 V3.0.0 为测试代号，2027-01-01）三平台包已发布。
   三端包与清单 sequence 6 的哈希见 README 与 `site/DEPLOYMENT.md`。alpha.2（2026-12-27）的历史验收仍有效：
   Windows 正式包在 GitHub 托管 Windows Server 2025 runner 上 21/21 通过（`Verify Windows Install`），真实模型
-  `clipboard_copy` 允许/拒绝 22/22 ×2（`.tmp/real-approval/REPORT.md`）；**alpha.3 本轮未重跑干净机与真实模型验收**。
+  `clipboard_copy` 允许/拒绝 22/22 ×2（`.tmp/real-approval/REPORT.md`）。
+  **alpha.3 已补做干净机安装验收**：2027-01-01 在 `windows-latest`（image `win25-vs2026`）runner 上对发布资产
+  `FairyAI_Setup_3.0.0-alpha.3.exe`（SHA-256 `38a7a925…`）跑 `Verify Windows Install`，**21/21 PASS**
+  （run `53144675849`；下载哈希、静默安装 199 文件、ProductVersion `仙灵  alpha 3`、首启向导、注入配置后
+  看板/审批门/托盘/ready、静默卸载、卸载键移除均通过；证据 `.tmp/alpha3/clean-runner/`）。**alpha.3 仍未重跑
+  真实模型 22/22 与 Windows 11 实体机验收**（2027-01-01 只读连机核对：手机上是 alpha.2，alpha.3 同签名可覆盖
+  升级；真机验收步骤见 `docs/checklists/real-device-acceptance-runbook.md`）。
 - 账号：注册 → 验证邮件 → 回跳 `/login/` → 登录已用真实邮箱走通；生产 SMTP 与 QQ／163／Outlook
   送达已测；找回密码、限流、更广邮箱未确认。
 - 同步：**引擎/服务层可测，应用内不可用**（无 UI、无数据桥、`SyncWanted` 不持久化、无自动同步、
@@ -19,22 +25,26 @@
 - 手机-PC 配对：修复（PC 按 `EnableLan` 监听局域网、Android 允许局域网明文、`LanPairing` 52 项）**已包含在
   alpha 3 发布包**，但**还没有真机配对验收**（见 §1.1）。
 - Android 文件互传：**Android 端 LocalSend 发送入口与接收服务未接出**，当前不能互传文件；官网与 README 已按实际说明。
-- Android/Linux：Android 只有 API 34 模拟器上的图标/启动页/向导第 1 步，alpha.3 真机下载/安装器/未知来源未验收；
-  Linux 未真机启动。
+- Android/Linux：Android 只有 API 34 模拟器上的图标/启动页/向导第 1 步；`仙灵  alpha 3` 的 Android 真机安装/
+  未知来源/系统安装器/自动下载未验收（2027-01-01 只读连机核对：HUAWEI ANG-AN00 / Android 12 上为 alpha.2，
+  versionCode 3000002，与 alpha.3 同证书，可覆盖升级；真机验收待执行，步骤见
+  `docs/checklists/real-device-acceptance-runbook.md`）；Linux 未真机启动。
 - 自动更新（**已随 alpha 3 发布**）：PC / Android / Linux 三端均内置更新配置；离线测试通过（PC `SignedUpdates` 118、
-  `Startup` 19、Linux 121、Android 124；更新助手假安装器 smoke 17；真实清单联网检查与真实小文件公网下载+哈希通过；
-  Android Release 签名构建成功——APK 62,719,903 B / SHA-256 `e241b86a…`，`versionName=仙灵  alpha 3`/`versionCode=3000003`，
-  `apksigner` v2+v3 通过、发布证书 CN=ProjectARK，见 `PC/docs/auto-update.md`）。**alpha.2 只提示、不会自动下载**：
-  从 alpha.2 升级到 alpha 3 需手动下载；“alpha.2 → alpha.3 自动安装”不是存在的路径。**本版之后的真实自动更新全链路**
-  （真实下载 → 退出/重启安装）、Android 真机系统安装器/未知来源、Linux 真机、手机-PC 真机配对、本机 GitHub 大文件下载
-  均未验收（见 §1.5）。
+  `Startup` 19、Linux 121、Android 124；更新助手假安装器 smoke 17）；真实清单联网检查 PASS（alpha.3=current；
+  alpha.2/alpha.1=available 并通知 alpha.3）、真实公网下载线上清单与哈希一致、真实从 GitHub 下载 Windows 安装包
+  121,432,007 B 且 SHA-256 一致；Android Release 签名构建成功——APK 62,719,903 B / SHA-256 `e241b86a…`，
+  `versionName=仙灵  alpha 3`/`versionCode=3000003`，`apksigner` v2+v3 通过、发布证书 CN=ProjectARK，见
+  `PC/docs/auto-update.md`。**alpha.2 只提示、不会自动下载**：从 alpha.2 升级到 alpha 3 需手动下载；
+  “alpha.2 → alpha.3 自动安装”不是存在的路径。**本版之后的真实自动更新全链路**（已安装 alpha.3 发现更高版本 →
+  真实下载 → 退出/重启安装）、Android 真机系统安装器/未知来源/APK 真实下载、Linux 真机、手机-PC 真机配对仍未验收
+  （见 §1.5）；Windows 安装包仍未签名。
 - SignPath：未申请、未获批、未签名；账号自助注销：明确不做（人工邮件）。
 
 ## 1. 正式版阻断项（P0）
 
 ### 1.1 手机-PC 配对：先修复再真机验收
 
-**2026-12-31 已完成的源码修复（待发布）：**
+**2026-12-31 已完成的源码修复（已随 `仙灵  alpha 3` 发布，2027-01-01）：**
 - PC `LanSyncService` 从 `HttpListener`（非管理员只能绑 localhost；`http://+:9877` 实测 Access denied）
   改为原始 `TcpListener` HTTP/1.1 服务；`EnableLan=true` 时监听 `0.0.0.0`。
 - 配对窗口「生成新配对码」同时持久化 `Sync.Enabled=true` / `EnableLan=true` 并启动局域网服务；
@@ -45,6 +55,10 @@
 - 新增 `PC/Tests/LanPairing`（52 项）：经本机 LAN 地址走真实 TCP 服务验证 `/announce`、`/pair`
   （错码 403、无码 409、限流 429）、`/summary`、`/desk`、`/desk/answer`、`/notes/sync`、`/send`、
   `/sync/config`；并验证 `ConnectivityManager.StartLanAsync/StopLanAsync`。`node site/check.mjs` 通过。
+
+**验收步骤与证据清单见 [`real-device-acceptance-runbook.md`](real-device-acceptance-runbook.md)；截至 2027-01-01 仍未执行真机验收。**
+
+**2027-01-01 发布后自查**：alpha.3 的配对限流可被换名绕过（main 已修、未发布）、局域网明文且无服务端认证、配对码无有效期、重新生成码/改名不撤销旧令牌；真机功能验收只在可信家庭局域网短时开启，用完点「关闭局域网服务」，见 §1.7.1。
 
 **验收标准（全部满足才能把配对标为"已发布"）：**
 1. 用修复后的 PC 构建与 Android 构建，在**真实手机 + 真实 Windows 11** 上：生成配对码 → 手机
@@ -82,8 +96,9 @@
   Shizuku 开关/逐项授权/每次确认（含拒绝与未授权）；通知；语音/视觉；性能（帧时间/内存）。
 - **Linux 真机**（⬜）：Ubuntu 22.04/24.04、Debian 12 启动；中文字体、输入法、Wayland/X11、TLS；
   安装器/托盘/自启动/账号/配对/屏幕操作/更新等尚未实现项按正式版范围裁决策略。
-- **Windows 11 实体机**（⬜）：正式包干净安装、SmartScreen/未知发布者提示、首启、账号、配对、
-  更新、卸载；本机火绒环境放行步骤；托盘图标不可见需排查或明确说明。
+- **Windows 11 实体机**（🟡）：GitHub 托管 `windows-latest` runner 上 alpha.3 正式包干净安装/首启/启动/卸载
+  **21/21 PASS**（2027-01-01，run `53144675849`，`.tmp/alpha3/clean-runner/`）；**实体机**的 SmartScreen/未知发布者
+  提示、首启、账号、配对、更新、卸载，以及本机火绒环境放行步骤、托盘图标不可见排查仍未做。
 - **真实能力**（⬜）：真实桌面屏幕操作 E2E；Home Assistant 真实实例；Windows-MCP 真实服务器
   （安装包内置隔离 Python 3.14 若启用）；真实 VirtualBox Sandbox E 与客体越权测试；动态壁纸真实
   播放/多显示器/低性能降档；Live2D/MMD 实际渲染；两台真机 WebRTC/LocalSend 传输。
@@ -96,7 +111,7 @@
 
 | 项 | 现状 | 验收标准 |
 | --- | --- | --- |
-| 清单与下载安全 | 🟡 源码 + 离线测试；真实清单检查与小文件公网下载通过 | 清单 ECDSA P-256 验签、防回滚、90 天有效期；仅 HTTPS、手动重定向 ≤5 且逐跳公网校验、无凭据；PC 512 MB / Android 300 MB 上限；流式 SHA-256；哈希不符丢弃；安装前重算哈希；未校验文件绝不运行 |
+| 清单与下载安全 | 🟡 源码 + 离线测试；真实清单检查、小文件公网下载与 121 MB Windows 安装包真实下载均通过；Android APK 真实下载未完成 | 清单 ECDSA P-256 验签、防回滚、90 天有效期；仅 HTTPS、手动重定向 ≤5 且逐跳公网校验、无凭据；PC 512 MB / Android 300 MB 上限；流式 SHA-256；哈希不符丢弃；安装前重算哈希；未校验文件绝不运行 |
 | 本版之后的 Windows 自动更新全链路 | ⬜ 未验收（alpha.2 只提示、不会自动下载，故不存在 alpha.2 → alpha.3 自动安装路径） | 已安装的本版客户端发现更高版本 → 真实下载 121 MB 级安装包 → 校验 → 退出时 `/VERYSILENT` 静默安装不重启 → 下次启动为新版；更新窗口「立即重启并安装」（`/SILENT` + 重启）同样通过 |
 | 关闭自动更新与失败路径 | 🟡 单元测试 + 假安装器 smoke；真实网络失败未逐一实测 | 关闭后不自动下载、退出不安装，手动检查/下载/重启安装仍可用；断网、响应头超时、15 分钟总超时、哈希不符、清单过期/回滚、安装器失败、磁盘不可写均有可读提示与可复跑证据；不残留半成品、不循环弹窗 |
 | 不静默运行未校验文件 | 🟡 单测 + 安装前重算哈希 | 下载被替换、哈希不符、安装前篡改时拒绝安装；Windows 只允许退出/显式重启时安装；Android 必须系统安装器由用户确认 |
@@ -105,13 +120,17 @@
 | 签名边界与文档口径 | 🟡 已写入站点/文档 | 清单签名 ≠ 安装包/APK 代码签名；Windows 安装包仍未签名（SignPath 未获批）；页面/发布说明保持“alpha 3 已启用自动更新、真实全链路/Android 真机/Linux 真机/手机-PC 真机配对未验收”，不把单测通过写成自动更新已验收可用 |
 
 **验证证据（截至 2027-01-01）**：PC `SignedUpdates` 118 项、`Startup` 19 项（更新接线）、Linux 套件 121 项、
-Android `SignedUpdates` 124 项、更新助手假安装器 smoke 17 项、真实清单联网检查、真实小文件公网 HTTPS 下载 +
-哈希；Android Release 签名构建成功（`RELEASE_BUILD_EXIT=0`，24 警告/0 错误，9:10；APK 62,719,903 B /
-SHA-256 `e241b86a…4f1fbfe`，`versionName=仙灵  alpha 3` / `versionCode=3000003`；`apksigner` v2+v3 通过，
-发布证书 CN=ProjectARK；含 `updates.json` 与 FileProvider 清单）；三端包与清单 sequence 6 哈希一致；
-详见 `PC/docs/auto-update.md` 与 `site/docs/updates.html#maintainers`。
-**本机未能完成对 GitHub 大文件的真实下载**（本机加速器缓冲/超时；Android 下载 HTTP 502 或超时），
-Android 真机/模拟器安装、未知来源授权、系统安装器交互、Linux 真机、手机-PC 真机配对仍未验收。
+Android `SignedUpdates` 124 项、更新助手假安装器 smoke 17 项、真实清单联网检查（alpha.3=current；alpha.2/alpha.1
+=available 并通知 alpha.3）、真实小文件公网 HTTPS 下载 + 哈希一致、真实从 GitHub 下载 Windows 安装包
+121,432,007 B 且 SHA-256 一致；Android Release 签名构建成功（`RELEASE_BUILD_EXIT=0`，24 警告/0 错误，9:10；
+APK 62,719,903 B / SHA-256 `e241b86a…4f1fbfe`，`versionName=仙灵  alpha 3` / `versionCode=3000003`；
+`apksigner` v2+v3 通过，发布证书 CN=ProjectARK；含 `updates.json` 与 FileProvider 清单）；三端包与清单
+sequence 6 哈希一致；真实更新助手 + 真实安装器对真实暂存的安装包 exit 0（`.tmp/alpha3/helper-install.log`）；
+干净 Windows runner 安装验收 21/21（run `53144675849`，`.tmp/alpha3/clean-runner/`）；详见 `PC/docs/auto-update.md`
+与 `site/docs/updates.html#maintainers`。
+**仍未验收**：本版之后的真实自动更新全链路（已安装 alpha.3 → 更高版本 → 下载 → 退出静默安装 → 重启）、
+Android APK 真实下载/真机系统安装器/未知来源、Linux 真机、手机-PC 真机配对（2027-01-01 未操作已连接手机，
+也未运行 Linux；真机步骤见 `docs/checklists/real-device-acceptance-runbook.md`）。
 
 ### 1.6 代码签名、注销与发布合规
 
@@ -121,17 +140,49 @@ Android 真机/模拟器安装、未知来源授权、系统安装器交互、Li
   正式版边界并在隐私说明/发布说明保留。
 - **许可证**（⬜）：`Linux/THIRD-PARTY-NOTICES.md` 缺失；PiAgent 传递依赖声明待导出；逐组件
   LICENSE/NOTICE/字体/图标/模型权重/服务条款复核；Live2D/MMD 与 OpenClaude 许可按实际决定。
-- **版本/构建**（🟡）：三端 alpha.2 已统一；包内 `InformationalVersion` 带 `+1a2888d`（构建时
-  HEAD）与 tag 不一致的问题在下次构建消除；正式版去掉 alpha。
-- **卸载残留**（🟡）：保留 5 个运行时文件已披露；正式版前决定是否提供清理选项。
+- **版本/构建**（🟡）：三端 alpha.3 已统一显示名 `仙灵  alpha 3` / 内部号 `3.0.0-alpha.3`；
+  alpha.3 已消除 `InformationalVersion` 追加 `+<HEAD>` 的问题（`IncludeSourceRevisionInInformationalVersion=false`）；
+  正式版仍需去掉 alpha 与测试代号（`V3.0.0` 已退役）。
+- **卸载残留**（🟡）：alpha.3 干净 runner 静默卸载后保留 5 个运行时文件：`audit_log.jsonl`、`chat_history.db`、
+  `config.json`、`fairy.log`、`shortcuts.json`（`.tmp/alpha3/clean-runner/uninstall.json`）；已披露；正式版前
+  决定是否提供清理选项。
 - **独立安全审查与发布阻断清零**（⬜）：高风险自动误放零；关键回归零；所有宣称功能有安装、升级、
   正常、失败降级、卸载与数据处理证据。
 
+## 1.7 2027-01-01 发布后自查：安全与许可证（新增阻断）
+
+> 触发：alpha 3 发布后对自动更新、局域网配对与三端发布包做独立只读自查。完整报告（含复现思路/证据）在 `.tmp/alpha3/security-update.md`、`.tmp/alpha3/security-pairing.md`、`.tmp/alpha3/license-inventory.md`；以下只列结论与必须处理的项。**这些不是验收通过；alpha 3 已发布包仍包含未修项。**
+
+### 1.7.1 配对安全（P0；正式版阻断）
+
+- **已修（main，未发布）**：配对限流原先按请求头 `X-From-Device` 计数，换名即可重置配额；`/pair` 与 `/sync/config` 各用独立计数且非原子、无源地址/全局上限，6 位码可被无限尝试。现改为按 TCP 来源地址限流（5 次/10 分钟）+ 全局上限（30 次/10 分钟），两端点共享计数、加锁、过期清理；`LanPairing` 52 → **59 项**通过（`.tmp/alpha3/full-suite-after-audit.log`）。**alpha.3 的 PC 安装包/Android APK 仍含旧限流**，需下一版发布才生效。
+- **未修，正式版前必须处理**：
+  1. 局域网配对/同步仍是**明文 HTTP + 无服务端身份认证**（Android 全局 `usesCleartextTraffic=true`）；同网段嗅探/ARP 中间人/伪造发现可截获配对码、令牌、审批与笔记。`privacy.html` 已承认“局域网 HTTP，不是端到端加密”，但 `v2.0-checklist.md` 的“链路认证并加密”已改回未勾选；正式版前需 TLS + 证书指纹固定或 PAKE + AEAD，并收窄 Android 明文范围。
+  2. 6 位配对码**无有效期**、成功配对后不轮换；“生成新配对码”不撤销旧令牌，手机改名只清本地、PC 上旧名令牌仍有效（控制中心可逐台撤销）。需加 TTL/一次性或成功即失效策略、重新生成码时的旧令牌处置（撤销全部或明确提示）、改名联动撤销。
+  3. Android `同步配置` 信任未认证响应并用其改写 `LLM/TTS BaseUrl`（保留 API key），配合明文/伪造电脑可把后续 key/提示词导向攻击者；需绑定已配对令牌/服务器身份校验后再应用。
+  4. `/send` 文件名（保留名、尾点）、无总量/磁盘上限、慢连接/并发 DoS、NAT 开启时 `0.0.0.0:9877` 经 ngrok 暴露公网等 P1 项；详见配对报告。
+- **真机验收口径**：2027-01-02 的真机功能验收只在**可信家庭局域网、短时间开启**下做；测试完点「关闭局域网服务」，不要做端口转发/公网暴露，不在公共 Wi-Fi 下配对。真机通过 ≠ 配对安全验收；正式版前还要按上表修复并复验。
+
+### 1.7.2 自动更新安全（未发现 Critical/High；有 Medium/Low 待处理）
+
+- **无远程可利用的 Critical/High**：清单签名信任锚、覆盖范围、规范化 JSON、HTTPS 逐跳校验、流式 SHA-256、原子改名、安装器参数引用、Android FileProvider、Linux 只暂存不安装均成立；`sequence 6` 清单与三端产物哈希一致、站点离线验签通过。
+- **待处理**：① 更新助手脚本与暂存安装包在 `%LOCALAPPDATA%\FairyAI\Updates` 用户可写目录，`TryStartInstall` 复算哈希后到助手安装之间不再校验（TOCTOU；应用以管理员运行条件性 High）；② `updates-state.json` 可被删除/重置，旧签名清单在有效期内可重放；③ Android alpha.3 点安装前不复算（**已在 main 源码补 `VerifyReadyAsync` + `DiscardReady`，Android 测试 124 → 127，未发布**）；④ 静默安装会联网下载并执行未固定哈希的 .NET 10 / WebView2 安装包；⑤ `.part` 残留、安装失败无回滚、时钟回拨等 Low/Info。详见 `.tmp/alpha3/security-update.md`。
+
+### 1.7.3 第三方许可证与声明（P0；正式版阻断）
+
+- **Linux**：tar 内没有任何 `LICENSE`/`THIRD-PARTY-NOTICES.md`/许可文本；随包 Avalonia 11.2.3、SkiaSharp 2.88.9、HarfBuzzSharp 7.3.0.3、Inter 字体（OFL-1.1）、Tmds.DBus.Protocol、MicroCom.Runtime、System.IO.Pipelines、.NET 8.0.31 自包含运行时全部未声明；需新建 `Linux/THIRD-PARTY-NOTICES.md` + `LICENSES/` 并打进归档（本地 NuGet 缓存已有全部文本，见报告 §4.1）。
+- **Windows**：安装目录无根 `LICENSE` 与 `PC/THIRD-PARTY-NOTICES.md`；**实际安装 voidtools 专有的 `Everything\Everything.exe`（5.1 MB），而通知写“NOT distributed … No part of Everything's binary is bundled”**；代码并不使用随包 exe（`EverythingService.cs` 硬编码 `D:\Dev\Everything\SDK\es.exe`）；通知称随包的 `uda_ffi.dll` 实际未安装（因此通知通道回退托盘气泡）；PiAgent 传递依赖未导出（vendor 为 highlight.js 11.9.0 BSD-3-Clause、marked 18.0.5 MIT）；Windows 包还携带约 70 MB 跨平台 `runtimes/`（ONNX AAR/xcframework、Linux/macOS 原生库）；安装器联网安装 .NET 10 Desktop Runtime/WebView2 未披露。
+- **Android**：APK 无项目级声明；现有 `Android/THIRD-PARTY-NOTICES.md` 含 APK 中不存在的组件（Markdig/Markdig.Wpf、WebView2、SQLitePCLRaw、Everything、Live2D 等），而 MAUI 10.0.20、AndroidX/Kotlin/Material/Glide/Gson/Tink、Shizuku 13.1.5、ONNX Runtime、.NET 10 Android 运行时、OpenSans、bge 模型未完整声明。
+- **需用户/法务决定**（报告 §5）：Everything 去留（建议移除）、UDA 是否随包、PiAgent 传递依赖与稳定版是否随包、Live2D/MMD 与 OpenClaude 口径、字体/图标/模型权属、.NET/WebView2 在线安装披露。**上述未处理前不能发稳定版**；alpha.3 已发布事实不变，但发布说明/文档不得声称许可证已合规。
+
 ## 2. 建议顺序
 
+0. **G-1（2027-01-01 发布后自查新增，正式版前优先）**：配对安全加固（限流已修待发布；TLS/PAKE、配对码 TTL、令牌撤销/改名联动、Android 同步配置信任）与许可证合规（Everything 处置、UDA 一致、Linux/Windows/Android 通知、PiAgent 传递依赖、跨平台 runtimes）→ 构建下一版（alpha.4）并复验。真机功能验收可在可信局域网先做，但不能替代本项。
 1. **G0**：构建含配对修复与自动更新的本地 PC + Android 包，真实手机 + Windows 11 完成 §1.1 验收。
-   2027-01-01：`仙灵  alpha 3`（内部 `3.0.0-alpha.3`）已构建并发布；**配对真机验收仍未做**；自动更新
-   真实全链路验收按 §1.5 在本版之后补做（alpha.2 只提示，无法作为自动更新起点）。
+   2027-01-01：`仙灵  alpha 3`（内部 `3.0.0-alpha.3`）已构建并发布；干净 Windows runner 安装验收 21/21 PASS
+   （`.tmp/alpha3/clean-runner/`）；**配对真机验收仍未做**（步骤见 `real-device-acceptance-runbook.md`；2027-01-01
+   只读连机核对手机为 alpha.2、同签名可覆盖升级）；自动更新真实全链路验收按 §1.5 在本版之后补做
+   （alpha.2 只提示，无法作为自动更新起点）。
 2. **G1**：决定同步与 Android 文件互传的范围（补齐或砍掉）；同步补齐时按 §1.2 逐项验收。
 3. **G2**：邮箱剩余项（§1.3）与账号注销/签名政策决定。
 4. **G3**：Android 真机、Linux 真机、Windows 11 实体机与真实能力验收（§1.4）。
@@ -167,5 +218,7 @@ powershell -ExecutionPolicy Bypass -File PC\Tests\run-all.ps1 -Only SignedUpdate
 # 站点自检（改 site/ 后必跑）
 node site\check.mjs
 ```
+
+真机验收：先按 [`real-device-acceptance-runbook.md`](real-device-acceptance-runbook.md) 执行并留存证据，再回写本文件与 `site/DEPLOYMENT.md`。
 
 真机/真实环境验收结果必须写回本文件与 `site/DEPLOYMENT.md`，不靠"服务层通过"代替。

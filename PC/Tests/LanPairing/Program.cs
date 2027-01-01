@@ -234,17 +234,49 @@ try
         Assert(!body.Contains("ApiKey", StringComparison.OrdinalIgnoreCase), "config sync does not include API keys");
     }
 
-    // ---- /pair rate limit is 5 attempts per device per 10 minutes ----
-    for (var i = 0; i < 5; i++)
+    // ---- pairing attempts are limited per source address, and /pair + /sync/config share it ----
+    // The old limiter keyed on X-From-Device, so rotating the device name gave fresh guesses.
+    using (var rate = new LanSyncService(tokens, () => config))
     {
-        using var attempt = await http.PostAsync($"{lan}/pair", PairBody("999999", "RatePhone"));
-        Assert(attempt.StatusCode == HttpStatusCode.Forbidden, $"rate-limit attempt {i + 1} is still a normal wrong-code 403");
-    }
-    using (var limited = await http.PostAsync($"{lan}/pair", PairBody("999999", "RatePhone")))
-    {
+        await rate.StartServerAsync(0);
+        var rateBase = $"http://127.0.0.1:{rate.Port}";
+        for (var i = 0; i < 5; i++)
+        {
+            using var attempt = await http.PostAsync($"{rateBase}/pair", PairBody("999999", $"RatePhone-{i}"));
+            Assert(attempt.StatusCode == HttpStatusCode.Forbidden,
+                $"attempt {i + 1} with a fresh device name is still a normal wrong-code 403");
+        }
+        using var limited = await http.PostAsync($"{rateBase}/pair", PairBody("999999", "RatePhone-final"));
         var body = await limited.Content.ReadAsStringAsync();
-        Assert(limited.StatusCode == HttpStatusCode.TooManyRequests, $"the 6th attempt is 429 ({limited.StatusCode}: {body})");
+        Assert(limited.StatusCode == HttpStatusCode.TooManyRequests,
+            $"the 6th attempt from the same address is 429 even with a new device name ({limited.StatusCode}: {body})");
         Assert(body.Contains("rate_limited", StringComparison.Ordinal), "and it says rate_limited");
+    }
+
+    using (var shared = new LanSyncService(tokens, () => config))
+    {
+        await shared.StartServerAsync(0);
+        var sharedBase = $"http://127.0.0.1:{shared.Port}";
+        for (var i = 0; i < 2; i++)
+        {
+            using var attempt = await http.PostAsync($"{sharedBase}/pair", PairBody("999999", $"SharedPair-{i}"));
+            Assert(attempt.StatusCode == HttpStatusCode.Forbidden, $"shared-quota wrong /pair {i + 1} is 403");
+        }
+        for (var i = 0; i < 3; i++)
+        {
+            using var syncAttempt = new HttpRequestMessage(HttpMethod.Post, $"{sharedBase}/sync/config")
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new { code = "999999" }), Encoding.UTF8, "application/json"),
+            };
+            syncAttempt.Headers.TryAddWithoutValidation("X-From-Device", $"SharedSync-{i}");
+            using var response = await http.SendAsync(syncAttempt);
+            Assert(response.StatusCode == HttpStatusCode.Forbidden, $"shared-quota wrong /sync/config {i + 1} is 403");
+        }
+        using var blocked = await http.PostAsync($"{sharedBase}/pair", PairBody("999999", "SharedFinal"));
+        var body = await blocked.Content.ReadAsStringAsync();
+        Assert(blocked.StatusCode == HttpStatusCode.TooManyRequests,
+            $"after five wrong checks split across /pair and /sync/config the next one is 429 ({blocked.StatusCode}: {body})");
+        Assert(body.Contains("rate_limited", StringComparison.Ordinal), "shared quota reports rate_limited");
     }
 
     await service.StopAsync();

@@ -718,6 +718,16 @@ public partial class SettingsPage : ContentPage
             return;
         }
 
+        // Re-hash right before installation: a staged APK replaced on disk must not reach the
+        // system installer as a "verified" update.
+        if (!await _updates.VerifyReadyAsync())
+        {
+            _updates.DiscardReady();
+            RefreshUpdateUi();
+            await DisplayAlertAsync("安装更新", "更新安装包校验失败（可能已损坏或被替换），请重新下载后再安装。", "知道了");
+            return;
+        }
+
         var result = _installer.Install(path);
         if (result.Status == UpdateInstallStatus.Started)
         {
