@@ -1,6 +1,28 @@
-# 独立产品站部署（2026-12-31 更新）
+# 独立产品站部署（2027-01-01 更新）
 
 本目录是纯静态产品站与账号门户；账号认证由独立的 Supabase Auth 提供。只发布 `dist`，不发布检查脚本、配置、凭据、`keepalive` Worker 源码或其他仓库目录。
+
+## 2027-01-01：仙灵  alpha 3（内部 3.0.0-alpha.3）发布与验收
+
+> 本节是当前状态；下方 alpha.2 / alpha.1 记录保留为历史。
+
+- **版本口径**：对外版本名 **仙灵  alpha 3**（两个空格），内部更新号 `3.0.0-alpha.3`；旧 `V3.0.0` 是已退役的测试代号。三端包、安装器/文件属性、Android `versionName`（`versionCode=3000003`）、Linux 产品版本均显示对外名字；清单、包名与版本比较保留 SemVer。发布提交 `7be2ca4`（`main`），标签 `v3.0.0-alpha.3`（annotated，指向 `7be2ca4`）；本节所在提交只追加验收/部署记录，不改应用代码。
+- **GitHub Release**：<https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/tag/v3.0.0-alpha.3>（release id `505944854`，prerelease，name `仙灵  alpha 3`）。
+- **资产（API digest 与下载 302 → 200 的 Content-Length 已核对）**：
+  - Windows：`FairyAI_Setup_3.0.0-alpha.3.exe`，121,432,007 B，SHA-256 `38a7a925609b3b9b9d555d83a3689a131864ebe0b690c85f931eeef0c3543bdb`，`NotSigned`；安装器 ProductVersion 为 `仙灵  alpha 3`。
+  - Android：`FairyAI-Android-3.0.0-alpha.3.apk`，62,719,903 B，SHA-256 `e241b86ab146510462d86fd68a2809376a5731d70299fddead3ab0c4a4f1fbfe`（`versionName=仙灵  alpha 3`，`versionCode=3000003`；发布密钥签名，`apksigner` v2+v3 通过，`CN=ProjectARK`，证书 SHA-256 `540651f744cefa788c9cbef3926839cede83ae7e4cd79fab3c0abd211ea78b82`）。
+  - Linux：`FairyAI-Linux-3.0.0-alpha.3-linux-x64.tar.gz`，40,604,649 B，SHA-256 `0d427690135fad0f07753501269321bfd4c34d63dc8271294303ff37bd12724c`（217 文件，含 `updates.json`；`fairyai.dll` ProductVersion `仙灵  alpha 3`）。
+- **更新清单**：`site/update-manifest.json` 为 **sequence 6**，签发 `2026-12-31T23:25:08.636Z`，到期 `2027-03-31T23:25:08.636Z`；离线 ECDSA P-256 私钥签发，`node site/check.mjs` 用编进客户端的公钥复核外层与三条平台签名、哈希、地址与版本，全部通过。
+- **测试与构建**：
+  - PC 全量 `run-all.ps1`：**49 suites / 49 passed**（`SignedUpdates` 118、`Startup` 19、`Linux` 121、`Docs` 35、`SystemNotifications` 45 等）；日志 `.tmp/alpha3/full-suite.log`。Android `SignedUpdates` **124 项通过**；假安装器 smoke 17 项沿用（脚本未改）。
+  - Windows Inno Setup 7 编译成功；Android Release 构建 0 错误 / 24 警告（9:10），签名与 badging 已核对；Linux publish 215 文件 + 打包 217 文件，`pack.py` 报 `PROBLEMS: none`。
+- **Windows 真实安装 / 升级辅助验证**：
+  - 下载器真实链路（`.tmp/alpha3/live-check`，`--download`）：`3.0.0-alpha.3` = `current`；`3.0.0-alpha.2` / `alpha.1` = `available` 并通知 `3.0.0-alpha.3`；真实从 GitHub Release 下载 Windows 安装包 121,432,007 B、SHA-256 校验通过（`LIVE_UPDATE_CHECK=PASS`）；真实公网下载线上清单并与 `site/update-manifest.json` 逐字节一致（`LIVE_PUBLIC_DOWNLOAD=PASS`），日志 `.tmp/alpha3/live-update.log`、`live-download.log`、`live-public.log`。
+  - 正式安装包在本机静默安装成功（exit 0，从 `D:\cache\temp` 副本运行；安装到 `C:\Users\l1763\AppData\Local\Programs\仙灵\`，199 文件 / 243,952,439 B；exe ProductVersion 与卸载 `DisplayName`/`DisplayVersion` 均为 `仙灵  alpha 3`；`updates.json` 已安装）。**从工作区 `.tmp` 直接运行 Inno 安装器/卸载器在本机被环境拦截（exit 1，无安装日志）；这是本机环境现象，不是包或脚本错误，已用 `D:\cache\temp` 副本与真实安装验证。**
+  - 真实更新助手 + 真实安装器：以 `D:\cache\temp` 下的测试宿主调用 `UpdateInstaller.TryLaunch`（等待 PID、`/VERYSILENT`、不重启）对真实下载的暂存安装包执行，助手日志显示 installer exit 0（`.tmp/alpha3/helper-install.log`）。测试宿主若放在工作区 `.tmp` 内会因上述环境问题使子安装器 exit 1；移到 `D:\cache\temp` 后通过。
+  - **未做**：在已安装的 alpha 3 应用里构造更高版本清单，验证应用自身 `OnExit` → 助手 → 安装 → 重启的完整自动链路；alpha.2 只提示、不会自动下载，不存在“alpha.2 → alpha.3 自动安装”路径。该链路留待下一版验收。
+- **站点部署与公网验证**：`node site/check.mjs` 全部通过（259 项检查）；`node site/build.mjs` 生成 27 个资源；Cloudflare Pages 部署 **`https://28b6e7d9.fairyai-site.pages.dev`**，自定义域名 `https://projectark-fairy.de5.net/` 已生效。线上实测 `/`、`/release/`、`/docs/updates`、`/docs/guide`、`/docs/platforms`、`/docs/privacy`、`/update-manifest.json` 均 200；首页/发布中心/更新/平台页含“仙灵  alpha 3”与三个新哈希，不再含 `v3.0.0-alpha.2`；线上清单与 `site/update-manifest.json` SHA-256 均为 `425cbfb90414ca973e21e8ba766b5023c82d4e888c95d8bad4b13f53c1308f3b`。三端资产 URL 均 `302 → 200`，`Content-Length` 与上表一致。
+- **未验收 / 边界**：Android 真机下载/系统安装器/未知来源授权与安装后版本、Linux 真机运行与手动解压替换、手机-PC 真机配对均未做；alpha.3 未重跑干净机与真实模型验收（alpha.2 的 21/21 与 22/22 仍作历史证据）；Windows 安装包仍未签名（SignPath 未获批）；同步仍为实验且不可用；账号自助注销仍为人工邮件。
 
 ## 2026-12-27：v3.0.0-alpha.2 发布与验收
 
