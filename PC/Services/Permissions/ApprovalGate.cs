@@ -87,9 +87,17 @@ public sealed class ApprovalGate
         try
         {
             var approved = await approver(request, linked.Token).ConfigureAwait(false);
-            return approved
-                ? (ApprovalResult.Allowed("用户已批准"), "user")
-                : (ApprovalResult.Denied("user-denied", "用户拒绝"), "user");
+            if (approved)
+                return (ApprovalResult.Allowed("用户已批准"), "user");
+
+            // An approver may swallow the cancellation and report a plain refusal (for
+            // example the shared pending queue returns false when the wait is cancelled).
+            // Attribute that correctly instead of mislabelling a timeout as a user denial.
+            if (cancellationToken.IsCancellationRequested)
+                return (ApprovalResult.Denied("cancelled", "操作已取消"), "user");
+            if (timeout.IsCancellationRequested)
+                return (ApprovalResult.Denied("timeout", "审批超时，按失败关闭拒绝"), "user");
+            return (ApprovalResult.Denied("user-denied", "用户拒绝"), "user");
         }
         catch (OperationCanceledException)
         {

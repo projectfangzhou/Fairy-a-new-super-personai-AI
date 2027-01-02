@@ -1,4 +1,4 @@
-# 正式版发布计划（截至 2027-01-01，基线 仙灵  alpha 3 / 内部 3.0.0-alpha.3）
+# 正式版发布计划（截至 2027-01-02，基线 仙灵  alpha 3 / 内部 3.0.0-alpha.3）
 
 > 用途：把"alpha 3 已发布"与"正式版还需要什么"分开。`new-version-checklist.md`（59/40）和
 > `v2.0-checklist.md`（49/75）记录需求条目；本文件只列**正式版阻断项**、**验收标准**与**顺序**。
@@ -15,20 +15,15 @@
   **alpha.3 已补做干净机安装验收**：2027-01-01 在 `windows-latest`（image `win25-vs2026`）runner 上对发布资产
   `FairyAI_Setup_3.0.0-alpha.3.exe`（SHA-256 `38a7a925…`）跑 `Verify Windows Install`，**21/21 PASS**
   （run `53144675849`；下载哈希、静默安装 199 文件、ProductVersion `仙灵  alpha 3`、首启向导、注入配置后
-  看板/审批门/托盘/ready、静默卸载、卸载键移除均通过；证据 `.tmp/alpha3/clean-runner/`）。**alpha.3 仍未重跑
-  真实模型 22/22 与 Windows 11 实体机验收**（2027-01-01 只读连机核对：手机上是 alpha.2，alpha.3 同签名可覆盖
-  升级；真机验收步骤见 `docs/checklists/real-device-acceptance-runbook.md`）。
+  看板/审批门/托盘/ready、静默卸载、卸载键移除均通过；证据 `.tmp/alpha3/clean-runner/`）。**2027-01-02 在本机 Windows 11 实体机完成 alpha.3 首次配置向导、真实模型待审批与手机-PC 真机功能验收**（HUAWEI ANG-AN00 / Android 12；详见 §1.1 与 `.tmp/alpha3/phone-acceptance/20270102-1223/summary.md`）；alpha.3 仍**未**重跑脚本化真实模型 22/22（alpha.2 的 22/22 为历史证据），手机-PC 配对**安全**未验收。
 - 账号：注册 → 验证邮件 → 回跳 `/login/` → 登录已用真实邮箱走通；生产 SMTP 与 QQ／163／Outlook
   送达已测；找回密码、限流、更广邮箱未确认。
 - 同步：**引擎/服务层可测，应用内不可用**（无 UI、无数据桥、`SyncWanted` 不持久化、无自动同步、
   新设备无法加入、真实 WebDAV 未验收）。
 - 手机-PC 配对：修复（PC 按 `EnableLan` 监听局域网、Android 允许局域网明文、`LanPairing` 52 项）**已包含在
-  alpha 3 发布包**，但**还没有真机配对验收**（见 §1.1）。
+  alpha 3 发布包**；2027-01-02 已完成**真机功能验收**（升级、配对、摘要、真实待审批允许/拒绝、笔记双向与墓碑、撤销、改名/错码/限流/服务关闭，见 §1.1）。**配对安全仍未验收**（明文 HTTP、无服务端认证、旧限流可换名绕过等，§1.7.1）。
 - Android 文件互传：**Android 端 LocalSend 发送入口与接收服务未接出**，当前不能互传文件；官网与 README 已按实际说明。
-- Android/Linux：Android 只有 API 34 模拟器上的图标/启动页/向导第 1 步；`仙灵  alpha 3` 的 Android 真机安装/
-  未知来源/系统安装器/自动下载未验收（2027-01-01 只读连机核对：HUAWEI ANG-AN00 / Android 12 上为 alpha.2，
-  versionCode 3000002，与 alpha.3 同证书，可覆盖升级；真机验收待执行，步骤见
-  `docs/checklists/real-device-acceptance-runbook.md`）；Linux 未真机启动。
+- Android/Linux：2027-01-02 在 HUAWEI ANG-AN00 / Android 12 上完成 **alpha.2→alpha.3 系统安装器覆盖升级**（文件管理→下载→APK→华为安装器/应用备案风险提示→锁屏密码由用户输入）、版本/数据保留、更新页显示当前 `仙灵  alpha 3` 且检查为最新，以及配对/摘要/审批/笔记/撤销/改名/错码/限流/服务关闭功能验收（见 §1.1）。**未测**：应用或整机重启后配对保持、Android 自动下载/系统安装器更新（需 alpha.4）、多台手机、防火墙、错误端口、无码、Shizuku/通知/语音/视觉/性能；Linux 未真机启动。
 - 自动更新（**已随 alpha 3 发布**）：PC / Android / Linux 三端均内置更新配置；离线测试通过（PC `SignedUpdates` 118、
   `Startup` 19、Linux 121、Android 124；更新助手假安装器 smoke 17）；真实清单联网检查 PASS（alpha.3=current；
   alpha.2/alpha.1=available 并通知 alpha.3）、真实公网下载线上清单与哈希一致、真实从 GitHub 下载 Windows 安装包
@@ -36,8 +31,7 @@
   `versionName=仙灵  alpha 3`/`versionCode=3000003`，`apksigner` v2+v3 通过、发布证书 CN=ProjectARK，见
   `PC/docs/auto-update.md`。**alpha.2 只提示、不会自动下载**：从 alpha.2 升级到 alpha 3 需手动下载；
   “alpha.2 → alpha.3 自动安装”不是存在的路径。**本版之后的真实自动更新全链路**（已安装 alpha.3 发现更高版本 →
-  真实下载 → 退出/重启安装）、Android 真机系统安装器/未知来源/APK 真实下载、Linux 真机、手机-PC 真机配对仍未验收
-  （见 §1.5）；Windows 安装包仍未签名。
+  真实下载 → 退出/重启安装）、Android 真机自动下载/系统安装器更新（需下一版；2027-01-02 仅验证了手动 System Installer 升级 alpha.2→alpha.3）、Linux 真机仍未验收（见 §1.5）；**手机-PC 配对功能**已于 2027-01-02 真机验收（安全未验收，§1.1/§1.7.1）；Windows 安装包仍未签名。
 - SignPath：未申请、未获批、未签名；账号自助注销：明确不做（人工邮件）。
 
 ## 1. 正式版阻断项（P0）
@@ -56,9 +50,24 @@
   （错码 403、无码 409、限流 429）、`/summary`、`/desk`、`/desk/answer`、`/notes/sync`、`/send`、
   `/sync/config`；并验证 `ConnectivityManager.StartLanAsync/StopLanAsync`。`node site/check.mjs` 通过。
 
-**验收步骤与证据清单见 [`real-device-acceptance-runbook.md`](real-device-acceptance-runbook.md)；截至 2027-01-01 仍未执行真机验收。**
+**验收步骤与证据清单见 [`real-device-acceptance-runbook.md`](real-device-acceptance-runbook.md)。**
 
-**2027-01-01 发布后自查**：alpha.3 的配对限流可被换名绕过（main 已修、未发布）、局域网明文且无服务端认证、配对码无有效期、重新生成码/改名不撤销旧令牌；真机功能验收只在可信家庭局域网短时开启，用完点「关闭局域网服务」，见 §1.7.1。
+**2027-01-02 真机功能验收（HUAWEI ANG-AN00 / Android 12 + Windows 11；完整记录与证据索引 `.tmp/alpha3/phone-acceptance/20270102-1223/summary.md`、`fairy.log`、`operations.jsonl`）：**
+- ✅ **升级**：通过华为系统安装器从 alpha.2 覆盖升级到 alpha.3（文件管理→下载→APK→应用备案风险提示→「继续安装」→**锁屏密码由用户在手机上输入**）；`versionName=仙灵  alpha 3`、`versionCode=3000003`，`firstInstallTime` 不变、数据保留；未走 adb 回退、未卸载。更新页显示当前 `仙灵  alpha 3`，检查更新为「已是最新版本」。
+- ✅ **PC 首启**：真实安装目录启动，13 步向导完成（DeepSeek `deepseek-chat`、API Key 留空走 Pi 凭据）；`fairy.log` 的 `Approval gate connected…`/`Web dashboard listening…`/`Fairy AI ready`，8080 监听、托盘气泡回退（UDA 不可用）。证据 `fairy-after-wizard.log`、`config-final.json`。
+- ✅ **配对与持久化入口**：手机设备名 `HUAWEI-ANG-AN00`，手动添加 `192.168.3.65:9877`（当日 WLAN IP 变为 .65）→ 选中 `FairyAI-PC` → 6 位码 → 手机「已配对」，PC 日志 `Pairing verification: True`。
+- ✅ **摘要与真实待审批**：PC 三开关启用后（见偏差），手机「电脑任务摘要」检查成功；真实 DeepSeek 调用 `clipboard_copy`：
+  - **允许**：手机点「允许」→ 剪贴板变为 `PHONE-ACCEPT-ALLOW-20270102A`、PC `Copied 28 characters`、最终回复确认、审计 `allowed/用户已批准/user`（`DurationMs=123514`）。首轮主请求曾遇一次网络错误，重试成功。
+  - **拒绝（真实点击）**：第二轮手机点「拒绝」→ 审计 `user-denied/用户拒绝/user`（`DurationMs=32424`，非超时）、剪贴板保持基线、PC `未执行：用户拒绝`、最终回复说明未写入。此前模型多次未调用工具却虚构结果（“写入成功”等），显式要求“必须实际调用”后以日志/审计为准。
+- ✅ **笔记同步**：手机→PC（`PHONE-ACCEPT-NOTE-20270102A` 同步进 PC `notes.json`）、PC→手机（`create_note` 的 `PC-ACCEPT-NOTE-20270102A`，手机“接收 1 条”）、删除墓碑（手机删除并同步后 PC `IsDeleted=true`，PC `search_notes` 实际调用返回 `No notes found.`）均通过；手机端两条笔记均可见。
+- ✅ **撤销**：控制中心 API（会话令牌来自「Agent 控制中心」访问窗口）返回“已撤销 HUAWEI-ANG-AN00 的令牌，它需要重新配对”；设备数 1→0；手机任务页显示“令牌已失效，需要重新配对”且刷新仍失败；PC 日志 `Desk/Summary request rejected (unpaired)`。
+- ✅ **改名**：手机 `HUAWEI-ANG-AN00→HUAWEI-ANG-RENAMED` 保存后提示“旧配对令牌已清除，请重新配对”；**但 PC 仍保留旧名 `HUAWEI-ANG-AN00` 的令牌并列为已配对**（`pairedDeviceCount=1`，`paired-tokens.json` 仅含旧名键）——§1.7.1 第 2 条缺口复现。
+- ✅ **失败路径**：错码 →“配对码不正确，或电脑已重新生成配对码。”；`RATE-TEST` 连续 5 次错码后第 6 次 →“配对失败次数过多，请 10 分钟后再试。”（PC `Pair rate limited`）；关闭局域网服务 → 9877 停止、手机“连接电脑超时：请确认手机和电脑在同一个 Wi-Fi，并核对电脑 IP 与端口（默认 9877）。”；重新生成码 → 9877 恢复并最终重配成功（PC 设备列表仅 `HUAWEI-ANG-AN00`）。
+- ⚠️ **未测**：应用/整机重启后不重配直接读取、多台手机、防火墙拦截、错误端口、无配对码（no_code）、Android 自动下载/系统安装器更新（需 alpha.4）、Shizuku/通知专项/性能；本轮仅一台真机。
+- ⚠️ **操作偏差**：华为「多屏协同」窗口一度占据前台并拦截脚本鼠标输入（后由用户关闭）；PC 控制中心的**三只复选框/“撤销”按钮没有在网页上实际点选**——三个开关用写入 `config.json` 同一组 `Sync` 字段的方式启用（运行时每次现读，等价），撤销用同一控制中心 API + 访问窗口会话令牌执行；配对窗口「已配对设备」在配对成功后仍显示“暂无已配对设备”（不自动刷新，需重开窗口）。详细记录见 `summary.md` §3。
+- ⚠️ **本轮新发现 bug（main 已修，未随 alpha.3 发布）**：审批 5 分钟超时被 `PendingQueueApprover.AskAsync` 捕获取消并返回 `false`，`ApprovalGate` 因此误记为 `user-denied/用户拒绝`（应为 `timeout/审批超时，按失败关闭拒绝`）；第一次“拒绝”轮即 `DurationMs=300220` 的超时自动拒绝，手机并未点到拒绝。**修复（2027-01-02，main）**：`ApprovalGate.AskUserAsync` 在审批器返回 `false` 时先按调用方取消→`cancelled`、审批超时→`timeout` 归因，否则才记 `user-denied`；`PC/Tests/Permissions` 新增“审批器吞掉超时/调用方取消”两条用例，**31 项通过**；审批相关 7 个套件（Permissions、AgentControl、HomeAssistant、ToolCalling、Dashboard、FairyCode、Startup）全部通过。**alpha.3 发布包仍是旧行为**，需由下一版（alpha.4）带入并复验。
+
+**2027-01-01 发布后自查（安全项，仍未解决）**：alpha.3 的配对限流可被换名绕过（main 已修、未发布）、局域网明文且无服务端认证、配对码无有效期、重新生成码/改名不撤销旧令牌；2027-01-02 的真机功能验收只在可信家庭局域网短时开启，**用完已点「关闭局域网服务」**（`EnableLan=false`，9877 不监听）。**真机功能通过 ≠ 配对安全验收**，正式版前仍须完成 §1.7.1。
 
 **验收标准（全部满足才能把配对标为"已发布"）：**
 1. 用修复后的 PC 构建与 Android 构建，在**真实手机 + 真实 Windows 11** 上：生成配对码 → 手机
@@ -92,13 +101,13 @@
 
 ### 1.4 三端真实环境验收
 
-- **Android 真机**（⬜）：安装/首启向导全流程；对话/工具；配对、任务摘要、待审批、笔记同步；
-  Shizuku 开关/逐项授权/每次确认（含拒绝与未授权）；通知；语音/视觉；性能（帧时间/内存）。
+- **Android 真机**（🟡 部分通过，2027-01-02）：HUAWEI ANG-AN00 / Android 12 上完成系统安装器升级 alpha.2→alpha.3、启动/更新页、配对、任务摘要、真实待审批允许/拒绝（各一次）、笔记双向同步与墓碑、撤销/改名/错码/限流/服务关闭（见 §1.1）。**未做**：整机/应用重启后配对保持、多台手机、Android 自动下载与系统安装器更新（需 alpha.4）、Shizuku（该机无 Shizuku）、通知专项、语音/视觉、性能（帧时间/内存）。
 - **Linux 真机**（⬜）：Ubuntu 22.04/24.04、Debian 12 启动；中文字体、输入法、Wayland/X11、TLS；
   安装器/托盘/自启动/账号/配对/屏幕操作/更新等尚未实现项按正式版范围裁决策略。
 - **Windows 11 实体机**（🟡）：GitHub 托管 `windows-latest` runner 上 alpha.3 正式包干净安装/首启/启动/卸载
-  **21/21 PASS**（2027-01-01，run `53144675849`，`.tmp/alpha3/clean-runner/`）；**实体机**的 SmartScreen/未知发布者
-  提示、首启、账号、配对、更新、卸载，以及本机火绒环境放行步骤、托盘图标不可见排查仍未做。
+  **21/21 PASS**（2027-01-01，run `53144675849`，`.tmp/alpha3/clean-runner/`）。2027-01-02 在本机 Windows 11 实体机
+  （火绒运行）完成真实安装的 alpha.3 **首次配置向导、启动 ready、真实模型对话/待审批、配对、笔记同步、撤销**（见 §1.1）；
+  本机未重做 SmartScreen 首次下载提示、账号登录/同步、自动更新全链路、卸载与托盘图标不可见排查。
 - **真实能力**（⬜）：真实桌面屏幕操作 E2E；Home Assistant 真实实例；Windows-MCP 真实服务器
   （安装包内置隔离 Python 3.14 若启用）；真实 VirtualBox Sandbox E 与客体越权测试；动态壁纸真实
   播放/多显示器/低性能降档；Live2D/MMD 实际渲染；两台真机 WebRTC/LocalSend 传输。
@@ -115,9 +124,9 @@
 | 本版之后的 Windows 自动更新全链路 | ⬜ 未验收（alpha.2 只提示、不会自动下载，故不存在 alpha.2 → alpha.3 自动安装路径） | 已安装的本版客户端发现更高版本 → 真实下载 121 MB 级安装包 → 校验 → 退出时 `/VERYSILENT` 静默安装不重启 → 下次启动为新版；更新窗口「立即重启并安装」（`/SILENT` + 重启）同样通过 |
 | 关闭自动更新与失败路径 | 🟡 单元测试 + 假安装器 smoke；真实网络失败未逐一实测 | 关闭后不自动下载、退出不安装，手动检查/下载/重启安装仍可用；断网、响应头超时、15 分钟总超时、哈希不符、清单过期/回滚、安装器失败、磁盘不可写均有可读提示与可复跑证据；不残留半成品、不循环弹窗 |
 | 不静默运行未校验文件 | 🟡 单测 + 安装前重算哈希 | 下载被替换、哈希不符、安装前篡改时拒绝安装；Windows 只允许退出/显式重启时安装；Android 必须系统安装器由用户确认 |
-| Android 真机 | ⬜ 已发布、未真机验收 | 真实下载 APK、系统安装器确认、允许安装未知应用、升级后版本正确、无安装器/失败提示；无静默安装；APK 仍由发布密钥签名并由系统安装器核验 |
+| Android 真机 | 🟡 部分：2027-01-02 经文件管理→华为系统安装器**手动覆盖升级** alpha.2→alpha.3 通过（系统要求锁屏密码，由用户输入；版本/数据正确；风险提示为“应用备案状态未知/未经检测”）；**alpha.3→alpha.4 自动下载与系统安装器更新未测（需下一版）** | 真实下载 APK、系统安装器确认、允许安装未知应用、升级后版本正确、无安装器/失败提示；无静默安装；APK 仍由发布密钥签名并由系统安装器核验 |
 | Linux 真机 | ⬜ 已发布、未真机验收 | 真实网络/TLS 检查、下载 tar.gz 暂存与 SHA-256 校验、就绪提示路径、退出后手动解压替换；**不自动安装/不解压/不覆盖/不运行归档** |
-| 签名边界与文档口径 | 🟡 已写入站点/文档 | 清单签名 ≠ 安装包/APK 代码签名；Windows 安装包仍未签名（SignPath 未获批）；页面/发布说明保持“alpha 3 已启用自动更新、真实全链路/Android 真机/Linux 真机/手机-PC 真机配对未验收”，不把单测通过写成自动更新已验收可用 |
+| 签名边界与文档口径 | 🟡 已写入站点/文档 | 清单签名 ≠ 安装包/APK 代码签名；Windows 安装包仍未签名（SignPath 未获批）；页面/发布说明保持“alpha 3 已启用自动更新、真实全链路/Android 自动更新真机/Linux 真机未验收；手机-PC 配对功能已于 2027-01-02 真机验收但安全未验收”，不把单测通过写成自动更新已验收可用 |
 
 **验证证据（截至 2027-01-01）**：PC `SignedUpdates` 118 项、`Startup` 19 项（更新接线）、Linux 套件 121 项、
 Android `SignedUpdates` 124 项、更新助手假安装器 smoke 17 项、真实清单联网检查（alpha.3=current；alpha.2/alpha.1
@@ -129,8 +138,8 @@ sequence 6 哈希一致；真实更新助手 + 真实安装器对真实暂存的
 干净 Windows runner 安装验收 21/21（run `53144675849`，`.tmp/alpha3/clean-runner/`）；详见 `PC/docs/auto-update.md`
 与 `site/docs/updates.html#maintainers`。
 **仍未验收**：本版之后的真实自动更新全链路（已安装 alpha.3 → 更高版本 → 下载 → 退出静默安装 → 重启）、
-Android APK 真实下载/真机系统安装器/未知来源、Linux 真机、手机-PC 真机配对（2027-01-01 未操作已连接手机，
-也未运行 Linux；真机步骤见 `docs/checklists/real-device-acceptance-runbook.md`）。
+Android 自动下载/系统安装器更新（alpha.3→alpha.4；2027-01-02 只验证了文件管理→系统安装器的手动覆盖升级）、
+Linux 真机。**手机-PC 配对功能已于 2027-01-02 真机验收**（见 §1.1；安全未验收，§1.7.1）。
 
 ### 1.6 代码签名、注销与发布合规
 
@@ -177,15 +186,14 @@ Android APK 真实下载/真机系统安装器/未知来源、Linux 真机、手
 
 ## 2. 建议顺序
 
-0. **G-1（2027-01-01 发布后自查新增，正式版前优先）**：配对安全加固（限流已修待发布；TLS/PAKE、配对码 TTL、令牌撤销/改名联动、Android 同步配置信任）与许可证合规（Everything 处置、UDA 一致、Linux/Windows/Android 通知、PiAgent 传递依赖、跨平台 runtimes）→ 构建下一版（alpha.4）并复验。真机功能验收可在可信局域网先做，但不能替代本项。
+0. **G-1（2027-01-01 发布后自查新增，正式版前优先）**：配对安全加固（限流已修待发布；TLS/PAKE、配对码 TTL、令牌撤销/改名联动、Android 同步配置信任）与许可证合规（Everything 处置、UDA 一致、Linux/Windows/Android 通知、PiAgent 传递依赖、跨平台 runtimes），审批超时误标 `user-denied` 已于 main 修复（`ApprovalGate` 先按调用方取消/审批超时归因，`Permissions` 31 项通过）但**未随 alpha.3 发布** → 构建下一版（alpha.4）带入并复验。**2027-01-02 已在可信局域网完成 alpha.3 真机功能验收**（`.tmp/alpha3/phone-acceptance/20270102-1223/summary.md`，§1.1），但它不能替代本项。
 1. **G0**：构建含配对修复与自动更新的本地 PC + Android 包，真实手机 + Windows 11 完成 §1.1 验收。
    2027-01-01：`仙灵  alpha 3`（内部 `3.0.0-alpha.3`）已构建并发布；干净 Windows runner 安装验收 21/21 PASS
-   （`.tmp/alpha3/clean-runner/`）；**配对真机验收仍未做**（步骤见 `real-device-acceptance-runbook.md`；2027-01-01
-   只读连机核对手机为 alpha.2、同签名可覆盖升级）；自动更新真实全链路验收按 §1.5 在本版之后补做
-   （alpha.2 只提示，无法作为自动更新起点）。
+   （`.tmp/alpha3/clean-runner/`）；自动更新真实全链路验收按 §1.5 在本版之后补做（alpha.2 只提示，无法作为自动更新起点）。
+   2027-01-02：**alpha.3 真机功能验收通过**（系统安装器升级、首启、配对、摘要、真实待审批允许/真实点击拒绝、笔记双向与墓碑、撤销、改名、错码/限流/服务关闭；记录 `summary.md`）；未测项与安全加固见 §1.1/§1.7.1。
 2. **G1**：决定同步与 Android 文件互传的范围（补齐或砍掉）；同步补齐时按 §1.2 逐项验收。
 3. **G2**：邮箱剩余项（§1.3）与账号注销/签名政策决定。
-4. **G3**：Android 真机、Linux 真机、Windows 11 实体机与真实能力验收（§1.4）。
+4. **G3**：Android 真机、Linux 真机、Windows 11 实体机与真实能力验收（§1.4）。Android 真机与 Windows 11 实体机首启/配对/审批/笔记已于 2027-01-02 部分完成（§1.1/§1.4）；Linux、Shizuku/通知/语音/视觉/性能、自动更新全链路与其余真实能力未做。
 5. **G4**：许可证/第三方声明、独立安全审查、卸载与文档收口。
 6. **G5**：发布 `v3.0.0` 稳定版：更新清单、Release 资产、站点/文档、回滚说明与验收记录。
 
@@ -195,9 +203,7 @@ Android APK 真实下载/真机系统安装器/未知来源、Linux 真机、手
 - 主题包：无导入/预览/回退 UI。
 - 动态壁纸：控制中心无导入选择器、未真实播放。
 - 审核模型：未接真实审核模型、自动放行未接审批链、无月度调度/网页检索。
-- Android：帧率/内存未测；alpha 3 已内置 `updates.json` 并实现自动下载 + 系统安装器，但真机下载/安装器/
-  未知来源授权未验收（见 §1.5）；Live2D/MMD 渲染未验证；声纹 12 维且不匹配放行
-  （不可当安全边界）；RAG 跨端质量未核实。
+- Android：帧率/内存未测；2027-01-02 已真机验证系统安装器手动升级 alpha.2→alpha.3、启动、更新页、配对/摘要/审批/笔记/撤销/改名/错码/限流/服务关闭（见 §1.1）；alpha 3 内置的自动下载 + 系统安装器更新**尚未真机验收**（需 alpha.4，见 §1.5）；Shizuku 未装、通知/语音/视觉/性能未测；Live2D/MMD 渲染未验证；声纹 12 维且不匹配放行（不可当安全边界）；RAG 跨端质量未核实。
 - Linux：仅文本对话与设置；无安装器/托盘/自启动/账号/配对/LocalSend/HA/Fairy Code/屏幕操作/
   视觉/语音/本地模型；alpha 3 已随包携带 `updates.json` 并接通检查+下载暂存（不自动安装/不解压），
   Linux 真机未验收（见 §1.5）；无第三方声明。

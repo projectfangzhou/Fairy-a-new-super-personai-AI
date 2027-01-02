@@ -75,11 +75,36 @@ try
         var timedOut = await slow.AuthorizeAsync(new ActionRequest("net.post", RiskCategory.ExternalTransfer, "上传"));
         Assert(!timedOut.IsAllowed && timedOut.Decision == "timeout", "timeout fails closed");
 
+        // The shared pending queue catches the cancellation and returns false; a timeout
+        // must still be recorded as a timeout, not as the user denying it.
+        var swallowing = new ApprovalGate(policy, audit)
+        {
+            ApprovalTimeout = TimeSpan.FromMilliseconds(200),
+            Approver = async (_, token) =>
+            {
+                try { await Task.Delay(Timeout.Infinite, token); } catch (OperationCanceledException) { }
+                return false;
+            }
+        };
+        var swallowedTimeout = await swallowing.AuthorizeAsync(new ActionRequest("net.post", RiskCategory.ExternalTransfer, "上传"));
+        Assert(!swallowedTimeout.IsAllowed && swallowedTimeout.Decision == "timeout", "swallowed timeout still reports timeout");
+
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
         var cancelGate = new ApprovalGate(policy, audit) { Approver = async (_, token) => { await Task.Delay(Timeout.Infinite, token); return true; } };
         var cancelledResult = await cancelGate.AuthorizeAsync(new ActionRequest("net.post", RiskCategory.ExternalTransfer, "上传"), cancelled.Token);
         Assert(!cancelledResult.IsAllowed && cancelledResult.Decision == "cancelled", "cancellation fails closed");
+
+        var swallowCaller = new ApprovalGate(policy, audit)
+        {
+            Approver = async (_, token) =>
+            {
+                try { await Task.Delay(Timeout.Infinite, token); } catch (OperationCanceledException) { }
+                return false;
+            }
+        };
+        var callerCancelled = await swallowCaller.AuthorizeAsync(new ActionRequest("net.post", RiskCategory.ExternalTransfer, "上传"), cancelled.Token);
+        Assert(!callerCancelled.IsAllowed && callerCancelled.Decision == "cancelled", "swallowed caller cancellation still reports cancelled");
     }
 
     // 8. Every decision is audited; credentials are scrubbed; parameter values are never stored.

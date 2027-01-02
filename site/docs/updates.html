@@ -75,7 +75,7 @@
       <header class="doc-head">
         <p class="mono doc-kicker">§ 02 · 发布与更新</p>
         <h1>更新与签名</h1>
-        <p class="doc-lede">当前发布、可下载的版本是 <strong><span class="ver">仙灵  alpha 3</span></strong>（内部更新号 <code>3.0.0-alpha.3</code>）。本版在三端启用自动更新：Windows 自动下载并校验安装包，退出仙灵时静默安装，或在更新窗口点「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只自动下载暂存、不自动安装。离线测试、三端构建与清单验签通过；<strong>本版之后的真实自动更新全链路、Android/Linux 真机与手机-PC 真机配对尚未验收</strong>。旧的 V3.0.0 只是测试代号，不再作为对外版本名。</p>
+        <p class="doc-lede">当前发布、可下载的版本是 <strong><span class="ver">仙灵  alpha 3</span></strong>（内部更新号 <code>3.0.0-alpha.3</code>）。本版在三端启用自动更新：Windows 自动下载并校验安装包，退出仙灵时静默安装，或在更新窗口点「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只自动下载暂存、不自动安装。离线测试、三端构建与清单验签通过；<strong>本版之后的真实自动更新全链路、Android 自动下载/系统安装器更新（alpha.3→alpha.4）与 Linux 真机尚未验收</strong>；Android 手动系统安装器升级 alpha.2→alpha.3 与手机-PC 配对功能已于 2027-01-02 真机验收（配对安全仍未验收）。旧的 V3.0.0 只是测试代号，不再作为对外版本名。</p>
         <p class="doc-meta mono">最后更新 2027-01-01 · 适用于 仙灵  alpha 3（内部更新号 3.0.0-alpha.3）· 阅读约 8 分钟</p>
       </header>
 
@@ -292,7 +292,7 @@
         <div class="doc-callout">
           <b>已验证与未验证（截至 2027-01-01）</b>
           <p><strong>已验证</strong>：PC <code>SignedUpdates</code> 118 项通过（验签、防回滚、下载重定向/哈希/超限/取消/复用、更新助手脚本与安装决策，含模拟 Linux 分支的 <code>ubuntu</code> 条目选择、tar.gz 暂存路径与拒绝安装）；PC <code>Startup</code> 19 项通过（更新接线：订阅、<code>Start()</code>、退出安装与 <code>InstallStarted</code>、自动下载路径）；更新助手对假安装器的 smoke 17 项通过（/SILENT 重启安装、/VERYSILENT 退出安装、失败不重启、日志、脚本自删）；<code>PC/Tests/Linux</code> 121 项通过；Android <code>SignedUpdates</code> 124 项通过；Android Release 签名构建成功并按发布密钥签名（<code>apksigner</code> v2+v3 通过，发布证书 CN=ProjectARK；含 <code>updates.json</code> 与 FileProvider 清单）；真实清单联网检查通过（本版对 alpha.2 显示可用、对自身显示 current）；真实从 GitHub 下载 121 MB Windows 安装包并校验 SHA-256 通过（<code>LIVE_UPDATE_CHECK=PASS</code>）；三端包与清单（sequence 6）哈希一致；干净 Windows runner 安装验收 21/21 PASS（run <code>53144675849</code>）；站点自检离线验签通过。</p>
-          <p><strong>未验证</strong>：本版之后的真实自动下载与退出/重启安装、Windows 更新窗口/托盘真实点击验收、Android APK 的真实下载（此前出现 HTTP 502/超时）与 Android 真机系统安装器/未知来源授权、Linux 真机运行与手动解压替换、手机-PC 真机配对、真实网络下的 Downloader 失败路径。不要把“测试通过”写成“自动更新已验收可用”。</p>
+          <p><strong>未验证</strong>：本版之后的真实自动下载与退出/重启安装、Windows 更新窗口/托盘真实点击验收、Android 自动下载/系统安装器更新（alpha.3→alpha.4）与未知来源授权（2027-01-02 仅真机验证了文件管理 → 系统安装器的手动覆盖升级 alpha.2→alpha.3，锁屏密码由用户输入）、Linux 真机运行与手动解压替换、真实网络下的 Downloader 失败路径；手机-PC 配对功能已于 2027-01-02 真机验收，但配对安全未验收。不要把“测试通过”写成“自动更新已验收可用”。</p>
         </div>
       </div>
 

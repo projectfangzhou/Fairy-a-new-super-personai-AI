@@ -102,7 +102,7 @@
           <div class="download-actions release-actions">
             <a class="cta dark" href="https://github.com/projectfangzhou/Fairy-a-new-super-personai-AI/releases/download/v3.0.0-alpha.3/FairyAI-Android-3.0.0-alpha.3.apk" download><span>下载 Android APK</span><span class="arrow" aria-hidden="true">↓</span></a>
           </div>
-          <p class="fine">APK 使用发布密钥签名；系统可能要求允许安装未知来源应用。本版内置更新清单配置，前台检查并自动下载、校验后交系统安装器由你确认；真机下载、安装与未知来源授权尚未验收。</p>
+          <p class="fine">APK 使用发布密钥签名；系统可能要求允许安装未知来源应用。本版内置更新清单配置，前台检查并自动下载、校验后交系统安装器由你确认；2027-01-02 真机验证了经文件管理 → 华为系统安装器<strong>手动覆盖升级</strong> alpha.2→alpha.3（锁屏密码由用户输入）；自动下载 → 系统安装器更新（alpha.3→alpha.4）与未知来源授权尚未验收。</p>
         </article>
 
         <article class="download download-linux" data-platform="linux">
@@ -133,9 +133,9 @@
           <ul class="bullets">
             <li><strong>对外版本名与内部更新号分开</strong>：对外统一显示“仙灵  alpha 3”（两个空格）；内部更新号仍为 <code>3.0.0-alpha.3</code>，只用于签名清单排序与包文件名。旧的 <code>V3.0.0</code> 是测试代号，不再作为对外版本名。Windows 安装器与文件属性、Android <code>versionName</code>、Linux 产品版本和更新窗口都显示新名字。</li>
             <li><strong>三端自动更新启用</strong>：Windows 默认自动更新，发现新版自动下载到 <code>%LOCALAPPDATA%\FairyAI\Updates\</code> 并校验 SHA-256；退出仙灵时静默安装，或在更新窗口点「立即重启并安装」。Android 内置 <code>updates.json</code>，前台每 6 小时检查并默认自动下载 APK，校验后提示「安装」，经系统安装器由你确认（Android 不允许静默安装，需允许未知来源）。Linux 随包携带 <code>updates.json</code>，检查并自动下载 tar.gz 到 <code>~/.local/share/fairyai/updates/</code> 校验，但不自动安装、不解压。</li>
-            <li><strong>手机-PC 配对修复已包含</strong>：电脑端局域网服务改为按开关监听局域网地址，Android 端允许局域网明文 HTTP 并改进错误提示；新增 <code>PC/Tests/LanPairing</code> 52 项测试。修复已进入本版包，但<strong>还没有真机配对验收</strong>，不要把它当成已在手机上验证可用。</li>
+            <li><strong>手机-PC 配对修复已包含，并已于 2027-01-02 完成真机功能验收</strong>：电脑端局域网服务改为按开关监听局域网地址，Android 端允许局域网明文 HTTP 并改进错误提示；新增 <code>PC/Tests/LanPairing</code> 52 项测试。真机（HUAWEI ANG-AN00 / Android 12 + Windows 11）完成：系统安装器升级、手动添加配对、任务摘要、真实 DeepSeek 待审批（手机点允许；另一次手机真实点拒绝）、笔记双向同步与删除墓碑、撤销、改名、错码、<code>RATE-TEST</code> 第 6 次限流、关闭局域网服务后超时与重新生成码恢复。<strong>真机功能通过 ≠ 配对安全验收</strong>；整机重启后配对保持、多台手机、防火墙、错误端口、无码未测。</li>
             <li><strong>测试时钟修复</strong>：通知套件固定到中午时钟，避免 23 点后静默时段用例误报；不影响用户功能。</li>
-            <li><strong>文档与站点同步</strong>：首页、发布中心、文档中心、使用指南、隐私说明、平台支持、更新与签名与 README/PRODUCT 统一改为“当前版本仙灵  alpha 3；三端自动更新已启用；真实自动更新全链路与 Android/Linux 真机、手机-PC 真机配对尚未验收”，不把离线测试通过写成已验收可用。</li>
+            <li><strong>文档与站点同步</strong>：首页、发布中心、文档中心、使用指南、隐私说明、平台支持、更新与签名与 README/PRODUCT 统一为“当前版本仙灵  alpha 3；三端自动更新已启用；真实自动更新全链路、Android 自动下载/系统安装器更新（alpha.3→alpha.4）与 Linux 真机尚未验收；手机-PC 配对功能已于 2027-01-02 真机验收，配对安全仍未验收”，不把离线测试通过写成已验收可用。</li>
             <li>保留 alpha.2 的主对话审批门与审计、独立 <code>/login/</code>、文档中心、图标与三平台包；本轮未做 SignPath 签名与自助注销。</li>
             <li>Android 版本号：<code>versionName=仙灵  alpha 3</code>，<code>versionCode=3000003</code>；Linux 归档 217 个文件，内含 <code>updates.json</code>。</li>
           </ul>
@@ -145,15 +145,16 @@
           <ul class="bullets">
             <li>代码签名政策已公布，但签名尚未生效：Windows 安装包仍没有数字代码签名（<code>NotSigned</code>），系统可能提示未知发布者；本项目尚未获得 SignPath Foundation 批准，也没有提交签名请求。更新清单签名只用于更新校验，不是安装包代码签名。</li>
             <li><strong>alpha.2 不会自动下载本版</strong>：alpha.2 只能验签并提示新版本，下载/退出安装/重启安装从本版才开始具备。因此从 alpha.2 升级到本版需要手动下载本页安装包；“alpha.2 → alpha.3 自动安装”不是一条存在的路径。本版之后的真实自动更新链路（真实下载 121 MB 安装包 → 校验 → 退出静默安装 → 重启）尚未验收。</li>
-            <li><strong>Android 真机未验收</strong>：Release APK 本地构建成功并按发布密钥签名，但真机下载、系统安装器确认、未知来源授权与安装后版本显示尚未实测；Android 更新无静默安装。</li>
+            <li><strong>Android 真机：升级/配对等已验收，自动更新未测</strong>：2027-01-02 在 HUAWEI ANG-AN00 / Android 12 上经华为系统安装器手动覆盖升级 alpha.2→alpha.3 通过（版本/数据正确、系统提示“应用备案状态未知/未经检测”、锁屏密码由用户输入），并完成配对、任务摘要、真实待审批允许/拒绝、笔记同步、撤销等验收；Android 自动下载/系统安装器更新（alpha.3→alpha.4）、未知来源授权、Shizuku、通知专项、语音/视觉、性能尚未实测；Android 更新无静默安装。</li>
             <li><strong>Linux 真机未验收</strong>：只在 Windows 上交叉构建、打包并验证配置/验签/状态文案；真实 Linux 运行、自动下载暂存与退出后手动解压替换未做。</li>
-            <li><strong>手机-PC 配对</strong>：修复已进入本版包，但尚未做真机配对验收；LocalSend 文件互传在 Android 端仍未接出。</li>
+            <li><strong>手机-PC 配对</strong>：2027-01-02 已完成真机功能验收（升级、配对、任务摘要、真实待审批允许/拒绝、笔记双向与墓碑、撤销、改名、错码、限流、服务关闭与恢复）；配对安全未验收（明文 HTTP、无服务端认证、旧限流可换名绕过、配对码无 TTL、改名不撤销 PC 旧令牌），整机重启/多台手机/防火墙/错误端口/无码未测；LocalSend 文件互传在 Android 端仍未接出。</li>
             <li><strong>配对安全待加固</strong>：alpha.3 的局域网配对为明文 HTTP、无服务端身份认证；限流可被绕过、配对码无有效期、重新生成码/手机改名不撤销旧令牌（main 已修限流，未随本包发布）。正式版前补 TLS/PAKE 与令牌生命周期；请只在可信家庭局域网短时使用，用完点「关闭局域网服务」。</li>
+<li><strong>已知问题（alpha.3 包内，main 已修未发布）</strong>：真机验收发现审批等待 5 分钟超时时，审计/提示会被误记为“用户拒绝”（实际未执行、仍按失败关闭）；main 已改为按“超时/取消/用户拒绝”区分归因并补测试，修复**未随 alpha.3 发布**，将由下一版带入。真机验收另见：配对窗口“已配对设备”在配对成功后不会自动刷新（重开窗口或控制中心可看到）。</li>
             <li>账号自助注销仍未实现（本批明确不做）：当前只能注册邮箱发邮件人工处理；只删 Supabase 身份，不删本机/自有存储密文。</li>
             <li>端到端加密同步仍为实验且<strong>不可用</strong>：无界面入口、应用数据未接入、新设备无法加入、同步开关不持久化、无自动同步；真实 Nextcloud/NAS 未测；记录外壳的路径/时间/内容哈希为明文。</li>
             <li>真实邮箱只确认了注册/验证/登录、生产 SMTP 与 QQ／163／Outlook；找回密码、限流与更广邮箱覆盖未确认。</li>
             <li>2027-01-01 已在 GitHub 托管 Windows Server 2025 runner（无火绒）完成 <span class="ver">仙灵  alpha 3</span> 正式包干净安装/首启/启动/卸载验收（21/21 PASS，run <code>53144675849</code>）；alpha.2 的 21/21 与真实模型 22/22 仍作历史证据，alpha.3 真实模型主对话验收本轮未重跑。本机 Windows 11 + 火绒仍可能拦截未签名安装器的 HKCU 卸载键写入。</li>
-            <li>Sandbox E 无管理界面、未在 VirtualBox 真机验收；主题包无导入 UI；动态壁纸未真实播放；Android 仅模拟器；屏幕操作真实桌面 E2E 仍未验收。</li>
+            <li>Sandbox E 无管理界面、未在 VirtualBox 真机验收；主题包无导入 UI；动态壁纸未真实播放；Android 真机升级/配对/审批/笔记已验收，但自动更新全链路、Shizuku、通知、语音/视觉、性能未测；屏幕操作真实桌面 E2E 仍未验收。</li>
             <li>这是 alpha 预发布，不代表稳定版承诺。</li>
           </ul>
         </div>
@@ -171,7 +172,7 @@
         <p><b>Linux 自动更新</b><span>预览包随带 <code>updates.json</code>：自动检查并下载 tar.gz 到 <code>~/.local/share/fairyai/updates/</code>，校验 SHA-256 后只暂存；<strong>不自动安装、不解压、不覆盖</strong>，退出后手动解压替换；关闭自动更新后仍可手动检查/下载。</span></p>
         <p><b>安全边界</b><span>下载只走 HTTPS；GitHub 302 手动跟随、最多 5 跳，逐跳要求公网 HTTPS、不带凭据；PC 上限 512 MB（Android 300 MB）；边下边算 SHA-256，哈希与签名清单一致才暂存/可安装，Windows 启动安装助手前复算哈希，Android 由系统安装器核验 APK 发布签名（alpha.3 安装前不复算，源码已补、下一版生效）；失败/超时（60 秒响应头、PC 15 分钟总时长）会显示原因并可重试，未通过校验的文件不会被运行。自动更新不会在应用运行中安装，不请求管理员权限。</span></p>
         <p><b>客户端配置与清单</b><span>Windows 安装包把 <code>updates.json</code> 放在应用目录（与 <code>MyAiAssistant.exe</code> 同级），优先读取 <code>%APPDATA%\FairyAI\updates.json</code>；Android 把同一份配置打包为 APK 资源（AppData 可覆盖）；Linux 随包携带（<code>~/.config/fairyai/updates.json</code> 可选覆盖）。信任锚是编译进客户端的公钥，配置被换公钥会以 <code>key-mismatch</code> 拒绝。<a class="text-link" href="../update-manifest.json">update-manifest.json</a> 当前 <strong>sequence 6</strong>，签发于 2026-12-31（UTC），到期 2027-03-31（UTC），有效期 90 天；清单与三条平台条目的签名、SHA-256、有效期由站点自检离线验证。</span></p>
-        <p><b>验证与未验收</b><span>已验证：PC <code>SignedUpdates</code> 118 项、<code>Startup</code> 19 项、Linux 套件 121 项、Android <code>SignedUpdates</code> 124 项；更新助手假安装器 smoke 17 项；Android Release 签名构建与 <code>apksigner</code> v2/v3 校验；真实清单联网检查、121 MB Windows 安装包真实下载与 SHA-256 校验；干净 Windows runner 安装验收 21/21（run <code>53144675849</code>）；三端包与清单哈希一致。未验收：本版之后的真实自动下载/退出安装/重启安装、Android APK 真实下载与真机系统安装器/未知来源授权、Linux 真机运行、手机-PC 真机配对、真实网络失败路径。详见<a class="text-link" href="../docs/updates.html#maintainers">更新与签名 · 维护者与测试者</a>。</span></p>
+        <p><b>验证与未验收</b><span>已验证：PC <code>SignedUpdates</code> 118 项、<code>Startup</code> 19 项、Linux 套件 121 项、Android <code>SignedUpdates</code> 124 项；更新助手假安装器 smoke 17 项；Android Release 签名构建与 <code>apksigner</code> v2/v3 校验；真实清单联网检查、121 MB Windows 安装包真实下载与 SHA-256 校验；干净 Windows runner 安装验收 21/21（run <code>53144675849</code>）；三端包与清单哈希一致。未验收：本版之后的真实自动下载/退出安装/重启安装、Android 自动下载/系统安装器更新（alpha.3→alpha.4）与未知来源授权、Linux 真机运行、真实网络失败路径；2027-01-02 已真机验证 Android 手动系统安装器升级 alpha.2→alpha.3 与配对/审批/笔记等配对功能（配对安全仍未验收）。详见<a class="text-link" href="../docs/updates.html#maintainers">更新与签名 · 维护者与测试者</a>。</span></p>
         <p><b>当前版本</b><span>本页三个包与清单条目均为仙灵  alpha 3（内部更新号 <code>3.0.0-alpha.3</code>）；首次安装后检查结果为“当前已是最新”，不会弹出更新提示。alpha.2 旧客户端看到本版时仍只会提示，且提示里显示内部号 <code>3.0.0-alpha.3</code>；安装本版后界面显示新名字。</span></p>
       </div>
       <div class="download-after">

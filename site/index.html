@@ -179,7 +179,7 @@
           <span class="idx mono">05</span>
           <div class="row-main">
             <h3 data-i18n="cap05.h">配对与局域网协作</h3>
-            <p data-i18n="cap05.p">手机配对走电脑托盘「设备互联配对」生成的 6 位配对码加每设备令牌：配对码不是一次性的，重新生成新配对码后旧码才失效；手机可读任务摘要、回答待审批。当前 alpha 3 已包含 2026-12-31 的配对修复（PC 局域网服务按开关监听、Android 允许局域网明文 HTTP，新增 52 项测试）；仍未做真机配对验收，请不要把它当作已在手机上验证可用的承诺。LocalSend 文件互传在 Android 端尚未接出（发送入口与接收服务未接，暂不可用）。配对材料只保存在本机。控制中心「配对设备组」的 10 分钟一次性邀请码属于设备组 / WebRTC 传输流程，Android 伴侣端尚未接入。</p>
+            <p data-i18n="cap05.p">手机配对走电脑托盘「设备互联配对」生成的 6 位配对码加每设备令牌：配对码不是一次性的，重新生成新配对码后旧码才失效；手机可读任务摘要、回答待审批。当前 alpha 3 已包含 2026-12-31 的配对修复（PC 局域网服务按开关监听、Android 允许局域网明文 HTTP，新增 52 项测试），并于 2027-01-02 在 HUAWEI ANG-AN00 / Android 12 + Windows 11 上完成真机功能验收（系统安装器升级、手动添加配对、任务摘要、真实 DeepSeek 待审批允许/真实点击拒绝、笔记双向同步与墓碑、撤销、改名、错码、限流、关闭服务）。**真机功能通过不等于配对安全验收**：明文 HTTP、无服务端认证、旧限流可换名绕过、令牌生命周期仍未解决，整机重启/多台手机/防火墙/错误端口/无码未测，请仍只在可信家庭局域网短时使用。LocalSend 文件互传在 Android 端尚未接出（发送入口与接收服务未接，暂不可用）。配对材料只保存在本机。控制中心「配对设备组」的 10 分钟一次性邀请码属于设备组 / WebRTC 传输流程，Android 伴侣端尚未接入。</p>
           </div>
           <span class="stamp" data-state="experimental"><i class="dot" aria-hidden="true"></i><span data-i18n="status.experimental">实验中</span></span>
         </li>
@@ -187,7 +187,7 @@
           <span class="idx mono">06</span>
           <div class="row-main">
             <h3 data-i18n="cap06.h">签名更新</h3>
-            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。当前 alpha 3 已启用自动更新：Windows 默认自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载后经系统安装器由你确认（不允许静默安装）；Linux 只下载暂存、不自动安装。离线测试、构建与清单验签已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 与 Linux 真机尚未验收。安装包不从页面自动执行。更新清单签名只用于更新校验，不是安装包代码签名——Windows 安装包目前仍未签名。</p>
+            <p data-i18n="cap06.p">更新清单先验签再接受，并防回滚；桌面端与 Android 端共用 ECDSA P-256 验签，各有独立测试套件。当前 alpha 3 已启用自动更新：Windows 默认自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载后经系统安装器由你确认（不允许静默安装）；Linux 只下载暂存、不自动安装。离线测试、构建与清单验签已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 自动下载/系统安装器更新（alpha.3→alpha.4）与 Linux 真机尚未验收；2027-01-02 已完成 Android 手动系统安装器升级与配对/审批/笔记等真机功能验收（配对安全未验收）。安装包不从页面自动执行。更新清单签名只用于更新校验，不是安装包代码签名——Windows 安装包目前仍未签名。</p>
           </div>
           <span class="stamp" data-state="shipped"><i class="dot" aria-hidden="true"></i><span data-i18n="status.shipped">已发布</span></span>
         </li>
@@ -375,7 +375,7 @@
         <p><b data-i18n="plat.n1.k">版本</b><span data-i18n="plat.n1.t">Windows 端为 .NET 10 WPF 应用；Android 端最低 Android 7.0（API 24）。当前版本、构建日期与校验和写在本页「下载」区，安装包按平台分别发布。</span></p>
         <p><b data-i18n="plat.n2.k">范围</b><span data-i18n="plat.n2.t">本仓库含 Windows、Android 与 Linux 三端：Linux 是独立 Avalonia 外壳，已提供实验性 x64 预览包，尚未在目标发行版真机验收；鸿蒙端不在这个仓库里，因此不宣称支持。</span></p>
         <p><b data-i18n="plat.n3.k">Android 的定位</b><span data-i18n="plat.n3.t">它是已配对电脑的伴侣端：读摘要、回答待审批、用手机麦克风和摄像头；文件互传尚未接出。不在手机上跑虚拟机，也不在手机上跑重模型。</span></p>
-        <p><b data-i18n="plat.n4.k">更新</b><span data-i18n="plat.n4.t">当前 alpha 3 三端均已内置更新配置：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只下载暂存、不自动安装。离线测试与构建已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 真机与 Linux 真机均未验收。</span></p>
+        <p><b data-i18n="plat.n4.k">更新</b><span data-i18n="plat.n4.t">当前 alpha 3 三端均已内置更新配置：Windows 自动下载并校验，退出时静默安装或「立即重启并安装」；Android 自动下载 APK 后交系统安装器由你确认；Linux 只下载暂存、不自动安装。离线测试与构建已通过；alpha.3 的真实自动下载/退出安装/重启安装全链路、Android 自动下载/系统安装器更新（alpha.3→alpha.4）与 Linux 真机均未验收；2027-01-02 已完成 Android 手动系统安装器升级与配对/审批/笔记等真机功能验收（配对安全未验收）。</span></p>
       </div>
     </div>
   </section>

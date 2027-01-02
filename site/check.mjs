@@ -410,10 +410,10 @@ check(/退出仙灵时静默安装/.test(updatesHtml) && /立即重启并安装/
   && /60 秒响应头超时/.test(updatesHtml) && /15 分钟总超时/.test(updatesHtml),
   '更新与签名文档写清 Windows/Android/Linux 的自动更新流程、安全边界与超时');
 check(/本版之后的真实自动更新全链路/.test(updatesHtml)
-  && /Android 真机/.test(updatesHtml) && /Linux 真机/.test(updatesHtml)
-  && /手机-PC 真机配对/.test(updatesHtml)
+  && /Android 自动下载\/系统安装器更新/.test(updatesHtml) && /Linux 真机/.test(updatesHtml)
+  && /手机-PC 配对功能已于 2027-01-02 真机验收/.test(updatesHtml)
   && /不要把“测试通过”写成“自动更新已验收可用”/.test(updatesHtml),
-  '更新与签名文档保留真实全链路、Android/Linux 真机与手机-PC 配对未验收边界');
+  '更新与签名文档保留真实全链路、Android 自动更新/Linux 真机未验收与配对功能已验收（安全未验收）边界');
 check(/PC <code>SignedUpdates<\/code> 118 项/.test(updatesHtml) && /Startup<\/code> 19 项/.test(updatesHtml)
   && /Linux 套件 121 项/.test(updatesHtml) && /Android <code>SignedUpdates<\/code> 124 项/.test(updatesHtml)
   && /smoke 17 项/.test(updatesHtml),
@@ -427,8 +427,9 @@ check(/本版启用三端自动更新/.test(releaseHtml)
   && /alpha\.2 不会自动下载本版/.test(releaseHtml)
   && /本版之后的真实自动更新全链路/.test(releaseHtml)
   && /手机-PC 配对修复已包含/.test(releaseHtml)
-  && /Android 真机未验收/.test(releaseHtml) && /Linux 真机未验收/.test(releaseHtml),
-  '发布中心写明自动更新已启用、alpha.2 只提示、配对修复已包含与真机未验收边界');
+  && /Android 真机：升级\/配对等已验收，自动更新未测/.test(releaseHtml)
+  && /Linux 真机未验收/.test(releaseHtml) && /配对安全未验收/.test(releaseHtml),
+  '发布中心写明自动更新已启用、alpha.2 只提示、配对修复已包含、Android 手动升级/配对功能已验收与自动更新未验收边界');
 check(/当前 alpha 3 已启用自动更新/.test(html)
   && /当前 alpha 3 三端均已内置更新配置/.test(html)
   && /plat\.n4\.t/.test(html)
